@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "desktop": {
+      "root": "AcademyOS/desktop",
+      "framework": "nextjs"
+    },
+    "mobile-preview": {
+      "root": "AcademyOS/mobile",
+      "buildCommand": "npm run build",
+      "devCommand": "npm run web -- --port $PORT",
+      "outputDirectory": "dist"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": { "service": "desktop" }
+    }
+  ]
+}
