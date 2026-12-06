@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { WorkspaceLinkStatus } from '@/shared/ui/workspace-link-status';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import {
@@ -240,7 +241,7 @@ export function DataTable<T>({ rows, columns, rowKey, search, searchLabel = 'Sea
 export function Segmented({ items, label }: { items: { href: string; label: string; current: boolean; count?: number }[]; label: string }) {
   return <nav className="adm-segmented" aria-label={label}>
     {items.map(item => <Link key={item.href} href={item.href} scroll={false} aria-current={item.current ? 'page' : undefined}>
-      {item.label}{item.count !== undefined && <small>{item.count}</small>}
+      {item.label}{item.count !== undefined && <small>{item.count}</small>}<WorkspaceLinkStatus/>
     </Link>)}
   </nav>;
 }

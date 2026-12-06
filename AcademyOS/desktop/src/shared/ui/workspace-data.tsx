@@ -127,7 +127,7 @@ export function AppLoading({ label = 'Loading…', delay = 300, variant = 'spinn
     <span className="app-sr-only">{label}</span>
     {Array.from({ length: rows }, (_, index) => <div key={index} aria-hidden="true"><i/><i/></div>)}
   </div>;
-  return <div className="app-state app-loading" data-state="loading" data-compact role="status" aria-busy="true" data-visible={visible || undefined}>
+  return <div className="app-state app-loading" data-state="loading" data-compact role="status" data-visible={visible || undefined}>
     <span className="app-spinner" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index}/>)}</span>
     <span className="app-loading-label">{label}</span>
   </div>;

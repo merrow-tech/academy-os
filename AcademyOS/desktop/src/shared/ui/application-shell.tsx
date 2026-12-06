@@ -11,6 +11,7 @@ import { DashIcon as Icon } from './dashboard-icons';
 import { AnimatedBackground } from './motion/animated-background';
 import { useTheme } from './theme-toggle';
 import { AppearanceSwitch, HistoryControls, TrafficLights } from './mac-chrome';
+import { WorkspaceLinkStatus } from './workspace-link-status';
 import {nameInitials} from '@/shared/lib/initials';
 import '@/shared/styles/workspace-motion.css';
 
@@ -164,6 +165,7 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
                     if (item.onSelect && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); item.onSelect(); }
                   }} aria-current={item.id === activeId ? 'page' : undefined}>
                     <Icon name={item.icon} size={17}/><span>{item.label}</span>{!!item.count && <small aria-label={`${item.count} unread`}>{item.count}</small>}
+                    {!item.onSelect && <WorkspaceLinkStatus/>}
                   </RouteLink>)}
                   </AnimatedBackground>
                 </div>
@@ -172,7 +174,7 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
           </nav>
           <div className="app-drawer-actions">
             {academicYear && (sessionHref
-              ? <RouteLink href={sessionHref} aria-label={`Academic year ${session}`} onClick={navigate}>{academicYear}</RouteLink>
+              ? <RouteLink href={sessionHref} aria-label={`Academic year ${session}`} onClick={navigate}>{academicYear}<WorkspaceLinkStatus/></RouteLink>
               : <div>{academicYear}</div>)}
             {drawerActions && <div className="app-drawer-shortcuts" onClick={navigate}>{drawerActions}</div>}
           </div>
@@ -199,7 +201,7 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
           <div className="app-top-actions">
             {status && <span className="app-workspace-status" role="status">{status}</span>}
             {session && (sessionHref
-              ? <RouteLink className="app-session" href={sessionHref} aria-label={`Academic year ${session}`}>{academicYear}</RouteLink>
+              ? <RouteLink className="app-session" href={sessionHref} aria-label={`Academic year ${session}`}>{academicYear}<WorkspaceLinkStatus/></RouteLink>
               : <span className="app-session">{academicYear}</span>)}
             {actions}
           </div>
@@ -247,7 +249,7 @@ export function WorkspaceTabs({ items, label, panelId }: { items: { href: string
     <AnimatedBackground value={String(Math.max(0, current))} transition={dashboardIndicator}>
     {items.map((item, index) => <Link key={item.href} data-id={String(index)} href={item.href} id={`${panelId}-tab-${index}`} role="tab" aria-controls={panelId}
       aria-selected={item.current === true} aria-current={item.current ? 'page' : undefined} tabIndex={(focused ?? current) === index ? 0 : -1}
-      onFocus={() => setFocused(index)}>{item.label}</Link>)}
+      onFocus={() => setFocused(index)}>{item.label}<WorkspaceLinkStatus/></Link>)}
     </AnimatedBackground>
   </div>;
 }

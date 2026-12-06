@@ -30,6 +30,10 @@ export function WorkspaceLoadingStatus({
   );
 }
 
+export function WorkspaceRouteLoading() {
+  return <WorkspaceLoadingStatus label="Loading page…"/>;
+}
+
 export function WorkspaceLoadingShell({children}:{children:ReactNode}) {
   const { theme } = useTheme();
   return (

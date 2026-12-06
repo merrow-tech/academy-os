@@ -8,6 +8,7 @@ import {Brand} from './brand';
 import {Modal} from './primitives';
 import {useTheme} from './theme-toggle';
 import {AppearanceSwitch, HistoryControls, TrafficLights} from './mac-chrome';
+import {WorkspaceLinkStatus} from './workspace-link-status';
 import {nameInitials} from '@/shared/lib/initials';
 import './workspace-navigation-shell.css';
 
@@ -131,6 +132,7 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
                   onClick={()=>{if (open) closeDrawer()}}>
                   <Icon size={17} strokeWidth={1.75} aria-hidden="true"/>
                   <span>{item.label}</span>
+                  {!embedded && <WorkspaceLinkStatus/>}
                   {item.badge!==undefined && <small aria-hidden="true">{item.badge>99?'99+':item.badge}</small>}
                   {item.badge!==undefined && <span id={sidebarId+'-'+item.id+'-badge'} className="wn-sr">{item.badge} pending</span>}
                 </NavLink></li>;

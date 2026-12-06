@@ -1,2 +1,1 @@
-import {WorkspaceLoading} from '@/shared/ui/workspace-loading';
-export default function Loading(){return <WorkspaceLoading/>}
+export {WorkspaceRouteLoading as default} from '@/shared/ui/workspace-loading';

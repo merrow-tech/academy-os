@@ -338,8 +338,8 @@
 .workspace-ui .app-state-action { margin-top: 10px; }
 .workspace-ui .app-state[data-compact] .app-state-action { margin-top: 6px; }
 .workspace-ui .app-state[data-state="error"] .app-state-icon { color: var(--app-warning); }
-.workspace-ui .app-loading { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 10px 0; opacity: 0; transition: opacity 160ms ease; }
-.workspace-ui .app-loading[data-visible] { opacity: 1; }
+.workspace-ui .app-loading { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 10px 0; }
+.workspace-ui .app-loading:not([data-visible]) .app-spinner { visibility: hidden; }
 .workspace-ui .app-loading-label { font-size: 13px; }
 .app-spinner { position: relative; display: inline-block; flex: none; width: 18px; height: 18px; color: var(--app-muted); }
 .app-spinner i { position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 5px; border-radius: 1px; background: currentColor; transform-origin: 1px 9px; animation: app-spinner-fade 800ms linear infinite; }
