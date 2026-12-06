@@ -18,11 +18,13 @@ import { departmentHref, departmentTemplate } from '@/features/school-setup/lib/
 import { schoolClassName } from '@/features/school-setup/lib/classes';
 import { workspacePages, workspaceHref } from '@/features/school-setup/lib/workspace';
 import { schoolAdminRole } from '@/features/school-setup/lib/school-admin';
-import {nameInitials} from '@/shared/lib/initials';
+import {ProfileAvatar,type ProfileIdentity} from '@/features/account/components/profile-avatar';
+import {DemoSignOut} from '@/features/account/components/demo-session-gate';
+import {WorkspaceRoleSwitcher} from '@/features/staff-shell/components/workspace-role-switcher';
 
 const WorkspaceInvite = dynamic(() => import('@/features/people/components/workspace-invite').then(module => module.WorkspaceInvite));
 const WorkspaceActivityPopup = dynamic(() => import('@/features/people/components/workspace-activity-popup').then(module => module.WorkspaceActivityPopup));
-const WorkspaceProfile = dynamic(() => import('./workspace-profile').then(module => module.WorkspaceProfile));
+const AccountProfile = dynamic(() => import('@/features/account/components/account-profile').then(module => module.AccountProfile));
 
 const groups = [
   { id: 'home', label: 'School overview', icon: 'home', pages: ['overview', 'operations'] },
@@ -38,7 +40,7 @@ const overviewHeaders = [
   { title: 'Staff activity', description: workspacePages.find(page => page.id === 'staff-activity')!.description },
 ];
 
-export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode; ownerAccount?: { email: string; emailConfirmed: boolean; photoUrl?: string } }) {
+export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode; ownerAccount?: { name?: string; email: string; emailConfirmed: boolean; photoUrl?: string } }) {
   const { state, ready, toast, storageError, cloud, saving, workspaceId } = useSetup();
   const path = usePathname();
   const [panel, setPanel] = useState('');
@@ -46,6 +48,7 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
   const [schoolCode, setSchoolCode] = useState('');
   const [switchError, setSwitchError] = useState('');
   const [switching, setSwitching] = useState(false);
+  const [profile, setProfile] = useState<ProfileIdentity>();
   const scroll = useRef<HTMLDivElement>(null);
   const lastScrolledPath = useRef<string | null>(null);
   const activityButton = useRef<HTMLButtonElement>(null);
@@ -80,8 +83,7 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
   }));
   const email = ownerAccount?.email;
   const owner = state.members.find(member => email ? member.email.toLowerCase() === email.toLowerCase() : member.role === schoolAdminRole || member.role === 'School leader');
-  const name = owner?.name || email || 'School owner';
-  const initials = nameInitials(name);
+  const identity = profile ?? {name:ownerAccount?.name||owner?.name||email||'School owner',photoUrl:ownerAccount?.photoUrl};
   const activityScope = state.school.slug + ':' + (email || '');
   const {hasUnread,seenIds,markSeen} = useActivityUnread(activityScope, state.activity);
   const close = () => setPanel('');
@@ -155,7 +157,7 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
       <button data-id="invite" ref={topInviteButton} className="app-icon-button app-optional-action" type="button" title="Invite a teammate" aria-label="Invite a teammate" aria-haspopup="dialog" aria-expanded={panel === 'invite' && inviteTrigger.current === topInviteButton.current} aria-controls={panel === 'invite' ? 'workspace-invite-panel' : undefined} onClick={openInvite}><Icon name="plus" size={18}/></button>
       <button data-id="activity" className="app-icon-button" type="button" title="Notifications" aria-label="Workspace activity" ref={activityButton} aria-haspopup="dialog" aria-expanded={panel === 'activity'} aria-controls={panel === 'activity' ? 'workspace-activity-popup' : undefined} onClick={() => setPanel(value => value === 'activity' ? '' : 'activity')}><Icon name="bell" size={18}/>{hasUnread && <i/>}</button>
       <button data-id="help" className="app-icon-button app-optional-action" type="button" title="Help" aria-label="Workspace help" aria-haspopup="dialog" onClick={() => setPanel('help')}><Icon name="help" size={18}/></button>
-      <button data-id="profile" className="app-icon-button app-avatar" type="button" title="Account" aria-label="Open owner profile" aria-haspopup="dialog" aria-expanded={panel === 'profile'} aria-controls={panel === 'profile' ? 'workspace-profile-panel' : undefined} ref={profileButton} onClick={() => setPanel('profile')}>{initials}</button>
+      <button data-id="profile" className="app-icon-button app-avatar" type="button" title="Profile" aria-label="Open owner profile" aria-haspopup="dialog" aria-expanded={panel === 'profile'} aria-controls={panel === 'profile' ? 'workspace-profile-panel' : undefined} ref={profileButton} onClick={() => setPanel('profile')}><ProfileAvatar {...identity}/></button>
     </AnimatedBackground>}
     overlays={<>
       <div className={'toast ws-toast ' + (showToast ? 'show' : '')} role="status" aria-live="polite">{showToast && <><Icon name="check" size={17}/>{toast}</>}</div>
@@ -163,9 +165,15 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
         seenIds={seenIds} markSeen={markSeen} anchor={activityButton} onClose={close}/>}
       {panel === 'invite' && <WorkspaceInvite onClose={close} dialogId="workspace-invite-panel" returnFocus={inviteTrigger}
         anchor={inviteTrigger.current === topInviteButton.current ? topInviteButton : undefined}/>}
-      {panel === 'profile' && <Modal className="workspace-profile-dialog workspace-floating-panel" title="Your account" eyebrow="" mobileSheet returnFocus={profileButton}
-        dialogId="workspace-profile-panel" anchor={profileButton} workspaceMotion onClose={close}>
-        <WorkspaceProfile name={name} email={email || owner?.email} school={state.school.name} photoUrl={ownerAccount?.photoUrl} workspaceId={workspaceId} saving={saving} onClose={close}/>
+      {panel === 'profile' && <Modal className="account-profile-dialog" title="My profile" eyebrow="" mobileSheet returnFocus={profileButton}
+        dialogId="workspace-profile-panel" closeOnBackdrop={false} onClose={close}>
+        <AccountProfile {...identity} email={email||owner?.email} school={state.school.name} role={schoolAdminRole} academicYear={state.academic.name}
+          schoolDirectory readOnly={!ownerAccount} onSaved={setProfile}
+          workspaceActions={<>
+            {workspaceId&&<WorkspaceRoleSwitcher workspaceId={workspaceId} currentRole={schoolAdminRole} disabled={saving}/>}
+            <Link href="/workspace/school" className="button" onClick={close}>Manage school profile</Link>
+          </>}
+          sessionActions={<DemoSignOut showProgress/>}/>
       </Modal>}
       {panel === 'search' && <Modal className="app-search-dialog workspace-search-panel workspace-floating-panel" title="Search school workspace" eyebrow="" dialogId="workspace-search-panel" returnFocus={searchButton} workspaceMotion onClose={close}>
         <div className="modal-body">

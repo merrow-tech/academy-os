@@ -1,6 +1,7 @@
 'use client';
 
 import {useSyncExternalStore,type ReactNode} from 'react';
+import {AccountProfile} from '@/features/account/components/account-profile';
 import {DirectorDayView, type DirectorDaySection} from '@/features/director/components/director-today';
 import {directorGroups} from '@/features/director/components/navigation';
 import {WorkspaceNavigationShell, type NavigationGroup} from '@/shared/ui/workspace-navigation-shell';
@@ -48,7 +49,7 @@ export function ProductPreview({previewActions}:{previewActions?:ReactNode}) {
 
   return <WorkspaceNavigationShell label="Director workspace preview" school="Greenfield School" year="2026–27 · Term 2"
     groups={groups} avatar="RS" theme={theme} embeddedHref={sectionHref(section)} closeHref={previewActions?'/platform/try-now#workspace':undefined} account={
-      <div className="modal-body director-account"><strong>Riya Shah</strong><p>Sample Director account · Greenfield School</p>{previewActions}</div>
+      <AccountProfile name="Riya Shah" role="Director" school="Greenfield School" academicYear="2026–27" readOnly sessionActions={previewActions}/>
     }>
     <div className="director-page">
       <DirectorDayView key={hash} day={previewDirectorDay} section={section} campus={query.get('campus')??undefined}

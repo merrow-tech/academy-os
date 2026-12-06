@@ -4,6 +4,7 @@ import {serverSupabase} from '@/server/supabase/server';
 import {directorOverview} from '@/server/tenancy/staff';
 import {selectedStaffWorkspace} from '@/server/auth/account-access';
 import {liveSupabase} from '@/shared/lib/supabase/config';
+import {accountProfilePhoto,profileName} from '@/features/account/server/profile';
 
 export const directorWorkspace = cache(async ()=>{
   if (!liveSupabase) redirect('/login');
@@ -13,5 +14,5 @@ export const directorWorkspace = cache(async ()=>{
   const {workspaceId} = await selectedStaffWorkspace();
   const overview = await directorOverview(user.id,workspaceId,user.email);
   if (!overview) redirect('/staff');
-  return overview;
+  return {...overview,name:profileName(user)||overview.name,email:user.email,photoUrl:await accountProfilePhoto(user)};
 });

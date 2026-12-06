@@ -565,40 +565,6 @@ html .app-shell.teacher-workspace .tr-toast {
 html .app-shell.teacher-workspace .tr-toast.is-visible { display: flex; animation: tr-toast-in 260ms var(--mac-ease) both; }
 html .app-shell.teacher-workspace .tr-toast > svg { flex: none; color: #6ee08b; }
 
-/* Connected profile sheet. */
-html .app-shell.teacher-workspace dialog.tr-profile-editor { --profile-gutter: clamp(16px, 4vw, 24px); width: min(600px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: hidden; background: var(--app-surface-raised); }
-html .app-shell.teacher-workspace .tr-profile-editor[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-html .app-shell.teacher-workspace .tr-profile-editor .modal-head { position: static; margin: 0; padding: 14px var(--profile-gutter); border-color: var(--app-line); }
-html .app-shell.teacher-workspace .tr-profile-body { padding: 18px var(--profile-gutter) 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-html .app-shell.teacher-workspace .tr-profile-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--app-subtle); color: var(--app-text); overflow-wrap: anywhere; }
-html .app-shell.teacher-workspace .tr-profile-identity .ws-sidebar-avatar { width: 44px; height: 44px; font-size: 15px; }
-html .app-shell.teacher-workspace .tr-profile-identity strong { font-size: 15px; }
-html .app-shell.teacher-workspace .tr-profile-identity small { display: block; margin-top: 3px; color: var(--app-muted); }
-html .app-shell.teacher-workspace .tr-profile-photo-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; margin-inline-start: auto; }
-html .app-shell.teacher-workspace .tr-profile-photo-actions .button { white-space: nowrap; }
-html .app-shell.teacher-workspace .tr-profile-remove-photo { min-height: 32px; padding: 2px 4px; border: 0; background: transparent; color: var(--app-muted); font-size: 12px; text-decoration: underline; }
-html .app-shell.teacher-workspace .tr-profile-editor .tr-profile-photo-error { margin: -10px 0 14px; }
-html .app-shell.teacher-workspace .tr-profile-editor fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
-html .app-shell.teacher-workspace .tr-profile-editor legend { margin-bottom: 10px; color: var(--app-text); font-size: 13px; font-weight: 650; }
-html .app-shell.teacher-workspace .tr-profile-wide { grid-column: 1 / -1; }
-html .app-shell.teacher-workspace .tr-profile-editor label { display: grid; gap: 5px; min-width: 0; color: var(--app-text); font-size: 12.5px; font-weight: 550; }
-html .app-shell.teacher-workspace .tr-profile-editor label small { color: var(--app-muted); font-weight: 400; overflow-wrap: anywhere; }
-html .app-shell.teacher-workspace .tr-profile-editor :is(input, textarea) { width: 100%; font-weight: 400; }
-html .app-shell.teacher-workspace .tr-profile-editor textarea { resize: vertical; }
-html .app-shell.teacher-workspace .tr-profile-editor details { margin-top: 16px; border: 1px solid var(--app-line); border-radius: 10px; font-size: 12.5px; }
-html .app-shell.teacher-workspace .tr-profile-editor summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; font-weight: 600; list-style: none; cursor: pointer; }
-html .app-shell.teacher-workspace .tr-profile-editor summary::-webkit-details-marker { display: none; }
-html .app-shell.teacher-workspace .tr-profile-editor summary span { flex: 1; }
-html .app-shell.teacher-workspace .tr-profile-editor details[open] summary svg:last-child { rotate: 180deg; }
-html .app-shell.teacher-workspace .tr-profile-editor dl { margin: 0; padding: 5px 12px 8px; border-top: 1px solid var(--app-line); }
-html .app-shell.teacher-workspace .tr-profile-editor dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 12px; padding: 4px 0; }
-html .app-shell.teacher-workspace .tr-profile-editor dt { color: var(--app-muted); }
-html .app-shell.teacher-workspace .tr-profile-editor dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
-html .app-shell.teacher-workspace .tr-profile-editor [role="alert"] { margin-top: 12px; color: var(--app-danger); }
-html .app-shell.teacher-workspace .tr-profile-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px var(--profile-gutter); border-top: 1px solid var(--app-line); }
-html .app-shell.teacher-workspace .tr-profile-actions > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-html .app-shell.teacher-workspace .tr-profile-actions .tr-profile-signout { padding-inline: 4px; border-color: transparent; background: transparent; color: var(--app-muted); box-shadow: none; }
-
 /* Medium windows. */
 @media (max-width: 1180px) {
   html .app-shell.teacher-workspace :is(.tr-grid-two, .tr-dashboard-grid) { grid-template-columns: minmax(0, 1fr); }
@@ -677,9 +643,6 @@ html .app-shell.teacher-workspace .tr-profile-actions .tr-profile-signout { padd
   }
   html .app-shell.teacher-workspace dialog.teacher-dialog :is(.tr-dialog-body, .modal-body) { padding: 14px 16px 18px; }
   html .app-shell.teacher-workspace dialog.teacher-dialog > .modal-head { padding-inline: 16px 12px; }
-  html .app-shell.teacher-workspace .tr-profile-editor fieldset { grid-template-columns: 1fr; }
-  html .app-shell.teacher-workspace .tr-profile-identity { flex-wrap: wrap; }
-  html .app-shell.teacher-workspace .tr-profile-photo-actions { flex-basis: 100%; justify-content: flex-start; margin-inline-start: 0; }
   html .app-shell.teacher-workspace .tr-toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 

@@ -6,7 +6,8 @@ import {DemoSignOut} from '@/features/account/components/demo-session-gate';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
 import {GooeySearch, SearchTrigger} from '@/shared/ui/gooey-search';
 import {Modal} from '@/shared/ui/primitives';
-import {nameInitials} from '@/shared/lib/initials';
+import {AccountProfile} from '@/features/account/components/account-profile';
+import {ProfileAvatar,type ProfileIdentity} from '@/features/account/components/profile-avatar';
 
 export type FamilyFrameRole = 'guardian' | 'student' | null;
 type Link = Omit<WorkspaceLink, 'href'> & {target: string};
@@ -57,13 +58,16 @@ export function FamilyPortalFrame({school, student, role, account, children, pre
   school: string;
   student?: string;
   role: FamilyFrameRole;
-  account: {name: string; email: string};
+  account: {name: string; email: string; photoUrl?: string};
   children: ReactNode;
   preview?: {targets:readonly string[]; actions:ReactNode};
 }) {
   const [active, setActive] = useState('overview');
   const [dialog, setDialog] = useState<'search' | 'account' | null>(null);
   const [query, setQuery] = useState('');
+  const [profile,setProfile] = useState<ProfileIdentity>();
+  const profileButton = useRef<HTMLButtonElement>(null);
+  const identity = profile ?? {name:account.name||account.email,photoUrl:account.photoUrl};
   const scroller = useRef<HTMLDivElement>(null);
   const groups = familyNavigation(role).map(group=>preview?{...group,links:group.links.filter(item=>preview.targets.includes(item.target))}:group)
     .filter(group=>group.links.length);
@@ -110,22 +114,20 @@ export function FamilyPortalFrame({school, student, role, account, children, pre
     id: item.id, label: item.label, icon: item.icon, href: '#' + item.target, onSelect: () => navigate(item),
   }))}));
   const results = links.filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase()));
-  const initials = nameInitials(account.name || account.email, {separator: /[\s@.]+/});
   const label = role === 'student' ? 'Student portal' : 'Family portal';
 
   return <ApplicationShell className="family-workspace" label={label} institution={school || 'Family portal'} activeId={active}
     sections={sections} brandHref={preview?'/platform/try-now':'/family'} contentId="family-main" scrollRef={scroller} hideBreadcrumb
     search={role ? <SearchTrigger commandKey aria-label="Search portal sections" aria-haspopup="dialog" onClick={() => { setQuery(''); setDialog('search'); }}>Search sections</SearchTrigger> : undefined}
     status={preview?'Sample data':student}
-    actions={<button className="app-icon-button app-avatar" type="button" title="Account" aria-label="Your account" aria-haspopup="dialog" onClick={() => setDialog('account')}>{initials || '·'}</button>}
+    actions={<button ref={profileButton} className="app-icon-button app-avatar" type="button" title="Profile" aria-label="Your account" aria-haspopup="dialog"
+      aria-expanded={dialog === 'account'} onClick={() => setDialog('account')}><ProfileAvatar {...identity}/></button>}
     overlays={<>
-      {dialog === 'account' && <Modal title="Your account" eyebrow="" onClose={() => setDialog(null)}>
-        <div className="modal-body family-account">
-          {account.name && <p><strong>{account.name}</strong></p>}
-          <p>{account.email}</p>
-          {school && <p>{[student, school].filter(Boolean).join(' · ')}</p>}
-          {preview ? preview.actions : <DemoSignOut/>}
-        </div>
+      {dialog === 'account' && <Modal title="My profile" eyebrow="" className="account-profile-dialog" mobileSheet
+        returnFocus={profileButton} closeOnBackdrop={false} onClose={() => setDialog(null)}>
+        <AccountProfile {...identity} email={account.email} school={school||undefined} role={role==='guardian'?'Parent or guardian':role==='student'?'Student':undefined}
+          context={role==='guardian'&&student?{label:'Selected student',value:student}:undefined}
+          readOnly={Boolean(preview)} onSaved={setProfile} sessionActions={preview ? preview.actions : <DemoSignOut showProgress/>}/>
       </Modal>}
       {dialog === 'search' && <Modal title="Search portal sections" eyebrow="" className="app-search-dialog" onClose={() => setDialog(null)}>
         <div className="modal-body"><GooeySearch aria-label="Find a section" placeholder="Find a section" value={query} onChange={event => setQuery(event.target.value)}/>

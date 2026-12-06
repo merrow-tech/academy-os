@@ -10,6 +10,7 @@ import {WorkspaceSummary} from '@/features/staff-shell/components/role-dashboard
 import {Brand} from '@/shared/ui/brand';
 import {DemoSignOut} from '@/features/account/components/demo-session-gate';
 import {StaffWorkspaceFrame} from '@/features/staff-shell/components/staff-workspace-frame';
+import {accountProfilePhoto,profileName} from '@/features/account/server/profile';
 import {PeriodSubstitutions} from '@/features/front-office/components/period-substitutions';
 import {FrontOfficeAuthorisedPickup} from '@/features/front-office/components/authorised-pickup';
 import {OfficeVisitorLog} from '@/features/front-office/components/office-visitor-log';
@@ -129,10 +130,15 @@ export default async function Page(){
  const heading=departmentHeadings[account.member.role]??{title:account.department&&account.department!=='Not assigned'?account.department:'Staff overview',description:'Your department notices, the school calendar, your leave and pay, and work assigned to you.'};
  const certificates=office?'office':finance?'finance':library?'library':account.member.role==='Principal'?'principal':null;
  // Department numbers replace the generic strip for department roles; null keeps the generic strip.
- const departmentStats=await departmentSummary(account.member.role,{workspaceId:account.workspaceId,memberId:account.member.id,
-  userId:user.id,verified:!!user.email_confirmed_at});
+ const [departmentStats,photoUrl]=await Promise.all([
+  departmentSummary(account.member.role,{workspaceId:account.workspaceId,memberId:account.member.id,
+   userId:user.id,verified:!!user.email_confirmed_at}),
+  accountProfilePhoto(user),
+ ]);
  const ownPanels=office||admissions||finance||library||labs||arts||sports||facilities||transport||principal||medical||counsellor||safeguardingLead||it||hostel||canteen||alumni||uniformBookStore||account.member.role===hrRole||!!reports||!!certificates||account.hasCustomDepartment;
- return <TenantGate workspaceId={account.workspaceId} audience="staff"><StaffWorkspaceFrame workspaceId={account.workspaceId} school={account.school} session={account.academicYear} name={account.member.name} role={account.member.role} anchors={[
+ return <TenantGate workspaceId={account.workspaceId} audience="staff"><StaffWorkspaceFrame workspaceId={account.workspaceId}
+  school={account.school} session={account.academicYear} name={profileName(user)||account.member.name} role={account.member.role}
+  email={user.email} photoUrl={photoUrl} department={account.department} campuses={account.campuses.map(campus=>campus.name)} anchors={[
   ...(reports==='exams'?[{id:'exam-datesheets',label:'Exam datesheets',href:'#exam-datesheets',icon:'calendar'}]:[]),
   ...(principal?[{id:'approvals',label:'Approvals inbox',href:'#approvals-inbox',icon:'check'},
     {id:'transport-incidents',label:'Transport incidents',href:'#transport-incident-inbox',icon:'shield'},

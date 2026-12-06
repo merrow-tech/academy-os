@@ -6,6 +6,7 @@ import {staffAccount} from '@/server/tenancy/staff';
 import {staffDestination} from '@/features/account/lib/account-routing';
 import {CustomDepartmentWorkspace} from '@/features/custom-department/components/custom-department-workspace';
 import {StaffWorkspaceFrame} from '@/features/staff-shell/components/staff-workspace-frame';
+import {accountProfilePhoto,profileName} from '@/features/account/server/profile';
 import '../staff.css';
 
 export const metadata={title:'Department tools · AcademyOS',robots:{index:false,follow:false}};
@@ -20,7 +21,8 @@ export default async function Page(){
   const back=staffDestination(account.member.role);
   if(!account.hasCustomDepartment||back==='/staff')redirect(back);
   return <TenantGate workspaceId={account.workspaceId} audience="staff"><StaffWorkspaceFrame workspaceId={account.workspaceId} school={account.school} session={account.academicYear}
-    name={account.member.name} role={account.member.role} anchors={[]} overviewLabel="Department tools">
+    name={profileName(user)||account.member.name} role={account.member.role} email={user.email} photoUrl={await accountProfilePhoto(user)} department={account.department}
+    campuses={account.campuses.map(campus=>campus.name)} anchors={[]} overviewLabel="Department tools">
     <a className="button" href={back}>Back to my dashboard</a>
     <CustomDepartmentWorkspace workspaceId={account.workspaceId}/>
   </StaffWorkspaceFrame></TenantGate>;

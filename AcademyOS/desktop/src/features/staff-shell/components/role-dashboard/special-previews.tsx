@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {AccountProfile} from '@/features/account/components/account-profile';
 import {AcademicsScreen} from '@/features/school-setup/components/academic-year';
 import {FamilyDayDate,FamilyDayOverview} from '@/features/family-portal/components/family-portal';
 import {FamilyPortalFrame} from '@/features/family-portal/components/family-portal-frame';
@@ -147,7 +148,9 @@ export function SchoolAdminPreview({actions}:PreviewProps) {
       search={<button type="button" className="button" onClick={()=>{setTerm('');setDialog('search')}}>Search school workspace</button>}
       actions={<button className="app-icon-button app-avatar" title="Account" aria-label="Your account" type="button" onClick={()=>setDialog('account')}>RS</button>}
       overlays={<>
-        {dialog==='account'&&<Modal title="Your account" eyebrow="" onClose={()=>setDialog(undefined)}><div className="modal-body"><p>Riya Shah · School Admin</p>{actions}</div></Modal>}
+        {dialog==='account'&&<Modal title="My profile" eyebrow="" className="account-profile-dialog" mobileSheet onClose={()=>setDialog(undefined)}>
+          <AccountProfile name="Riya Shah" role="School Admin" school={sampleSchool} readOnly sessionActions={actions}/>
+        </Modal>}
         {dialog==='search'&&<Modal title="Search school workspace" eyebrow="" onClose={()=>setDialog(undefined)}><div className="modal-body">
           <Field label="Find a page"><input autoFocus type="search" value={term} onChange={event=>setTerm(event.target.value)}/></Field>
           <nav className="app-switcher-links">{results.map(item=><a href={item.href} key={item.id} onClick={()=>setDialog(undefined)}>{item.label}</a>)}</nav>

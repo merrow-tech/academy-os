@@ -1,19 +1,17 @@
 import type {NextRequest} from 'next/server';
 import {adminSupabase} from '@/server/supabase/admin';
 import {serverSupabase} from '@/server/supabase/server';
-import {staffMembership} from '@/server/tenancy/staff';
-import {selectedStaffWorkspace} from '@/server/auth/account-access';
 import {teacherPhotoBucket,teacherPhotoExtensions,teacherPhotoPath} from '@/features/teacher/lib/profile-photo';
 import {academicReply} from '@/server/http/reply';
+import {isSameOrigin} from '@/server/http/request-origin';
 
 
 async function changePhoto(request:NextRequest){
- const host=request.headers.get('host')||request.nextUrl.host;
- if(request.headers.get('origin')!==request.nextUrl.protocol+'//'+host)return academicReply({error:'Invalid request origin.'},403);
+ if(!isSameOrigin(request))return academicReply({error:'Invalid request origin.'},403);
  try{
   const client=await serverSupabase();
   const {data:{user},error}=await client.auth.getUser();
-  if(error||!user)return academicReply({error:'Sign in again to change your profile photo.'},401);
+  if(error||!user?.email_confirmed_at)return academicReply({error:'Sign in with a verified email to change your profile photo.'},401);
   const body=await request.json().catch(()=>null);
   const storage=adminSupabase().storage.from(teacherPhotoBucket);
   if(request.method==='DELETE'){
@@ -25,9 +23,6 @@ async function changePhoto(request:NextRequest){
 
   const type=body?.type;
   if(typeof type!=='string'||!Object.hasOwn(teacherPhotoExtensions,type))return academicReply({error:'Choose a JPG, PNG or WebP photo.'},400);
-  const {workspaceId}=await selectedStaffWorkspace();
-  const account=await staffMembership(user.id,undefined,workspaceId,{email:user.email,requiredRole:'Teacher'});
-  if(!account)return academicReply({error:'An active teacher account is required.'},403);
   const path=user.id+'/'+crypto.randomUUID()+'.'+teacherPhotoExtensions[type];
   const {data,error:signingError}=await storage.createSignedUploadUrl(path);
   if(signingError||!data)return academicReply({error:'Profile photo storage is unavailable. Contact your administrator if this continues.'},503);

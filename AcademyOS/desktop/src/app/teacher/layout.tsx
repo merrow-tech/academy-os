@@ -7,10 +7,9 @@ import {staffAccount} from '@/server/tenancy/staff';
 import {selectedStaffWorkspace} from '@/server/auth/account-access';
 import {schoolLogoObjectPath} from '@/features/school-setup/lib/campuses';
 import {schoolFilesBucket} from '@/features/staff-shell/lib/staff-tasks';
-import {teacherPhotoBucket,teacherPhotoPath} from '@/features/teacher/lib/profile-photo';
+import {accountProfilePhoto,profileName} from '@/features/account/server/profile';
 import {TeacherShell} from '@/features/teacher/components/teacher-shell';
 import {ChangeFeedProvider} from '@/shared/hooks/change-feed-provider';
-import {clerkAccountMode} from '@/features/account/server/clerk-account';
 import {TenantGate} from '@/features/admin/components/tenant-gate';
 import '../workspace/workspace.css';
 import '../workspace/workspace-theme.css';
@@ -37,16 +36,12 @@ export default async function TeacherLayout({children}:{children:React.ReactNode
   const staff=await staffAccount(user.id,undefined,workspaceId,{email:user.email,requiredRole:'Teacher'});
   if(!staff)redirect('/staff');
   const {schoolLogo,...teacher}=staff;
-  const metadata=user.user_metadata;
-  const photoPath=teacherPhotoPath(metadata.teacher_photo_path,user.id);
   const schoolLogoPath=schoolLogoObjectPath(schoolLogo,teacher.workspaceId);
   const [photoUrl,schoolLogoUrl]=await Promise.all([
-   photoPath?signedUrl(teacherPhotoBucket,photoPath):undefined,
+   accountProfilePhoto(user),
    schoolLogoPath?signedUrl(schoolFilesBucket,schoolLogoPath):undefined,
   ]);
-  const text=(value:unknown)=>typeof value==='string'?value.trim():'';
-  account={...teacher,schoolLogoUrl,clerkManagedEmail:clerkAccountMode()==='connected',member:{...teacher.member,name:text(metadata.teacher_profile_name)||teacher.member.name,email:user.email||teacher.member.email},
-   profile:{phone:text(metadata.contact_phone),bio:text(metadata.bio),pendingEmail:user.new_email||'',photoPath,photoUrl}};
+  account={...teacher,schoolLogoUrl,member:{...teacher.member,name:profileName(user)||teacher.member.name,email:user.email||teacher.member.email},profile:{photoUrl}};
 
  }
  return <TenantGate workspaceId={account?.workspaceId} audience="staff"><TeacherProvider account={account}><ChangeFeedProvider workspaceId={account?.workspaceId}><TeacherShell>{children}</TeacherShell></ChangeFeedProvider></TeacherProvider></TenantGate>;

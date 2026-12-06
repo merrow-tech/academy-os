@@ -2,9 +2,12 @@
 
 import { usePathname } from 'next/navigation';
 import { Command } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ApplicationShell, type NavigationSection } from '@/shared/ui/application-shell';
 import { DemoSignOut } from '@/features/account/components/demo-session-gate';
+import { AccountProfile } from '@/features/account/components/account-profile';
+import { ProfileAvatar, type ProfileIdentity } from '@/features/account/components/profile-avatar';
+import { Modal } from '@/shared/ui/primitives';
 import { roleLabels } from '../lib/permissions';
 import type { AdminIdentity } from '../lib/types';
 import { CommandPalette } from './command-palette';
@@ -43,6 +46,10 @@ function activeFor(path: string) {
 export function AdminShell({ admin, children }: { admin: AdminIdentity; children: ReactNode }) {
   const pathname = usePathname();
   const [palette, setPalette] = useState(false);
+  const [profileOpen,setProfileOpen] = useState(false);
+  const [profile,setProfile] = useState<ProfileIdentity>();
+  const profileButton = useRef<HTMLButtonElement>(null);
+  const identity = profile ?? {name:admin.name||admin.email};
   return <AdminToastProvider>
     <ApplicationShell className="adm-shell" label="AcademyOS console" institution="AcademyOS Console" activeId={activeFor(pathname)}
       sections={adminSections} brandHref="/admin" contentId="admin-main"
@@ -52,10 +59,17 @@ export function AdminShell({ admin, children }: { admin: AdminIdentity; children
       </button>}
       actions={<div className="adm-identity">
         <span className="adm-role" data-role={admin.role}>{roleLabels[admin.role]}</span>
-        <span className="adm-identity-email" title={admin.email}>{admin.email}</span>
-        <DemoSignOut className="button small-button adm-signout"/>
+        <button ref={profileButton} className="app-icon-button app-avatar" type="button" title="Profile" aria-label="Your account" aria-haspopup="dialog"
+          aria-expanded={profileOpen} onClick={()=>setProfileOpen(true)}><ProfileAvatar {...identity}/></button>
       </div>}
-      overlays={<CommandPalette open={palette} onClose={() => setPalette(false)} role={admin.role}/>}>
+      overlays={<>
+        <CommandPalette open={palette} onClose={() => setPalette(false)} role={admin.role}/>
+        {profileOpen&&<Modal title="My profile" eyebrow="" className="account-profile-dialog" mobileSheet
+          returnFocus={profileButton} closeOnBackdrop={false} onClose={()=>setProfileOpen(false)}>
+          <AccountProfile {...identity} email={admin.email} role={roleLabels[admin.role]} school="AcademyOS Console"
+            onSaved={setProfile} sessionActions={<DemoSignOut showProgress/>}/>
+        </Modal>}
+      </>}>
       {children}
     </ApplicationShell>
   </AdminToastProvider>;

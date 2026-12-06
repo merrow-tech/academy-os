@@ -35,7 +35,7 @@ import {AppEmpty,AppError,AppLoading,SummaryStrip} from '@/shared/ui/workspace-d
 const endpoint = '/api/family';
 const homeworkStatus = {not_received:'Not received',received:'Received',graded:'Graded'};
 
-export function FamilyPortal({account}:{account:{name:string;email:string}}) {
+export function FamilyPortal({account}:{account:{name:string;email:string;photoUrl?:string}}) {
   const access = useAcademicResource<{choices:FamilyChoice[]}>(endpoint,false,['family_links','workspaces']);
   const [selected,setSelected] = useState('');
   const [review,setReview]=useState<{link:string;camp:string;attempt:number}>();

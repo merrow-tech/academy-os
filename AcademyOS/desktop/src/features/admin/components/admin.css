@@ -32,16 +32,13 @@
 .adm-palette-trigger:hover { background: var(--mac-pressed); }
 .adm-shell .app-global-search { flex-basis: 340px; }
 .adm-identity { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.adm-identity-email { max-width: 200px; overflow: hidden; color: var(--app-muted); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
 .adm-role { padding: 2px 8px; border-radius: 6px; background: var(--app-active); color: var(--app-accent); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
 .adm-role[data-role="read_only"] { background: var(--mac-field); color: var(--app-muted); }
-@media (max-width: 1180px) { .adm-identity-email { display: none; } }
 @media (max-width: 767px) {
   .adm-palette-trigger { width: 40px; min-height: 40px; justify-content: center; padding: 0; background: transparent; }
   .adm-palette-trigger::before { width: 18px; height: 18px; }
   .adm-palette-trigger :is(span, kbd) { display: none; }
   .adm-role { display: none; }
-  .adm-signout { padding-inline: 10px; }
 }
 
 /* Badges, monograms ------------------------------------------------------------------------- */

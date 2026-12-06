@@ -35,7 +35,7 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
   school:string;
   year:string;
   groups:readonly NavigationGroup[];
-  avatar:string;
+  avatar:ReactNode;
   account:ReactNode;
   theme:'light'|'dark';
   children:ReactNode;
@@ -164,7 +164,7 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
             onClick={()=>{setQuery('');setDialog('search')}}><Search size={15} aria-hidden="true"/><span>Search school pages</span><kbd>⌘K</kbd></button>
           <div className="app-top-actions">
             <span className="app-session">{year}</span>
-            <button ref={accountButton} type="button" className="app-icon-button app-avatar" aria-label="Your account" aria-haspopup="dialog"
+            <button ref={accountButton} type="button" className="app-icon-button app-avatar" title="Profile" aria-label="Your account" aria-haspopup="dialog" aria-expanded={dialog==='account'}
               onClick={()=>setDialog('account')}>{avatar}</button>
           </div>
         </header>
@@ -173,7 +173,8 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
         </Content>
       </div>
     </div>
-    {dialog==='account' && <Modal title="Your account" eyebrow="" anchor={accountButton} returnFocus={accountButton} onClose={()=>setDialog(undefined)}>
+    {dialog==='account' && <Modal title="My profile" eyebrow="" className="account-profile-dialog" mobileSheet
+      returnFocus={accountButton} closeOnBackdrop={false} onClose={()=>setDialog(undefined)}>
       {account}
     </Modal>}
     {dialog==='search' && <Modal title="Search school pages" eyebrow="" className="wn-search-dialog" returnFocus={searchButton} onClose={()=>setDialog(undefined)}>

@@ -4,7 +4,7 @@ import {createTeacherState,removeLegacyTeacherIdentity,validTeacherState,type Te
 
 import type {StaffAccount} from '@/server/tenancy/staff';
 
-export type TeacherAccount=Omit<StaffAccount,'schoolLogo'|'schoolInitials'> & {schoolLogoUrl?:string;schoolInitials?:string;clerkManagedEmail?:boolean;profile?:{phone:string;bio:string;pendingEmail:string;photoPath?:string;photoUrl?:string}};
+export type TeacherAccount=Omit<StaffAccount,'schoolLogo'|'schoolInitials'> & {schoolLogoUrl?:string;schoolInitials?:string;profile?:{photoUrl?:string}};
 const storageKey='academyos.teacher-preview.v1';
 type Store={account:TeacherAccount|null;state:TeacherState;ready:boolean;online:boolean;storageError:string;toast:string;sample:boolean;update:(change:(state:TeacherState)=>TeacherState,message?:string)=>void;notify:(message:string)=>void};
 const Context=createContext<Store|null>(null);

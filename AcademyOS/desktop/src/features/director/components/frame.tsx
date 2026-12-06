@@ -2,7 +2,9 @@
 
 import {usePathname,useRouter} from 'next/navigation';
 import {ChangeFeedProvider} from '@/shared/hooks/change-feed-provider';
-import {createContext,useContext,useEffect,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
+import {AccountProfile} from '@/features/account/components/account-profile';
+import {ProfileAvatar,type ProfileIdentity} from '@/features/account/components/profile-avatar';
 import type {ApprovalQueue} from '@/features/communications/lib/approvals';
 import {ApprovalsInbox} from '@/features/communications/components/approvals-inbox';
 import {DemoSignOut} from '@/features/account/components/demo-session-gate';
@@ -13,24 +15,28 @@ import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {WorkspaceRoleSwitcher} from '@/features/staff-shell/components/workspace-role-switcher';
 import {WorkspaceNavigationShell,type NavigationGroup} from '@/shared/ui/workspace-navigation-shell';
 import {directorGroups,legacyDirectorPage} from './navigation';
-import {nameInitials} from '@/shared/lib/initials';
 
 const PendingApprovals = createContext<ReturnType<typeof useAcademicResource<ApprovalQueue>>|undefined>(undefined);
 
-export function DirectorFrame({workspaceId,school,year,name,hasCustomDepartment,children}:{
+export function DirectorFrame({workspaceId,school,year,name,email,photoUrl,department,campuses,hasCustomDepartment,children}:{
   workspaceId:string;
   school:string;
   year:string;
   name:string;
+  email?:string;
+  photoUrl?:string;
+  department?:string;
+  campuses:readonly string[];
   hasCustomDepartment?:boolean;
   children:ReactNode;
 }) {
   const {theme,toggleTheme} = useTheme();
+  const [profile,setProfile] = useState<ProfileIdentity>();
+  const identity = profile ?? {name,photoUrl};
   const pathname = usePathname();
   const router = useRouter();
   const query = new URLSearchParams({workspaceId,view:'director',tab:'pending',page:'0'});
   const pending = useAcademicResource<ApprovalQueue>('/api/staff/approvals?'+query,true);
-  const initials = nameInitials(name);
   const groups:NavigationGroup[] = directorGroups.map(group=>({
     label:'label' in group?group.label:undefined,
     items:group.items.map(item=>({...item,badge:item.id==='approvals-inbox'?pending.data?.pending:undefined})),
@@ -47,15 +53,17 @@ export function DirectorFrame({workspaceId,school,year,name,hasCustomDepartment,
   },[pathname,router]);
 
   return <PendingApprovals.Provider value={pending}>
-    <WorkspaceNavigationShell label="Director workspace" school={school} year={year} groups={groups} avatar={initials} theme={theme}
-      account={<div className="modal-body director-account">
-        <div><strong>{name}</strong><p>{school} · Director</p></div>
-        {hasCustomDepartment&&<a className="button" href="/staff/department">Department tools</a>}
-        <WorkspaceRoleSwitcher workspaceId={workspaceId} currentRole="Director"/>
-        <PasswordResetHelp workspaceId={workspaceId}/>
-        <button type="button" className="button" role="switch" aria-checked={theme==='dark'} onClick={toggleTheme}>Dark mode</button>
-        <DemoSignOut showProgress/>
-      </div>}>
+    <WorkspaceNavigationShell label="Director workspace" school={school} year={year} groups={groups}
+      avatar={<ProfileAvatar {...identity}/>} theme={theme}
+      account={<AccountProfile {...identity} email={email} school={school} role="Director" department={department}
+        campuses={campuses} academicYear={year} schoolDirectory onSaved={setProfile}
+        workspaceActions={<>
+          {hasCustomDepartment&&<a className="button" href="/staff/department">Department tools</a>}
+          <WorkspaceRoleSwitcher workspaceId={workspaceId} currentRole="Director"/>
+          <button type="button" className="button" role="switch" aria-checked={theme==='dark'} onClick={toggleTheme}>Dark mode</button>
+        </>}
+        securityActions={<PasswordResetHelp workspaceId={workspaceId}/>}
+        sessionActions={<DemoSignOut showProgress/>}/>}>
       <ChangeFeedProvider workspaceId={workspaceId}>
       <TransportIncidentAlerts workspaceId={workspaceId} audience="director"/>
       {children}

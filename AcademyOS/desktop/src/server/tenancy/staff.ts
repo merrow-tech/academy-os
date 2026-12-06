@@ -122,6 +122,8 @@ export async function directorOverview(userId: string, workspaceId?: string, ema
     tasks: (state.staffTasks ?? []).filter(task => task.memberId === person.id).map(({ id, title, description, dueDate, status }) => ({ id, title, description, dueDate, status })),
   }));
   return { workspaceId: workspace.id, school: workspace.school_name, name: member.name, year: state.academic.name, teachers,
+    department:state.departments?.find(item=>item.id===member.departmentId)?.name,
+    campuses:staffCampuses(state,member.id).map(campus=>campus.name),
     hasCustomDepartment:(workspace.owner_id!==userId||membership.roles.includes(departmentStaffRole))&&
       hasCustomTools(state.departments?.find(item=>item.id===member.departmentId)),
   };

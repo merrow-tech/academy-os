@@ -9,11 +9,12 @@ import {SetupProvider} from '@/features/school-setup/components/setup-context';
 import {WorkspaceShell} from '@/features/school-setup/components/workspace-shell';
 import {ChangeFeedProvider} from '@/shared/hooks/change-feed-provider';
 import {TenantGate} from '@/features/admin/components/tenant-gate';
+import {accountProfilePhoto,profileName} from '@/features/account/server/profile';
 import './workspace.css';
 import './workspace-theme.css';
 export const metadata={title:'School workspace · AcademyOS',description:'Your school community, setup and everyday essentials in one place.'};
 export default async function Layout({children}:{children:React.ReactNode}){
- let ownerAccount:{email:string;emailConfirmed:boolean;photoUrl?:string}|undefined,workspaceId:string|undefined,initialWorkspace:CloudWorkspace|null=null;
+ let ownerAccount:{name?:string;email:string;emailConfirmed:boolean;photoUrl?:string}|undefined,workspaceId:string|undefined,initialWorkspace:CloudWorkspace|null=null;
  if(liveSupabase){
   const client=await serverSupabase();
   const {data:{user},error}=await client.auth.getUser();
@@ -22,9 +23,11 @@ export default async function Layout({children}:{children:React.ReactNode}){
   if(!access)redirect('/dashboard');
   if(access.kind!=='owner')redirect(access.destination);
   workspaceId=access.workspaceId;
-  initialWorkspace=await ownerWorkspaceSnapshot(user.id,user.email,access.workspaceId).catch(()=>null);
-  const photo=user.user_metadata.avatar_url??user.user_metadata.picture;
-  ownerAccount={email:user.email||'',emailConfirmed:!!user.email_confirmed_at,
-   photoUrl:typeof photo==='string'&&photo.startsWith('https://')?photo:undefined};
+  const [snapshot,photoUrl]=await Promise.all([
+   ownerWorkspaceSnapshot(user.id,user.email,access.workspaceId).catch(()=>null),
+   accountProfilePhoto(user),
+  ]);
+  initialWorkspace=snapshot;
+  ownerAccount={name:profileName(user),email:user.email||'',emailConfirmed:!!user.email_confirmed_at,photoUrl};
  }
  return <TenantGate workspaceId={workspaceId} audience="owner"><DemoSessionGate><ChangeFeedProvider workspaceId={workspaceId} refreshOn={[]}><SetupProvider initialWorkspace={initialWorkspace}><WorkspaceShell ownerAccount={ownerAccount}>{children}</WorkspaceShell></SetupProvider></ChangeFeedProvider></DemoSessionGate></TenantGate>}

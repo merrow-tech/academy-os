@@ -192,7 +192,7 @@
   border-color: transparent;
   color: var(--app-accent);
 }
-.teacher-workspace :is(.tr-empty, .tr-mini-notice, .tr-notice, .tr-attendance-summary, .tr-marks-summary, .tr-profile-identity, .tr-register-footer, .tr-message-bubble) {
+.teacher-workspace :is(.tr-empty, .tr-mini-notice, .tr-notice, .tr-attendance-summary, .tr-marks-summary, .tr-register-footer, .tr-message-bubble) {
   background: var(--app-subtle);
   border-color: var(--app-line);
   color: var(--app-muted);

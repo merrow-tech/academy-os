@@ -90,8 +90,6 @@ button.director-text-link { border: 0; padding: 0; background: transparent; curs
 .director-task-count { font-size: .75rem; font-variant-numeric: tabular-nums; text-align: end; }
 .director-teacher li { margin-block: 8px; }
 .director-teacher p { color: var(--app-muted); }
-.director-account { display: grid; justify-items: start; }
-.director-account p { margin: 2px 0 0; }
 .workspace-navigation-shell .director-page > .staff-card {
   min-width: 0;
   padding: var(--app-card-padding);
