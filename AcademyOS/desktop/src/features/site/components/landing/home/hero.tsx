@@ -98,7 +98,7 @@ function HeroWindow() {
             return <div className="mh-window-shot" data-active={show} key={view.id} aria-hidden={!show}>
               {(['light', 'dark'] as const).map(mode => <Image key={mode} className="mh-window-img" data-mode={mode}
                 src={`/images/landing/product/${view.image}-${mode}.webp`} alt={show && mode === theme ? view.alt : ''}
-                width={2400} height={1487} sizes="(min-width: 1320px) 1180px, 94vw"
+                width={2400} height={1487} unoptimized
                 loading={index === 0 && mode === 'light' ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'low'}
                 onLoad={index === 0 ? () => setWarm(true) : undefined}/>)}
             </div>;

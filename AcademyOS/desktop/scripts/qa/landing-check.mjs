@@ -115,6 +115,10 @@ async function desktop(browser, theme) {
     const selected = await tabs.nth(i).getAttribute('aria-selected');
     const notice = await page.locator('.mh-notice-title').last().textContent();
     check(`${label}: hero role tab ${i + 1} selects`, selected === 'true', `${selected} / ${notice}`);
+    const shot = page.locator(`.mh-window-shot[data-active="true"] img[data-mode="${theme}"]`);
+    await shot.scrollIntoViewIfNeeded();
+    check(`${label}: hero role tab ${i + 1} displays its dashboard image`,
+      await until(() => shot.evaluate(image => image.complete && image.naturalWidth > 0)));
   }
   await tabs.first().click();
   await page.keyboard.press('ArrowRight');

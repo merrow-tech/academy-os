@@ -67,7 +67,7 @@ export function Wallpaper({variant = 'hero'}: {variant?: 'hero' | 'panel'}) {
 export function ProductShot({image, alt, priority = false, className = ''}: {image: string; alt: string; priority?: boolean; className?: string}) {
   return <div className={`mh-shot ${className}`}>
     {(['light', 'dark'] as const).map(mode => <Image key={mode} data-mode={mode} src={`/images/landing/product/${image}-${mode}.webp`}
-      alt={mode === 'light' ? alt : ''} width={2400} height={1487} sizes="(min-width: 1240px) 720px, 94vw"
+      alt={mode === 'light' ? alt : ''} width={2400} height={1487} unoptimized
       priority={priority && mode === 'light'}/>)}
   </div>;
 }
