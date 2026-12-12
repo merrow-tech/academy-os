@@ -30,7 +30,7 @@ export function InvitationAccept(){
  const missingLink=!!link&&!link.invitation;
  return <EntryScene className="invitation-page">
   <main className="mac-entry-stage" id="main">
-   <EntryWindow title="Invitation" size="md">
+   <EntryWindow title="Invitation" size="md" symbol="join">
     <section className="account-signup-form invitation-card" data-ui="mac" aria-labelledby="invitation-title">
      <MacStepper steps={['Verify email',account?(account.existingAccount?'Join school':'Set password'):'Join school','Open workspace']}
        current={account?1:0} label="Joining your school"/>

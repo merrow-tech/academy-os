@@ -67,6 +67,7 @@ export function LoginScreen({
     <PublicNavbar theme={theme} toggleTheme={toggleTheme} initialAccount={initialAccount}/>
     <main className="mac-entry-stage" id="main" data-layout={layout}>
       <EntryWindow title={windowTitles[variant]} size={size}
+        symbol={variant==='register-school'?'school':variant==='signup'?'join':variant==='signup-result'?'verify':'key'}
         toolbarEnd={<>{setupChoice && <EntrySegmented label="Get started" items={schoolSegments} current="/register-school"/>}{!liveSupabase && <EntryLocalBadge/>}<EntryHelpButton onClick={() => setHelp(true)}/></>}>
         {accountWindow && <EntrySegmented label="Account" items={accountSegments} current={variant === 'login' ? '/login' : '/signup'}/>}
         {schoolChoice && !setupChoice && !registrationAccount && <EntrySegmented label="Get started" items={schoolSegments} current={variant === 'signup' ? '/signup/join' : '/register-school'}/>}

@@ -22,6 +22,7 @@ import {AttendanceView} from '@/features/teacher/components/connected-attendance
 import {ConnectedAcademicTimetable} from '@/features/teacher/components/connected-academic-timetable';
 import {ConnectedTeacherDay} from '@/features/teacher/components/connected-teacher-screen';
 import {TeacherHeading} from '@/features/teacher/components/teacher-ui';
+import {SearchTrigger} from '@/shared/ui/gooey-search';
 import {DashboardHeading} from '@/shared/ui/dashboard-heading';
 import {ApplicationShell,WorkspaceHeader} from '@/shared/ui/application-shell';
 import {EntryScene,EntrySegmented,EntryWindow,useHydrated} from '@/shared/ui/mac-entry';
@@ -99,7 +100,7 @@ export function TeacherPreview({classTeacher,actions}:PreviewProps&{classTeacher
         <div className="my-class"><ClassOverview workspaceId={sampleWorkspace} assignment={{id:'6a',name:'Grade 6 A',campus:'Main campus'}}/></div>
       </>:screen==='attendance'?<>{heading('Attendance')}<AttendanceView workspaceId={sampleWorkspace} periodId={params.get('period')}/></>:
        screen==='timetable'?<>{heading('Timetable')}<ConnectedAcademicTimetable workspaceId={sampleWorkspace}/></>:
-       screen==='school-calendar'?<SchoolCalendar workspaceId={sampleWorkspace}/>:<TeacherScreen screen={screen} initialClass={initialClass}/>}
+       screen==='school-calendar'?<>{heading('School calendar')}<SchoolCalendar workspaceId={sampleWorkspace}/></>:<TeacherScreen screen={screen} initialClass={initialClass}/>}
     </TeacherShell>
   </TeacherProvider>;
 }
@@ -146,7 +147,7 @@ export function SchoolAdminPreview({actions}:PreviewProps) {
   return <SampleSetupProvider><div onClickCapture={followPreviewLink}>
     <ApplicationShell className="owner-workspace sample-school-admin" label="School Admin workspace" institution={sampleSchool} session="2026–27"
       activeId={active.id} sections={sections} brandHref="/platform/try-now" status="Sample data" hideBreadcrumb={overview}
-      search={<button type="button" className="button" onClick={()=>{setTerm('');setDialog('search')}}>Search school workspace</button>}
+      search={<SearchTrigger commandKey aria-label="Search school workspace" aria-haspopup="dialog" aria-expanded={dialog==='search'} onClick={()=>{setTerm('');setDialog('search')}}>Search school workspace</SearchTrigger>}
       actions={<button className="app-icon-button app-avatar" title="Account" aria-label="Your account" type="button" onClick={()=>setDialog('account')}>RS</button>}
       overlays={<>
         {dialog==='account'&&<Modal title="My profile" eyebrow="" className="account-profile-dialog" mobileSheet onClose={()=>setDialog(undefined)}>
@@ -159,9 +160,9 @@ export function SchoolAdminPreview({actions}:PreviewProps) {
         </div></Modal>}
         {dialog==='invite'&&<WorkspaceInvite onClose={()=>setDialog(undefined)}/>}
       </>}>
-      <WorkspaceHeader role="School Admin" title={overview?(administration?'School administration':'Setup and access'):active.label}
+      {active.id!=='people'&&<WorkspaceHeader page role={overview?'School Admin':undefined} title={overview?(administration?'School administration':'Setup and access'):active.label}
         description={overview?'Manage school structure, accounts and assignments.':active.description}
-        actions={overview&&<button type="button" className="button primary" onClick={()=>setDialog('invite')}>Invite staff</button>}/>
+        actions={overview&&<button type="button" className="button primary" onClick={()=>setDialog('invite')}>Invite staff</button>}/>}
       {overview&&<><SchoolOverviewTabs current={administration?1:0} hrefFor={adminHref}/><SchoolOverview key={active.id} administration={administration} hrefFor={adminHref}/></>}
       {active.id==='people'&&<PeopleScreen key={query} initialView={new URLSearchParams(query).get('view')??undefined}/>}
       {active.id==='school'&&<SchoolScreen/>}
@@ -192,7 +193,7 @@ export function AccessPreview({actions}:PreviewProps) {
   const hydrated=useHydrated();
   return <EntryScene menuEnd={actions}>
     <main className="mac-entry-stage role-preview-stage">
-      <EntryWindow title={view.label} size="md">
+      <EntryWindow title={view.label} size="md" symbol={view.href==='#register'?'school':view.href==='#join'?'join':'key'}>
         <EntrySegmented items={entryRoutes} label="Account access" current={view.href}/>
         <div className="role-preview-entry"><SampleEntryForm key={view.href} view={view.href} ready={hydrated}/></div>
       </EntryWindow>

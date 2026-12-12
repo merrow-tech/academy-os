@@ -14,6 +14,7 @@ import { ContextPanel, WorkspaceTabs } from '@/shared/ui/application-shell';
 import { AppEmpty, AppSection, DataPanel, InsetList, InsetRow, Metrics, SummaryStrip } from '@/shared/ui/workspace-data';
 import { GraduationCap, History, ListChecks } from 'lucide-react';
 import { AnimatedCount } from '@/shared/ui/animated-count';
+import { useHydrated } from '@/shared/ui/mac-entry';
 import { AnimatedGroup } from '@/shared/ui/motion/animated-group';
 import { InView } from '@/shared/ui/motion/in-view';
 import './school-overview.css';
@@ -65,7 +66,8 @@ export function SchoolOverview({ administration = false, hrefFor }: { administra
   const [firstSummary] = useState(() =>
     !preview && !administration && (typeof document === 'undefined' || document.documentElement.dataset.workspaceSummaryEntered !== 'true')
   );
-  const reduced = useReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
+  const reduced = useHydrated() && prefersReducedMotion;
   useEffect(() => {
     if (!administration&&!preview) document.documentElement.dataset.workspaceSummaryEntered = 'true';
   }, [administration,preview]);

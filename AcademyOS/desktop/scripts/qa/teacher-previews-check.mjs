@@ -386,6 +386,29 @@ async function openRole(page, slug) {
   await noOverflow(page, slug);
 }
 
+async function checkSections(page, slug) {
+  if (['director','school-admin','access','subject-teacher','class-teacher'].includes(slug)) return;
+  const picker = page.getByRole('combobox', {name:'Jump to section'});
+  await picker.waitFor({timeout:5000});
+  const sections = await picker.locator('option').evaluateAll(options => options.map(option => option.value));
+  const links = await page.locator('.app-sidebar a[href^="#"]').evaluateAll(anchors =>
+    Object.fromEntries(anchors.map(anchor => [anchor.dataset.id, anchor.hash.slice(1)])));
+  ok(sections.length > 1 && sections.every(id => links[id]), 'section picker follows the visible role navigation');
+  // Also check the last section and return to overview. Short sections cannot always scroll to the very top.
+  for (const id of [...sections.slice(1), sections[0]]) {
+    const target = page.locator('[id="'+links[id]+'"]');
+    await target.waitFor({state:'attached',timeout:5000});
+    await picker.selectOption(id);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    ok(await target.evaluate(node => {
+      const pane = node.closest('.app-content-scroll').getBoundingClientRect();
+      const bounds = node.getBoundingClientRect();
+      const toolbar = document.querySelector('.app-topbar').getBoundingClientRect();
+      return toolbar.top >= 0 && node.hasAttribute('data-current-register') && bounds.bottom > pane.top && bounds.top < pane.bottom;
+    }), id+' is active and in view');
+  }
+}
+
 async function previewActions(page) {
   current = 'preview workflow checks';
   await step('register a sample school', async () => {
@@ -483,6 +506,16 @@ async function previewActions(page) {
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('button', {name: 'Publish Mathematics term assessment'}).waitFor();
   });
+  await step('navigate School Admin pages with one title per page', async () => {
+    await openRole(page,'school-admin');
+    for (const id of ['people','campuses','departments','school','academics','timetable','branding']) {
+      await page.locator('.app-sidebar a[href="#setup-'+id+'"]').click();
+      await page.locator('.app-sidebar a[href="#setup-'+id+'"][aria-current]').waitFor();
+      ok(await page.locator('.app-content h1').count() === 1, id+' has a single title');
+      await page.locator('.dashboard-heading .dashboard-symbol svg').waitFor();
+      await noOverflow(page,id);
+    }
+  });
   await step('switch students and acknowledge a notice', async () => {
     await openRole(page,'guardian');
     await page.getByLabel('Switch student').selectOption('s2');
@@ -517,7 +550,10 @@ async function previews(kind) {
   });
   for (const slug of slugs) {
     current = 'preview '+slug+' '+kind+' '+theme;
-    await step('load',()=>openRole(page,slug));
+    await step('load and navigate',async () => {
+      await openRole(page,slug);
+      await checkSections(page,slug);
+    });
   }
   if(kind==='desktop') await previewActions(page);
   if(kind==='mobile') {

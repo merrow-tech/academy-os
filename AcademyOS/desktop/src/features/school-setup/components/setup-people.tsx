@@ -1,4 +1,5 @@
 'use client';
+import {WorkspacePageHeading} from '@/shared/ui/application-shell';
 import {GooeySearch} from '@/shared/ui/gooey-search';
 import {useState} from 'react';
 import '@/features/people/styles/people-directory.css';
@@ -76,11 +77,11 @@ export function PeopleScreen({initialView,initialRecord,initialClass}:{initialVi
  function invite(){setError('');setModal('invite')}
  return <><section className="people-hub" aria-labelledby="people-title">
   <header className="people-header">
-   <div>
+   <WorkspacePageHeading>
     <p className="people-context"><Icon name="school" size={15}/>{state.school.name}<span aria-hidden="true">/</span>{state.academic.name}</p>
     <h1 id="people-title">People &amp; invitations</h1>
     <p className="people-subtitle">Manage your school team, invitations and student records.</p>
-   </div>
+   </WorkspacePageHeading>
    <div className="people-actions">
     <button type="button" className={'button'+(tab==='students'?' primary':'')} onClick={openImport}><Icon name="upload" size={16}/>Import CSV</button>
     {tab==='staff'&&<button type="button" className="button primary" onClick={invite}><Icon name="plus" size={17}/>Invite a teammate</button>}

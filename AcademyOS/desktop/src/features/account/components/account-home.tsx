@@ -76,7 +76,7 @@ export function AccountHome({route,invitationCode}:{route:Route;invitationCode?:
 
  return <EntryScene className="account-home account-join-page" menuEnd={<DemoSignOut/>}>
   <main className="mac-entry-stage" id="main">
-   <EntryWindow title="Your account" size="md">
+   <EntryWindow symbol="workspace" title="Your account" size="md">
    <section className="account-signup-form account-join" data-ui="mac" aria-labelledby="join-school-title">
     <div className="auth-form-heading"><h1 id="join-school-title">{title}</h1></div>
     {family?<form onSubmit={event=>{event.preventDefault();if(familyConsent)void run(()=>accept({...family.request,familyConsent:true}))}} aria-busy={busy}>

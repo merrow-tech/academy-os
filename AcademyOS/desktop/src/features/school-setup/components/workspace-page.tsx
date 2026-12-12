@@ -49,6 +49,6 @@ export function WorkspacePage({ section, view, record, initialClass }: {
   const meta = workspacePages.find(page => page.id === section)!;
   const Screen = screens[section as keyof typeof screens];
   if (section === 'staff-activity') return <SchoolOverviewPanel current={2}><Screen/></SchoolOverviewPanel>;
-  return <><WorkspaceHeader title={meta.label} description={meta.description}/>{section==='settings'&&<WorkspaceApprovalRouting/>}<Screen/>
+  return <><WorkspaceHeader page title={meta.label} description={meta.description}/>{section==='settings'&&<WorkspaceApprovalRouting/>}<Screen/>
     {section==='academics'&&cloud&&workspaceId&&<HousePointsPanel key={workspaceId} workspaceId={workspaceId} view="setup"/>}</>;
 }

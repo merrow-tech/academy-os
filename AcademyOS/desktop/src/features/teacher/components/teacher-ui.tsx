@@ -1,4 +1,5 @@
 'use client';
+import {WorkspacePageHeading} from '@/shared/ui/application-shell';
 import {GooeySearch} from '@/shared/ui/gooey-search';
 import type {ReactNode} from 'react';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
@@ -7,7 +8,7 @@ import {classes,type ClassId} from '@/features/teacher/lib/model';
 import {nameInitials} from '@/shared/lib/initials';
 
 /** Page title for the content pane. macOS panes carry one title; the toolbar already names the section and academic year, so `eyebrow` is not rendered. */
-export function TeacherHeading({title,description,children}:{eyebrow?:string;title:string;description:string;children?:ReactNode}){return <div className="tr-page-heading"><div><h1>{title}</h1><p>{description}</p></div>{children&&<div className="tr-heading-actions">{children}</div>}</div>}
+export function TeacherHeading({title,description,children}:{eyebrow?:string;title:string;description:string;children?:ReactNode}){return <div className="tr-page-heading"><WorkspacePageHeading fallbackTitle={title}><p>{description}</p></WorkspacePageHeading>{children&&<div className="tr-heading-actions">{children}</div>}</div>}
 export function TeacherBadge({children,tone='sage'}:{children:ReactNode;tone?:string}){return <span className={'tr-badge '+tone}>{children}</span>}
 export function TeacherPanel({title,description,action,children,className=''}:{title:string;description?:string;action?:ReactNode;children:ReactNode;className?:string}){return <section className={'tr-panel '+className}><div className="tr-panel-heading"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>{children}</section>}
 export function TeacherClassSelect({value,onChange,all=false,label='Class'}:{value:string;onChange:(value:ClassId|'all')=>void;all?:boolean;label?:string}){return <label className="tr-select"><span>{label}</span><select aria-label={label} value={value} onChange={event=>onChange(event.target.value as ClassId|'all')}>{all&&<option value="all">All my classes</option>}{classes.map(group=><option key={group.id} value={group.id}>{group.name} · {group.subject}</option>)}</select></label>}

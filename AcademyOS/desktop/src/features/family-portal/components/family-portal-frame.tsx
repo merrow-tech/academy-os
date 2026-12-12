@@ -1,6 +1,7 @@
 'use client';
 
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useSectionNavigation} from '@/shared/hooks/use-section-navigation';
+import {useRef, useState, type ReactNode} from 'react';
 import {ApplicationShell, type NavigationSection, type WorkspaceLink} from '@/shared/ui/application-shell';
 import {DemoSignOut} from '@/features/account/components/demo-session-gate';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
@@ -62,52 +63,19 @@ export function FamilyPortalFrame({school, student, role, account, children, pre
   children: ReactNode;
   preview?: {targets:readonly string[]; actions:ReactNode};
 }) {
-  const [active, setActive] = useState('overview');
   const [dialog, setDialog] = useState<'search' | 'account' | null>(null);
   const [query, setQuery] = useState('');
   const [profile,setProfile] = useState<ProfileIdentity>();
   const profileButton = useRef<HTMLButtonElement>(null);
   const identity = profile ?? {name:account.name||account.email,photoUrl:account.photoUrl};
-  const scroller = useRef<HTMLDivElement>(null);
   const groups = familyNavigation(role).map(group=>preview?{...group,links:group.links.filter(item=>preview.targets.includes(item.target))}:group)
     .filter(group=>group.links.length);
   const links = groups.flatMap(group => group.links);
-  const targets = links.map(item => item.target).join(' ');
-
-  // Highlight the section the reader has scrolled to, like a source list following the document.
-  useEffect(() => {
-    const pane = scroller.current;
-    if (!pane) return;
-    const ids = targets.split(' ');
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const top = pane!.getBoundingClientRect().top + 96;
-      let current = ids[0];
-      for (const id of ids) {
-        const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top <= top) current = id;
-      }
-      if (pane!.scrollTop + pane!.clientHeight >= pane!.scrollHeight - 4) {
-        // At the end of the page the last visible short sections can't reach the top; keep the click target.
-        return;
-      }
-      const match = links.find(item => item.target === current);
-      if (match) setActive(match.id);
-    }
-    function onScroll() { if (!frame) frame = requestAnimationFrame(update); }
-    pane.addEventListener('scroll', onScroll, {passive: true});
-    return () => { pane.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
-  // links is derived from targets.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targets]);
+  const {active, jump, scroller} = useSectionNavigation(links);
 
   function navigate(item: Link) {
-    setActive(item.id);
     setDialog(null);
-    const element = document.getElementById(item.target);
-    if (element) element.scrollIntoView({block: 'start'});
-    else if (item.id === 'overview') scroller.current?.scrollTo({top: 0});
+    jump(item);
   }
 
   const sections: NavigationSection[] = groups.map(group => ({...group, links: group.links.map(item => ({
@@ -116,7 +84,7 @@ export function FamilyPortalFrame({school, student, role, account, children, pre
   const results = links.filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase()));
   const label = role === 'student' ? 'Student portal' : 'Family portal';
 
-  return <ApplicationShell className="family-workspace" label={label} institution={school || 'Family portal'} activeId={active}
+  return <ApplicationShell sectionPicker className="family-workspace" label={label} institution={school || 'Family portal'} activeId={active}
     sections={sections} brandHref={preview?'/platform/try-now':'/family'} contentId="family-main" scrollRef={scroller} hideBreadcrumb
     search={role ? <SearchTrigger commandKey aria-label="Search portal sections" aria-haspopup="dialog" onClick={() => { setQuery(''); setDialog('search'); }}>Search sections</SearchTrigger> : undefined}
     status={preview?'Sample data':student}

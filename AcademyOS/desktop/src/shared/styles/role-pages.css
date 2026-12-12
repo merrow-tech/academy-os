@@ -1,0 +1,440 @@
+/* Role pages share the Director palette and type scale. The scope stays inside
+   the four working panes, including when they are hosted by a sample provider. */
+.workspace-ui:is(.staff-workspace, .teacher-workspace, .owner-workspace, .family-workspace) {
+  --register-fill: color-mix(in srgb, var(--app-subtle) 65%, var(--app-surface));
+  --register-rule: color-mix(in srgb, var(--app-accent) 32%, var(--mac-separator));
+  --register-wash: color-mix(in srgb, var(--app-active) 48%, var(--app-surface));
+
+  /* Only the content pane and sidebar should scroll when following anchors. */
+  &, & > .mac-window { overflow: clip; }
+  & .app-content-scroll { background: color-mix(in srgb, var(--app-bg) 92%, var(--app-surface)); }
+  & .app-content {
+    --app-radius: 16px;
+    --app-card-shadow: var(--dashboard-shadow);
+    --app-control: 36px;
+  }
+  & .app-content :is(section[id], [data-current-register], .dept-band) { scroll-margin-block-start: 16px; }
+  & .app-content :is(.app-section[data-variant="card"], .ptm-panel, .ptm-messages, .student-leave-panel,
+    .academic-card, .academic-loop-panel, .tr-panel, .tr-class-card, .tr-lesson-card, .tr-assignment-card,
+    .campus-tile, .department-card, .wc-card, .people-results, .form-card, .school-calendar, .ws-panel) {
+    min-width: 0;
+    border: 1px solid var(--mac-separator);
+    border-radius: var(--app-radius);
+    background: var(--app-surface);
+    box-shadow: var(--dashboard-shadow);
+  }
+  & .app-content :is(.app-section[data-variant="card"] > .app-section-head, .tr-panel-heading, .academic-card-heading,
+    .ptm-heading, .family-notices-heading) {
+    align-items: center;
+    row-gap: 12px;
+    border-bottom: 1px solid var(--mac-separator);
+    padding-block-end: 14px;
+  }
+  & .app-content :is(.app-section-head, .academic-card-heading, .ptm-heading, .student-leave-heading,
+    .family-panel, .school-calendar-heading, .tr-panel-heading, .section-title, .people-tools, .ws-panel) h2 {
+    color: var(--app-text);
+    font: 680 17px/1.3 var(--mac-font-display);
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+  }
+  & .app-content :is(.app-section-actions, .tr-heading-actions, .people-actions, .ws-page-tools,
+    .school-calendar-controls, .app-toolbar, .ptm-heading, .form-actions) {
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  & .app-content :is(.app-section-actions, .tr-heading-actions, .people-actions, .school-calendar-controls,
+    .ws-page-tools, .app-toolbar, .form-actions) .button {
+    border-radius: 9px;
+    min-height: 35px;
+    font-size: 13px;
+    white-space: normal;
+  }
+  & .app-content :is(.field, .tr-select, .tr-field, .family-switch, .academic-fields) :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"])) {
+    max-width: 100%;
+    border-radius: 9px;
+    border-color: color-mix(in srgb, var(--app-muted) 26%, var(--mac-separator));
+    min-height: 36px;
+    box-shadow: 0 1px 2px rgb(22 22 55 / 3%);
+  }
+  & .app-content :is(input, select, textarea):focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--app-accent) 28%, transparent);
+    outline-offset: 1px;
+  }
+  & .app-content :is(.app-inset-row, .tr-table tbody tr, .roster-grid, .family-list > li, .visitor-list > li,
+    .student-leave-list > li, .admissions-list > details, .approval-items > li, .academic-period-list > li):hover {
+    background-color: color-mix(in srgb, var(--app-active) 36%, transparent);
+  }
+  & .app-content table { font-variant-numeric: tabular-nums; }
+  & .app-content table thead th { font-size: 12px; letter-spacing: .005em; }
+  & .app-content :is(.app-state[data-state="empty"], .tr-empty, .department-empty, .achievement-empty) {
+    padding-block: clamp(20px, 4cqi, 40px);
+    color: var(--dashboard-ink);
+    text-wrap: pretty;
+  }
+  & .app-content :is(.tr-empty > span:first-child, .department-empty-icon, .people-review-icon, .campus-tile-symbol) {
+    background: var(--app-active);
+    color: var(--app-accent-hover);
+    border-radius: 12px;
+  }
+}
+
+/* A native section list remains available when the sidebar is collapsed. */
+.workspace-ui .app-top-start .register-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-inline: 6px;
+  padding: 6px 9px;
+  gap: 7px;
+  border: 1px solid var(--mac-separator);
+  border-radius: 9px;
+  background: var(--app-surface);
+  box-shadow: 0 1px 3px rgb(24 25 43 / 5%);
+}
+.workspace-ui .register-picker strong {
+  color: var(--app-text);
+  font: 630 13px/1.3 var(--mac-font-display);
+  letter-spacing: -.012em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workspace-ui .register-picker svg { flex: none; color: var(--app-accent-hover); }
+.workspace-ui .register-picker svg:last-of-type { color: var(--dashboard-ink); }
+.workspace-ui .app-top-start .register-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.workspace-ui .app-top-start .register-picker:hover { background: var(--register-wash); }
+.workspace-ui .app-top-start .register-picker:focus-within { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .workspace-ui .app-top-start .register-picker { min-height: 36px; }
+}
+
+/* The same register can be a first-class page, part of a column, or embedded in a detail panel. */
+.workspace-ui.staff-workspace #staff-overview,
+.workspace-ui.family-workspace #family-overview {
+  & :is(.arts-assets, .science-labs, .staff-card, .family-panel, .student-leave-panel,
+    .school-calendar, .app-section, .ptm-panel, .ptm-messages)[data-current-register],
+  & [data-current-register] > :is(.arts-assets, .app-section, .staff-card):only-child {
+    border-color: var(--register-rule);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 8%, transparent), var(--dashboard-shadow);
+    background: linear-gradient(to bottom, var(--register-wash), transparent 90px), var(--app-surface);
+  }
+  & :is(.arts-assets-heading, .counselling-heading, .science-lab-heading, .library-desk-head, .visitor-log > header:first-child) {
+    align-items: center;
+    row-gap: 12px;
+    padding-block-end: 14px;
+    border-bottom: 1px solid var(--mac-separator);
+  }
+  & :is(.arts-assets-heading, .counselling-heading, .science-lab-heading, .library-desk-head, .visitor-row) h2 {
+    font: 680 18px/1.3 var(--mac-font-display);
+    letter-spacing: -.028em;
+    text-wrap: balance;
+  }
+  & :is(.arts-assets-heading, .counselling-heading, .science-lab-heading, .library-desk-head, .visitor-log-intro) p {
+    color: var(--dashboard-ink);
+    margin-top: 4px;
+  }
+  & :is(.arts-assets-heading, .counselling-heading, .science-lab-heading, .library-desk-head, .visitor-row, .app-section-actions) .button {
+    border-radius: 9px;
+    min-height: 35px;
+    font-size: 13px;
+    white-space: normal;
+  }
+  & :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .approvals-tabs, .dept-segmented, .medicine-stock-tabs) {
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--mac-separator);
+    border-radius: 11px;
+    background: var(--app-subtle);
+    scrollbar-width: thin;
+  }
+  & :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .approvals-tabs, .dept-segmented, .medicine-stock-tabs) > .button {
+    min-height: 31px;
+    border-radius: 8px;
+    font-weight: 550;
+    color: var(--dashboard-ink);
+  }
+  & :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .approvals-tabs, .dept-segmented, .medicine-stock-tabs) > .button[aria-pressed="true"] {
+    background: var(--mac-control-thumb);
+    color: var(--app-text);
+    box-shadow: 0 1px 3px rgb(20 20 30 / 12%), 0 0 0 1px var(--mac-separator);
+  }
+  & :is(.arts-assets-filters, .admissions-seat-filters, .exam-datesheet-filters, .fee-toolbar,
+    .science-lab-toolbar, .visitor-view-bar, .medical-toolbar, .library-desk-bar, .custom-department-search) {
+    min-width: 0;
+    margin-block: 14px;
+    padding: 12px;
+    border: 1px solid var(--mac-separator);
+    border-radius: 12px;
+    background: var(--register-fill);
+    gap: 10px 12px;
+  }
+  & :is(.medical-toolbar, .library-desk-bar, .visitor-view-bar, .science-lab-toolbar) :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .dept-segmented) { margin: 0; }
+  & .arts-assets-filters .field { min-width: 0; max-width: 100%; }
+  & :is(.arts-assets-filters, .medical-filters, .visitor-controls, .exam-datesheet-filters, .admissions-seat-filters) :is(select, input:not([type="checkbox"], [type="radio"])) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    background-color: var(--app-surface);
+    border-radius: 9px;
+  }
+  & :is(.arts-asset-row, .medical-visit, .library-row, .visitor-list > li, .exam-datesheet-exam,
+    .science-lab-row, .family-notice-item, .counselling-row, .student-leave-list > li) {
+    padding-block: 15px;
+    border-color: var(--mac-separator);
+    overflow-wrap: anywhere;
+  }
+  & :is(.arts-asset-main, .library-row-main, .exam-datesheet-slot, .medical-camp-date, .arts-rehearsal-time) {
+    min-width: 0;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--register-rule);
+  }
+  & :is(.medical-camp-date, .arts-rehearsal-time, .exam-datesheet-slot, .science-lab-time) strong {
+    color: var(--app-accent-hover);
+    font-variant-numeric: tabular-nums;
+  }
+  & .arts-asset-main :is(h3,h4) { font-size: 14px; font-weight: 640; color: var(--app-text); }
+  & .arts-asset-main p { margin-block-start: 4px; color: var(--dashboard-ink); font-size: 13px; }
+  & .arts-asset-controls .button { min-height: 32px; border-radius: 8px; }
+  & .arts-assets-message:not([role]) { padding: 14px; border-radius: 10px; background-color: var(--register-fill); }
+}
+
+/* Registers, approval queues and leadership reports */
+.workspace-ui.staff-workspace #staff-overview {
+  & .dept-columns > :only-child { grid-column: 1 / -1; }
+  & :is(.admissions-appointments, .admissions-offer-register, .medical-campus-metrics, .counselling-trend-campus) {
+    border-radius: 13px;
+    background-color: var(--register-fill);
+    border-color: var(--mac-separator);
+  }
+  & .admissions-pipeline { gap: 4px; padding: 4px; background: var(--register-fill); border-radius: 13px; }
+  & .admissions-pipeline li { border: 0; min-width: 0; }
+  & .admissions-pipeline li > :is(div, button) { border-radius: 9px; height: 100%; color: var(--app-text); }
+  & .admissions-pipeline li button:hover { background: var(--app-surface); }
+  & .admissions-pipeline li button[aria-pressed="true"] {
+    background: var(--dashboard-feature);
+    box-shadow: var(--dashboard-glow);
+    color: white;
+  }
+  & .admissions-pipeline button[aria-pressed="true"] :is(strong, span) { color: inherit; }
+  & .admissions-list details[open] > summary { color: var(--app-accent-hover); }
+  & :is(.admissions-list, .arts-asset-main, .transport-details) summary::marker { color: var(--app-accent-hover); }
+  & .admissions-seat-scroll, & .medical-visit-notes { border-radius: 11px; }
+  & .medical-visit-notes { padding: 12px 14px; background: var(--register-fill); }
+  & :is(.admissions-heading, .medical-visit-header, .visitor-row, .approval-row, .school-it-row, .transport-record) h3 {
+    font: 650 15px/1.35 var(--mac-font-display);
+    letter-spacing: -.018em;
+  }
+  & :is(.approval-actions, .visitor-actions, .exam-datesheet-actions, .counselling-actions, .arts-asset-controls) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
+
+/* Teaching, classes and the school calendar */
+.workspace-ui.teacher-workspace .app-content {
+  & .tr-page-heading { align-items: center; margin-bottom: 4px; }
+  & .tr-heading-actions { display: flex; align-items: center; }
+  & :is(.tr-toolbar, .my-class-controls, .academic-loop-toolbar) {
+    padding: 12px 14px;
+    border: 1px solid var(--mac-separator);
+    border-radius: 13px;
+    background: var(--app-surface);
+    box-shadow: var(--dashboard-shadow);
+    min-width: 0;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & :is(.tr-class-grid, .tr-lesson-grid, .tr-assignment-list) { gap: 16px; }
+  & :is(.tr-class-card, .tr-lesson-card, .tr-assignment-card, .tr-table-scroll, .tr-inbox-grid) { min-width: 0; }
+  & :is(.tr-class-card, .tr-lesson-card) {
+    padding: 18px;
+    background: linear-gradient(150deg, var(--register-wash), transparent 120px), var(--app-surface);
+  }
+  & :is(.tr-class-card, .tr-lesson-card, .tr-assignment-card) h2 {
+    font: 680 18px/1.3 var(--mac-font-display);
+    letter-spacing: -.028em;
+  }
+  & .tr-progress { height: 7px; border-radius: 8px; }
+  & .tr-progress > span { background: linear-gradient(105deg, var(--app-accent-hover), var(--app-accent)); }
+  & .tr-class-card > footer { border-top: 1px solid var(--mac-separator); padding-top: 13px; }
+  & :is(.tr-segments, .tr-learning-tabs) { max-width: 100%; border-radius: 11px; }
+  & :is(.tr-panel-heading, .tr-marks-summary, .tr-conversation-heading) { background-color: var(--register-fill); }
+  & :is(.tr-panel-heading, .tr-marks-summary) { border-radius: 15px 15px 0 0; }
+  & :is(.tr-connected-task, .tr-class-roster > li) { padding-block: 14px; border-color: var(--mac-separator); }
+  & :is(.tr-class-roster > li, .academic-period-info) { border-inline-start: 2px solid var(--register-rule); padding-inline-start: 12px; }
+  & .academic-period-time { color: var(--app-accent-hover); font-weight: 650; font-variant-numeric: tabular-nums; }
+  & .my-class-counts > div {
+    border-radius: 13px;
+    background-color: var(--register-fill);
+    font-variant-numeric: tabular-nums;
+  }
+  & .my-class-counts > div:first-child { background: var(--dashboard-feature); border-color: transparent; box-shadow: var(--dashboard-glow); }
+  & .my-class-counts > div:first-child :is(dt,dd) { color: white; }
+  & .my-class-counts dd { font: 680 26px/1.2 var(--mac-font-display); letter-spacing: -.035em; }
+  & .my-class-roster summary { padding-block: 14px; }
+  & .tr-message-item[aria-current="true"] { background: var(--app-active); box-shadow: inset 3px 0 var(--app-accent); }
+  & .tr-message-bubble { border-radius: 14px; overflow-wrap: anywhere; }
+}
+
+.workspace-ui:is(.teacher-workspace,.family-workspace,.staff-workspace) .app-content {
+  & .school-calendar-month h3 { letter-spacing: -.024em; font-weight: 660; }
+  & .school-calendar-grid { border-radius: 12px; color: var(--app-text); }
+  & .school-calendar-grid td { color: var(--app-text); }
+  & .school-calendar-grid td[data-selected="true"] > button {
+    background: var(--app-active);
+    border-color: var(--app-accent);
+    color: var(--app-accent-hover);
+  }
+  & .school-calendar-entry { border-inline-start: 2px solid var(--register-rule); padding-inline-start: 12px; }
+  & :is(.ptm-message-conversation, .ptm-message-composer, .school-calendar-agenda) { min-width: 0; }
+  & :is(.ptm-message-composer, .ptm-message-search, .family-notice-search, .family-library-search) { gap: 10px; }
+  & :is(.family-admin-form, .ptm-message-composer, .wellbeing-questions, .student-leave-details) { border-radius: 12px; }
+  & :is(.family-list > li, .student-leave-list > li, .school-calendar-entry, .ptm-message-conversation) {
+    overflow-wrap: anywhere;
+    border-block-color: var(--mac-separator);
+  }
+}
+.workspace-ui.family-workspace #family-overview {
+  & .family-panel > h2:first-child { padding-bottom: 14px; border-bottom: 1px solid var(--mac-separator); }
+  & :is(.family-notices-heading, .family-transport-heading, .family-boarding-heading, .wellbeing-heading) {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  & .family-period { padding-block: 12px; }
+  & .family-notice-item:has(.notice-new) {
+    background: var(--register-wash);
+    padding-inline: 14px;
+    border: 1px solid var(--register-rule);
+    border-radius: 12px;
+  }
+  & .family-notice-response { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+  & :is(.family-consent, .wellbeing-questions, .student-leave-details) {
+    padding: 14px;
+    background: var(--register-fill);
+    border-radius: 12px;
+  }
+  & .wellbeing-choices label:has(input:checked) {
+    background-color: var(--app-active);
+    border-color: var(--app-accent);
+    color: var(--app-accent-hover);
+  }
+}
+
+/* School setup, directory and institution pages */
+.workspace-ui.owner-workspace .app-content {
+  & :is(.people-header, .department-toolbar, .campus-list-tools) { flex-wrap: wrap; gap: 14px; align-items: center; }
+  & .people-views { gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--mac-separator); }
+  & .people-views button { border-radius: 8px; }
+  & .people-views button[aria-pressed="true"] {
+    color: white;
+    background: var(--dashboard-feature);
+    box-shadow: var(--dashboard-glow);
+  }
+  & .people-views button[aria-pressed="true"] :is(strong,span,svg) { color: white; }
+  & :is(.people-tools, .academic-card-heading, .wc-card-head, .school-detail-section, .campus-tile-footer) {
+    border-color: var(--mac-separator);
+  }
+  & :is(.people-tools, .school-detail-section, .campus-tile-footer) { background-color: var(--register-fill); }
+  & .school-detail-section { border-radius: 12px; }
+  & .school-detail-section h3 { color: var(--app-text); font-size: 14px; letter-spacing: -.012em; }
+  & :is(.school-identity, .academic-summary, .campus-tile:has(.campus-tile-primary)) {
+    background: linear-gradient(140deg, var(--register-wash), var(--app-surface));
+    border-color: var(--register-rule);
+  }
+  & :is(.school-preview-top, .academic-summary-icon, .wc-card-head h3) { letter-spacing: -.02em; }
+  & :is(.academic-card, .department-card, .campus-tile, .wc-card, .ws-panel) :is(h2,h3) { overflow-wrap: anywhere; }
+  & :is(.campus-list-grid, .wc-grid, .ws-campus-grid, .academic-form) { gap: 16px; }
+  & :is(.people-query, .people-filter, .roster-role-stack, .school-profile-details, .academic-fields > *) { min-width: 0; }
+  & :is(.academic-tip, .reply-hours-summary, .roster-invitation-actions, .academic-holidays) { border-radius: 11px; }
+}
+
+/* Keep registration, invitation and recovery stages compact on short displays. */
+.mac-entry .mac-entry-window:not(.demo-request-window) {
+  border-radius: 17px;
+  & .mac-entry-toolbar {
+    background: linear-gradient(105deg, color-mix(in srgb, var(--app-active) 75%, transparent), transparent);
+  }
+  & .mac-entry-title svg {
+    padding: 7px;
+    border-radius: 9px;
+    background: linear-gradient(140deg, #443dc0, #8578fc);
+    box-shadow: 0 4px 10px -4px #443dc06e;
+  }
+  & .mac-segmented { padding: 3px; border-radius: 11px; }
+  & .mac-segment[aria-current="page"] { border-radius: 8px; color: var(--app-accent-hover); }
+  & .mac-entry-content h1 { letter-spacing: -.04em; text-wrap: balance; }
+  & .mac-entry-content .field :is(input, select) { border-radius: 9px; }
+  & .mac-entry-content .button.primary { border-radius: 10px; }
+  & .role-preview-entry form > p { color: var(--app-muted); margin-top: -6px; }
+}
+
+@container workspace (max-width: 760px) {
+  .workspace-ui.staff-workspace #staff-overview :is(.dept-columns, .dept-grid),
+  .workspace-ui.teacher-workspace .app-content :is(.tr-assignment-card, .tr-class-grid, .tr-lesson-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-ui.teacher-workspace .app-content :is(.tr-select, .tr-field, .tr-search, .tr-heading-actions) { max-width: 100%; min-width: 0; }
+}
+@container workspace (max-width: 520px) {
+  .workspace-ui.staff-workspace #staff-overview {
+    & :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .dept-segmented, .approvals-tabs, .medicine-stock-tabs) > .button,
+    & :is(.arts-asset-controls, .arts-assets-heading, .library-desk-head, .science-lab-heading, .app-section-actions) .button {
+      min-height: 40px;
+    }
+    & :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .dept-segmented, .medicine-stock-tabs) {
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    & :is(.arts-assets-tabs, .library-tabs, .science-lab-tabs, .dept-segmented, .medicine-stock-tabs) > .button {
+      flex: 1 1 auto;
+      white-space: normal;
+    }
+    & :is(.medical-filters, .visitor-controls, .exam-datesheet-filters, .arts-assets-filters, .admissions-seat-filters) {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+    & :is(.medical-toolbar, .visitor-view-bar, .library-desk-bar, .arts-assets-filters, .exam-datesheet-filters) {
+      padding: 10px;
+      min-width: 0;
+    }
+    & :is(.arts-assets-heading, .counselling-heading, .science-lab-heading, .library-desk-head) > :last-child:not(:first-child) {
+      margin-inline-start: 0;
+    }
+  }
+  .workspace-ui.owner-workspace .app-content {
+    & .people-views { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; }
+    & .people-views > button {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      white-space: normal;
+      min-width: 0;
+      padding: 8px 3px;
+    }
+    & .people-view-label { white-space: normal; text-align: center; line-height: 1.2; }
+    & .people-views > button strong { font-size: 16px; background: transparent; }
+    & .people-actions { width: 100%; }
+    & .people-actions .button { flex: 1 1 auto; min-height: 40px; }
+    & .people-filters { flex-wrap: wrap; }
+  }
+  .workspace-ui.teacher-workspace .app-content {
+    & :is(.tr-toolbar, .my-class-controls, .academic-loop-toolbar) { padding: 10px; }
+    & .tr-heading-actions .button { min-height: 40px; }
+    & .tr-toolbar > :is(.tr-search, .tr-select) { flex: 1 1 100%; width: 100%; }
+    & .tr-toolbar > .tr-select select { flex: 1; min-width: 0; }
+  }
+}

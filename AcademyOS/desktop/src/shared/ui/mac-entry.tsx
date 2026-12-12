@@ -11,20 +11,24 @@ import './mac-entry.css';
 type WindowSize = 'sm' | 'md' | 'lg' | 'split';
 
 /** A single entry window floating on the wallpaper. */
-export function EntryWindow({title, children, size = 'md', sidebar, toolbarEnd, className = '', label}: {
+const entrySymbols = {school: Building2, join: Users, verify: MailCheck, key: KeyRound, workspace: LayoutGrid};
+
+export function EntryWindow({title, symbol = 'key', children, size = 'md', sidebar, toolbarEnd, className = '', label}: {
   title: string;
   children: ReactNode;
   size?: WindowSize;
+  symbol?: keyof typeof entrySymbols;
   sidebar?: ReactNode;
   toolbarEnd?: ReactNode;
   className?: string;
   label?: string;
 }) {
+  const Symbol = entrySymbols[symbol];
   return <section className={'mac-entry-window ' + className} data-size={size} data-sidebar={!!sidebar} aria-label={label ?? title}>
     {sidebar && <aside className="mac-entry-sidebar" aria-label="About AcademyOS">{sidebar}</aside>}
     <div className="mac-entry-pane">
       <header className="mac-entry-toolbar">
-        <span className="mac-entry-title"><KeyRound size={16} aria-hidden="true"/>{title}</span>
+        <span className="mac-entry-title"><Symbol size={16} aria-hidden="true"/>{title}</span>
         {toolbarEnd && <div className="mac-entry-toolbar-end">{toolbarEnd}</div>}
       </header>
       <div className="mac-entry-content">{children}</div>

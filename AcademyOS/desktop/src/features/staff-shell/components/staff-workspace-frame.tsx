@@ -1,5 +1,6 @@
 'use client';
 
+import {useSectionNavigation} from '@/shared/hooks/use-section-navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import { AccountProfile } from '@/features/account/components/account-profile';
 import { ProfileAvatar, type ProfileIdentity } from '@/features/account/components/profile-avatar';
@@ -31,20 +32,19 @@ export function StaffWorkspaceFrame({ workspaceId, school, session, name, role, 
   overviewLabel?: string;
   previewActions?: ReactNode;
 }) {
-  const [active, setActive] = useState('overview');
   const [dialog, setDialog] = useState<'search' | 'account' | null>(null);
   const [query, setQuery] = useState('');
   const [profile, setProfile] = useState<ProfileIdentity>();
   const profileButton = useRef<HTMLButtonElement>(null);
   const identity = profile ?? {name,photoUrl};
-  function navigate(anchor: WorkspaceLink) {
-    setActive(anchor.id);
-    setDialog(null);
-    document.getElementById(anchor.href.slice(1))?.scrollIntoView({ block: 'start' });
-  }
   const links = [{ id: 'overview', label: overviewLabel, icon: 'home', href: '#staff-overview' }, ...anchors];
+  const {active, jump, scroller} = useSectionNavigation(links.map(link => ({id: link.id, target: link.href.slice(1)})));
+  function navigate(anchor: WorkspaceLink) {
+    setDialog(null);
+    jump({id: anchor.id, target: anchor.href.slice(1)});
+  }
   const results = links.filter(link => link.label.toLowerCase().includes(query.trim().toLowerCase()));
-  return <ApplicationShell className={previewActions?'staff-workspace staff-role-preview':'staff-workspace'} label={role + ' workspace'} institution={school} session={session} activeId={active}
+  return <ApplicationShell sectionPicker scrollRef={scroller} className={previewActions?'staff-workspace staff-role-preview':'staff-workspace'} label={role + ' workspace'} institution={school} session={session} activeId={active}
     status={previewActions?'Sample data':undefined} brandHref={previewActions?'/platform/try-now':'/'}
     sections={[
       { id: 'overview', label: 'Overview', icon: 'home', links: [{ ...links[0], onSelect: () => navigate(links[0]) }] },

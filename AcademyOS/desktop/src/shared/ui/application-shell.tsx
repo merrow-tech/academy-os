@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {DashboardHeading} from './dashboard-heading';
 import { MotionConfig } from 'motion/react';
 import { ChevronDown, Menu, PanelLeft } from 'lucide-react';
-import { useEffect, useId, useRef, useSyncExternalStore, useState, type ComponentType, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useSyncExternalStore, useState, type ComponentType, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { dashboardIndicator, dashboardMotionStyles, dashboardTransition } from '@/shared/lib/motion';
 import { Brand } from './brand';
 import { DashIcon as Icon } from './dashboard-icons';
@@ -55,7 +55,7 @@ function subscribe(callback: () => void) {
 /** A macOS-style window: frosted source-list sidebar, unified toolbar and a scrolling content pane. */
 export function ApplicationShell({ label, institution, session, activeId, sections, brandHref = '/', switcher, search, actions,
   contentId = 'application-main', status, children, overlays, scrollRef, link: RouteLink = Link, className = '',
-  hideBreadcrumb = false, sessionHref, drawerActions }: {
+  hideBreadcrumb = false, sessionHref, drawerActions, sectionPicker = false }: {
   label: string;
   institution: string;
   session?: string;
@@ -73,6 +73,8 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
   link?: ComponentType<ComponentProps<typeof Link>>;
   className?: string;
   hideBreadcrumb?: boolean;
+  /** In-page workspaces can switch registers without opening the sidebar. */
+  sectionPicker?: boolean;
   sessionHref?: string;
   drawerActions?: ReactNode;
 }) {
@@ -186,11 +188,25 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
             {section && <button ref={menuButton} type="button" className="mac-tool-button app-nav-toggle" aria-label={compact ? 'Open sidebar' : 'Show sidebar'} aria-controls={sidebarId}
               aria-expanded={compact ? drawer : !collapsed} onClick={toggleSidebar}>{compact ? <Menu size={18} strokeWidth={1.8}/> : <PanelLeft size={17} strokeWidth={1.8}/>}</button>}
             <HistoryControls/>
-            <div className="mac-toolbar-title">
+            {sectionPicker && active && linkCount > 1
+              ? <label className="register-picker">
+                <Icon name={active.icon} size={16}/>
+                <strong>{active.label}</strong>
+                <ChevronDown size={13} aria-hidden="true"/>
+                <select aria-label="Jump to section" value={active.id} onChange={event => {
+                  const selected = sections.flatMap(group => group.links).find(item => item.id === event.target.value);
+                  selected?.onSelect?.();
+                }}>
+                  {sections.map(group => group.links.length > 0 && <optgroup key={group.id} label={group.label}>
+                    {group.links.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </optgroup>)}
+                </select>
+              </label>
+              : <div className="mac-toolbar-title">
               {section && active
                 ? <><strong>{active.label}</strong>{!hideBreadcrumb && section.label !== active.label && <span>{section.label}</span>}</>
                 : <Brand compact href={brandHref}/>}
-            </div>
+            </div>}
           </div>
           {search && <div className="app-global-search">{search}</div>}
           <div className="app-top-actions">
@@ -202,7 +218,9 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
           </div>
         </header>
         <div className="app-content-scroll" ref={scrollRef}>
-          <main id={contentId} tabIndex={-1} className="app-content">{children}</main>
+          <main id={contentId} tabIndex={-1} className="app-content">
+            <PageContext.Provider value={active}>{children}</PageContext.Provider>
+          </main>
         </div>
       </div>
     </div>
@@ -211,10 +229,21 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
   </MotionConfig>;
 }
 
-export function WorkspaceHeader({ title, description, actions, role }: { title: string; description?: string; actions?: ReactNode; role?: string }) {
+const PageContext = createContext<WorkspaceLink | undefined>(undefined);
+
+/** Use the same symbol as the selected navigation item in every workspace and preview. */
+export function WorkspacePageHeading({children, fallbackTitle}: {children: ReactNode; fallbackTitle?: string}) {
+  const page = useContext(PageContext);
+  return <DashboardHeading icon={page && <Icon name={page.icon} size={24}/>}>
+    {fallbackTitle && <h1>{page?.label ?? fallbackTitle}</h1>}
+    {children}
+  </DashboardHeading>;
+}
+
+export function WorkspaceHeader({ title, description, actions, role, page }: { title: string; description?: string; actions?: ReactNode; role?: string; page?: boolean }) {
   const heading = <><h1>{title}</h1>{description && <p>{description}</p>}</>;
   return <header className="app-page-header">
-    {role ? <DashboardHeading role={role}>{heading}</DashboardHeading> : <div>{heading}</div>}
+    {role ? <DashboardHeading role={role}>{heading}</DashboardHeading> : page ? <WorkspacePageHeading>{heading}</WorkspacePageHeading> : <div>{heading}</div>}
     {actions && <div className="app-page-actions">{actions}</div>}
   </header>;
 }
