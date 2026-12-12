@@ -36,14 +36,17 @@ export async function GET(request:NextRequest) {
   try {
     const scope = await academicScope(workspaceId,'admissions');
     if (scope.failure) return scope.failure;
-    const {data,error} = await scope.admin.rpc('academyos_read_student_register',{
-      p_workspace:workspaceId,p_revision:scope.revision,p_actor:scope.userId,p_member:scope.memberId,
-      p_student:studentId,p_exclude:excludeStudent,p_query:search,p_campus:campus,p_page:page,
-    });
+    const [{data,error},transfers] = await Promise.all([
+      scope.admin.rpc('academyos_read_student_register',{
+        p_workspace:workspaceId,p_revision:scope.revision,p_actor:scope.userId,p_member:scope.memberId,
+        p_student:studentId,p_exclude:excludeStudent,p_query:search,p_campus:campus,p_page:page,
+      }),
+      studentId ? scope.admin.rpc('academyos_student_transfers_ready') : null,
+    ]);
     if (error) return failure(error);
     return data===null
       ? academicReply({error:'This student is unavailable at your assigned campuses.'},404)
-      : academicReply(data);
+      : academicReply(studentId ? {...data,transfersReady:transfers?.data===true} : data);
   } catch (error) {
     return failure(error);
   }

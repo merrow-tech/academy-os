@@ -65,11 +65,6 @@ export async function GET(request:NextRequest) {
       });
     }
     const campuses = new Map(scope.state.campuses.map(campus=>[campus.id,campus.name]));
-    const classes:AdmissionSection[] = (scope.state.classes ?? []).map(cls=>({
-      id:cls.id,name:schoolClassName(cls),grade:cls.grade,section:cls.section,stream:cls.stream ?? '',
-      campusId:cls.campusId ?? '',campus:campuses.get(cls.campusId ?? '') ?? 'Unassigned campus',
-      ...classSeats(cls),
-    }));
     const asOfTime = asOf.toISOString();
     const responseCutoff = new Date(asOf.getTime()-admissionResponseDeadlineMs).toISOString();
     const totals = Promise.all([
@@ -77,14 +72,25 @@ export async function GET(request:NextRequest) {
       scope.admin.rpc('academyos_admissions_response_metrics',{
         p_workspace:workspaceId,p_timezone:timezone,p_as_of:asOfTime,
       }),
-    ]).then(([rollup,metrics])=>{
+      scope.admin.rpc('academyos_transfer_holds',{p_workspace:workspaceId}),
+    ]).then(([rollup,metrics,reservations])=>{
       if (rollup.error) throw rollup.error;
       if (metrics.error) throw metrics.error;
+      if (reservations.error && reservations.error.code!=='PGRST202') throw reservations.error;
+      const holds = new Map(Object.entries((reservations.data ?? {}) as Record<string,{general:number;rte:number}>));
+      const classes:AdmissionSection[] = (scope.state.classes ?? []).map(cls=>{
+        const held=holds.get(cls.id);
+        return {
+          id:cls.id,name:schoolClassName(cls),grade:cls.grade,section:cls.section,stream:cls.stream ?? '',
+          campusId:cls.campusId ?? '',campus:campuses.get(cls.campusId ?? '') ?? 'Unassigned campus',
+          ...classSeats(cls,held),transferHolds:held ? held.general+held.rte : 0,
+        };
+      });
       const {dayStartsAt,...responseMetrics} = metrics.data as AdmissionResponseMetrics & {dayStartsAt:string|null};
-      return {dayStartsAt,summary:(rollup.data ?? []) as AdmissionSummary,responseMetrics};
+      return {dayStartsAt,summary:(rollup.data ?? []) as AdmissionSummary,responseMetrics,classes};
     });
     if (director) {
-      const {summary,responseMetrics} = await totals;
+      const {summary,responseMetrics,classes} = await totals;
       return academicReply({summary,responseMetrics,classes});
     }
 
@@ -101,7 +107,7 @@ export async function GET(request:NextRequest) {
     } else if (stage) {
       records = records.eq('stage',stage);
     }
-    const [{summary,responseMetrics},list] = await Promise.all([
+    const [{summary,responseMetrics,classes},list] = await Promise.all([
       totals,records.order('created_at',{ascending:overdue}).order('id',{ascending:overdue})
         .range(page*pageSize,page*pageSize+pageSize),
     ]);

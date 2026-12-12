@@ -31,3 +31,14 @@
 .student-identity-value { display: block; margin-block-start: 4px; font-variant-numeric: tabular-nums; }
 .student-identity-editor { margin-block-start: 14px; padding-block-start: 12px; border-block-start: 1px solid var(--app-line); }
 .student-identity-editor .field { max-width: 28rem; min-width: 0; }
+.student-transfers,.transfer-form,.transfer-history li { display: grid; gap: 12px; min-width: 0; margin-top: 14px; }
+.student-transfers > button,.transfer-history button { justify-self: start; }
+.student-transfers p,.transfer-form .field,.transfer-history { margin: 0; }
+.transfer-form :is(input,select) { width: 100%; min-width: 0; }
+.transfer-current,.transfer-path,.transfer-history strong {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+}
+.transfer-current { justify-content: space-between; padding: 12px; border: 1px solid var(--app-line); border-radius: 12px; }
+.transfer-history { list-style: none; padding: 0; }
+.transfer-history li { gap: 6px; padding-top: 14px; border-top: 1px solid var(--app-line); }
+.transfer-path svg { color: var(--app-accent); }

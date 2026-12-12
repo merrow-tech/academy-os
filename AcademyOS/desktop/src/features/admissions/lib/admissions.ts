@@ -69,6 +69,7 @@ export type Admission = {
 export type AdmissionSummary = {stage:AdmissionStage; total:number; due:number}[];
 export type AdmissionSeatCategory = 'general'|'rte';
 export type AdmissionSection = ReturnType<typeof classSeats> & {
+  transferHolds?:number;
   id:string;name:string;grade:string;section:string;stream:string;campusId:string;campus:string;
 };
 export type AdmissionBoard = {

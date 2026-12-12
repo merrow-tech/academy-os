@@ -2,9 +2,21 @@ import type { NextRequest } from 'next/server';
 import { academicToday, validateAttendance, type AttendanceEntry, type AttendanceRegister } from '@/features/academics/lib/academic-timetable';
 import { rosterStudents } from '@/features/school-setup/lib/classes';
 import { isSameOrigin } from '@/server/http/request-origin';
-import { academicDatabaseError, academicScope, assignedPeriod, periodView } from '@/server/tenancy/academic-scope';
+import { academicDatabaseError, academicScope, assignedPeriod, periodView, type AcademicScope, type PeriodRow } from '@/server/tenancy/academic-scope';
 import { workspaceIdPattern, isUuid } from '@/shared/lib/ids';
 import { academicReply } from '@/server/http/reply';
+
+async function periodStudents(scope:AcademicScope,workspaceId:string,period:PeriodRow) {
+  const schoolClass = scope.state.classes!.find(item => item.id === period.class_id)!;
+  const {data,error}=await scope.admin.rpc('academyos_period_roster',{
+    p_workspace:workspaceId,p_revision:scope.revision,p_period:period.id,
+    p_period_revision:period.revision,p_member:scope.teacherId,
+  });
+  // During rollout a school without the transfer migration still uses its original roster.
+  if (error?.code==='PGRST202') return rosterStudents(scope.state,schoolClass);
+  if (error) throw error;
+  return rosterStudents(scope.state,{...schoolClass,studentIds:data});
+}
 
 export async function GET(request: NextRequest) {
   const workspaceId = request.nextUrl.searchParams.get('workspaceId') ?? '';
@@ -16,9 +28,10 @@ export async function GET(request: NextRequest) {
     if (scope.failure) return scope.failure;
     const period = await assignedPeriod(scope,workspaceId,periodId);
     if (!period) return academicReply({error:'This period is outside your current teaching assignments.'},404);
-    const schoolClass = scope.state.classes!.find(item => item.id === period.class_id)!;
-    const roster = rosterStudents(scope.state,schoolClass);
-    const [{data,error}, leave] = await Promise.all([
+    const [roster,{data,error},leave] = await Promise.all([
+      period.school_date<academicToday(scope.state)
+        ? periodStudents(scope,workspaceId,period)
+        : rosterStudents(scope.state,scope.state.classes!.find(item=>item.id===period.class_id)!),
       scope.admin.from('academyos_attendance_registers')
         .select('status,revision,finalized_at,academyos_attendance_entries(student_id,status)')
         .eq('period_id',periodId).maybeSingle(),
@@ -62,9 +75,9 @@ export async function POST(request: NextRequest) {
     if (!period) return academicReply({error:'This period is outside your current teaching assignments.'},404);
     if (period.school_date > academicToday(scope.state))
       return academicReply({error:'Attendance opens on the day of the period.'},400);
-    const schoolClass = scope.state.classes!.find(item => item.id === period.class_id)!;
+    const roster=await periodStudents(scope,body.workspaceId,period);
     let entries: AttendanceEntry[];
-    try { entries = validateAttendance(body.entries,rosterStudents(scope.state,schoolClass),body.status); }
+    try { entries = validateAttendance(body.entries,roster,body.status); }
     catch (error) { return academicReply({error:(error as Error).message},400); }
     const {error} = await scope.admin.rpc('academyos_save_attendance_register',{
       p_workspace:body.workspaceId,p_workspace_revision:scope.revision,p_period:body.periodId,

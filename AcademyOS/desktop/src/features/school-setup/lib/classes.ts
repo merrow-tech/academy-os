@@ -16,17 +16,17 @@ const classScopeKey=(schoolClass:SchoolClass)=>JSON.stringify([
 
 export const maxClassSeats = 1000;
 
-export function classSeats(schoolClass:SchoolClass) {
+export function classSeats(schoolClass:SchoolClass,holds={general:0,rte:0}) {
  const capacity=schoolClass.seatCapacity ?? null;
  const limit=capacity ?? maxClassSeats;
  const occupied=(schoolClass.studentIds ?? []).length;
  const rteReserved=schoolClass.rteReservedSeats ?? 0;
  const rteOccupied=(schoolClass.rteStudentIds ?? []).length;
- const open=Math.max(0,limit-occupied);
+ const open=Math.max(0,limit-occupied-holds.general-holds.rte);
  return {
   capacity,occupied,available:capacity===null?null:open,rteReserved,
-  generalAvailable:Math.max(0,Math.min(open,limit-rteReserved-occupied+rteOccupied)),
-  rteAvailable:Math.max(0,Math.min(open,rteReserved-rteOccupied)),
+  generalAvailable:Math.max(0,Math.min(open,limit-rteReserved-occupied+rteOccupied-holds.general)),
+  rteAvailable:Math.max(0,Math.min(open,rteReserved-rteOccupied-holds.rte)),
   full:open===0,
  };
 }

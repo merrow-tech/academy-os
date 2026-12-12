@@ -18,6 +18,7 @@ export const guardianLinkLabels = {
 };
 
 export type StudentRegisterRecord = StudentRegisterRow & {
+  transfersReady:boolean;
   guardians:{email:string;status:keyof typeof guardianLinkLabels}[];
   siblings:Pick<StudentRegisterRow,'id'|'name'|'admissionNo'|'className'|'grade'|'campus'>[];
 };

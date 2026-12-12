@@ -7,6 +7,7 @@ import {
 } from '@/features/people/lib/student-register';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {StudentIdentifierSection} from './student-identifiers';
+import {StudentTransfers} from './student-transfers';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './student-master-register.css';
 import {AppLoading} from '@/shared/ui/workspace-data';
@@ -163,6 +164,8 @@ function StudentRegisterDetails({workspaceId,student,trigger,onClose,onSaved}:{
           {data.srNumber?'Edit SR number':'Set SR number'}
         </button>}
 
+        {!record.error && data.transfersReady && <StudentTransfers workspaceId={workspaceId} studentId={student.id}
+          onSaved={()=>{record.reload();onSaved()}}/>}
         {!record.error && <StudentIdentifierSection workspaceId={workspaceId} studentId={student.id}/>}
 
         <section aria-labelledby="student-register-guardians">
