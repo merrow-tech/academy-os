@@ -385,6 +385,17 @@ async function previewActions(page) {
     await selector.selectOption('director');
     await page.waitForURL('**/platform/preview/director');
   });
+  await step('filter Director Today and preserve the campus on detail links', async () => {
+    const metrics = page.getByRole('navigation', {name:'Today at a glance'});
+    const campus = page.getByRole('combobox', {name:'Campus',exact:true});
+    await campus.selectOption('north');
+    const attendance = metrics.getByRole('link', {name:/Students on site/});
+    await attendance.getByText('59', {exact:true}).waitFor();
+    ok((await attendance.getAttribute('href')).includes('campus=north'), 'attendance opens for North campus');
+    ok(await page.locator('.day-campuses li').count() === 1, 'one campus is shown');
+    await campus.selectOption('');
+    await attendance.getByText('117', {exact:true}).waitFor();
+  });
   await step('navigate Director sections', async () => {
     await page.locator('.app-sidebar').getByRole('link', {name: 'Classes today', exact: true}).click();
     await page.waitForURL(url=>url.hash==='#director-preview-classes-today');

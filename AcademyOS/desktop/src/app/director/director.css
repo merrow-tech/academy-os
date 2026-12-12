@@ -15,7 +15,6 @@ html .workspace-navigation-shell.workspace-ui .app-content label.director-filter
 .director-button:hover { background: var(--app-subtle); }
 .director-button:disabled { cursor: wait; opacity: .7; }
 
-.director-summary-row { display: grid; grid-template-columns: minmax(0,1.48fr) minmax(0,1fr); gap: var(--app-gap); align-items: start; }
 .director-alerts, .director-periods, .director-holidays, .director-absence-list { margin: 0; padding: 0; list-style: none; }
 .director-alerts li + li, .director-periods li + li, .director-holidays li + li, .director-absence-list li + li { border-block-start: 1px solid var(--app-line); }
 .director-alert-link {
@@ -70,10 +69,10 @@ button.director-text-link { border: 0; padding: 0; background: transparent; curs
 .director-campus-periods .director-view-link { margin-block-end: -4px; }
 .director-mobile-distribution { display: none; }
 .director-stacked { display: flex; width: min(100%, 190px); height: 8px; overflow: hidden; gap: 1px; border-radius: 99px; margin-block: 4px; }
-.director-stacked span[data-category="present"] { background: var(--app-success); }
-.director-stacked span[data-category="late"] { background: var(--app-warning); }
-.director-stacked span[data-category="absent"] { background: var(--app-danger); }
-.director-stacked span[data-category="excused"] { background: color-mix(in srgb, var(--app-accent) 55%, var(--app-muted)); }
+.director-stacked [data-category="present"], .day-campuses [data-category="present"]::before { background: var(--app-success); }
+.director-stacked [data-category="late"], .day-campuses [data-category="late"]::before { background: var(--app-warning); }
+.director-stacked [data-category="absent"], .day-campuses [data-category="absent"]::before { background: var(--app-danger); }
+.director-stacked [data-category="excused"], .day-campuses [data-category="excused"]::before { background: color-mix(in srgb, var(--app-accent) 55%, var(--app-muted)); }
 .director-table-note { margin: 10px 0 14px; color: var(--app-muted); font-size: .75rem; }
 
 .director-activity-counts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 0; padding-block: 16px; }
@@ -99,9 +98,6 @@ button.director-text-link { border: 0; padding: 0; background: transparent; curs
   box-shadow: var(--app-card-shadow);
 }
 .workspace-navigation-shell .director-page > .staff-card > h2 { padding-block-end: 12px; border-block-end: 1px solid var(--app-line); }
-@media (width < 1024px) {
-  .director-summary-row { grid-template-columns: minmax(0,1fr); }
-}
 @media (width < 768px) {
   .workspace-navigation-shell.workspace-ui { --app-gap: 16px; --app-card-padding: 20px; }
   .director-periods li { grid-template-columns: 1fr; gap: 5px; }

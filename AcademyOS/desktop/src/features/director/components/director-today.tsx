@@ -4,16 +4,18 @@ import Link from 'next/link';
 import {Fragment,useEffect,useState,type ComponentProps} from 'react';
 import {
   Activity, ArrowRight, CalendarOff, ChevronRight, CircleCheck,
-  Clock3, RefreshCw,
+  ArrowUpRight, BookOpen, Building2, CalendarClock, ClipboardCheck, Clock3, FileCheck2,
+  ListChecks, NotebookPen, Presentation, RefreshCw, Send, UsersRound,
 } from 'lucide-react';
 import {directorCampus,directorCampusAttendance,type DailyAttendance,type DirectorAbsences,type DirectorDay,type DirectorPeriod} from '@/features/director/lib/director-today';
 import {dateLabel} from '@/shared/lib/dates';
 import {schoolAdminRole} from '@/features/people/lib/workspace-roles';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {Card,DataTable,EmptyState,PageHeader,StatusChip,type StatusTone} from '@/shared/ui/workspace-surface';
-import {AppError,AppLoading,SummaryStrip} from '@/shared/ui/workspace-data';
+import {AppError,AppLoading} from '@/shared/ui/workspace-data';
 import {Modal} from '@/shared/ui/primitives';
 import {DirectorSyllabusCoverage} from './syllabus-coverage';
+import './director-overview.css';
 
 const endpoint = '/api/staff/director-today';
 const sections = {
@@ -97,7 +99,6 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
   const className = (classId:string) => day.classes[classId]?.name??'Former class';
   const teacherName = (id:string) => day.teachers[id]??'Former staff member';
   const matchesCampus = (item:{classId:string}) => !campusId || day.classes[item.classId]?.campusId===campusId;
-  const hasAttendance = day.attendance.some(matchesCampus);
   const hasHomework = day.homework.some(matchesCampus);
   const hasMarks = day.marks.some(matchesCampus);
 
@@ -159,74 +160,105 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
   }
 
   const counts = [
-    {label:'Homework published',value:hasHomework?view.homework.published:null},
-    {label:'Homework due today',value:hasHomework?view.homework.due:null},
-    {label:'Homework grades saved',value:hasHomework?view.homework.graded:null},
-    {label:'Marks sheets submitted',value:hasMarks?view.marks.submitted:null},
+    {label:'Homework published',value:hasHomework?view.homework.published:null,icon:Send},
+    {label:'Homework due today',value:hasHomework?view.homework.due:null,icon:CalendarClock},
+    {label:'Homework grades saved',value:hasHomework?view.homework.graded:null,icon:ListChecks},
+    {label:'Marks sheets submitted',value:hasMarks?view.marks.submitted:null,icon:FileCheck2},
   ];
   const shownPeriods = filter==='live'?view.live:filter==='not-submitted'?view.late:view.periods;
   const shownTeachers = teacherId?view.teachers.filter(item=>item.id===teacherId):view.teachers;
   const recorded = recordedCount(view.attendance);
+  const hasAttendance = recorded>0;
   const onSite = view.attendance.present+view.attendance.late;
   const followUps = [
-    {count:view.late.length,label:'Attendance not submitted',hint:'Ended periods awaiting attendance',tone:'warning',status:'Follow-up',href:href('classes-today',{view:'not-submitted'})},
-    {count:view.marks.overdue,label:'Overdue marks windows',hint:'Submission deadline has passed',tone:'critical',status:'Overdue',href:href('marks-windows')},
-    {count:view.marks.due,label:'Marks windows closing today',hint:'Submissions are due today',tone:'warning',status:'Due today',href:href('marks-windows')},
+    {count:view.late.length,label:view.late.length===1?'pending register':'pending registers',hint:'Attendance missing after class',tone:'warning',status:'Follow-up',href:href('classes-today',{view:'not-submitted'})},
+    {count:view.marks.overdue,label:view.marks.overdue===1?'marks window overdue':'marks windows overdue',hint:'The submission deadline has passed',tone:'critical',status:'Overdue',href:href('marks-windows')},
+    {count:view.marks.due,label:view.marks.due===1?'marks window closing':'marks windows closing',hint:'Submissions are due today',tone:'warning',status:'Due today',href:href('marks-windows')},
   ] as const;
   const alerts = followUps.filter(item=>item.count>0);
 
-  return <>
-    <PageHeader title={sections[section]} headingLevel={previewHref?2:1} description={<>{previewHref && <>Sample data · </>}<time dateTime={day.date}>{date}</time> · <time dateTime={day.time}>{day.time}</time> school time</>}
-      actions={<>
+  const controls = <>
         {day.campuses.length>0 && <label className="director-filter">Campus
           <select aria-label="Campus" value={campusId} onChange={event=>selectCampus(event.target.value)}>
             <option value="">All campuses</option>
             {day.campuses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>}
-        {refresh && <button className="director-button" type="button" disabled={refreshing} onClick={refresh}>
+        {refresh && <button className="director-button" type="button" disabled={refreshing} aria-busy={refreshing} onClick={refresh}>
           <RefreshCw size={16} aria-hidden="true"/>{refreshing?'Refreshing…':'Refresh'}
         </button>}
-      </>}/>
+  </>;
+  const description = <>{previewHref && <>Sample data · </>}<time dateTime={day.date}>{date}</time> · <time dateTime={day.time}>{day.time}</time> school time</>;
 
-    {section==='today' && <>
-      <SummaryStrip label="Today at a glance" entries={[
-        {label:'Students on site',value:hasAttendance?onSite:'—',href:href('attendance-by-campus'),
-          note:hasAttendance?`${onSite} of ${recorded} with recorded marks`:'No attendance submitted yet'},
-        {label:'Classes in session',value:view.periods.length?view.live.length:'—',href:href('classes-today',{view:'live'}),
-          note:view.periods.length?`${view.periods.length} periods scheduled today`:'No periods published for today'},
-        {label:'Attendance not submitted',value:view.periods.length?view.late.length:'—',href:href('classes-today',{view:'not-submitted'}),
-          tone:view.late.length?'warning':undefined,note:view.periods.length?'Ended periods awaiting attendance':'No periods to check yet'},
-        {label:'Marks due today',value:hasMarks?view.marks.due:'—',href:href('marks-windows'),
-          tone:view.marks.overdue?'critical':view.marks.due?'warning':undefined,note:hasMarks?`${view.marks.overdue} overdue`:'No marks window activity yet'},
-      ]}/>
+  if (section==='today') {
+    const Heading=previewHref?'h2':'h1';
+    const upcoming=view.periods.filter(period=>period.startsAt>day.time).sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
+    const tiles = [
+      {label:hasAttendance?'Students on site':'Students on roll',icon:UsersRound,
+        value:hasAttendance?onSite:view.students,href:href('attendance-by-campus'),
+          note:hasAttendance?`${recorded.toLocaleString('en-IN')} marked today`:'Awaiting attendance'},
+      {label:'Classes in session',icon:Presentation,value:view.live.length,href:href('classes-today',{view:'live'}),
+        note:view.periods.length?`${view.periods.length} ${view.periods.length===1?'period':'periods'} scheduled today`:'No timetable today'},
+      {label:'Pending registers',icon:ClipboardCheck,value:view.late.length,href:href('classes-today',{view:'not-submitted'}),
+        note:view.late.length?'Attendance overdue':view.periods.some(p=>p.endsAt<=day.time)?'All registers submitted':'None due yet',urgent:!!view.late.length},
+      {label:'Marks due today',icon:NotebookPen,value:view.marks.due,href:href('marks-windows'),
+        note:view.marks.overdue?`${view.marks.overdue} overdue`:hasMarks?'None overdue':'No marks windows',urgent:!!view.marks.overdue},
+    ];
+    return <div className="director-overview">
+      <header className="day-heading">
+        <div className="day-date">
+          <div className="day-calendar" aria-hidden="true"><span>{dateLabel(day.date,{month:'short'})}</span>{Number(day.date.slice(-2))}</div>
+          <div><Heading>Today</Heading><p>{description}</p></div>
+        </div>
+        <div className="day-controls">{controls}</div>
+      </header>
+      <nav aria-label="Today at a glance" className="day-metrics">
+        {tiles.map(({icon:Icon,...tile})=><DirectorLink key={tile.href} href={tile.href} className="day-metric">
+          <span><Icon size={17} aria-hidden="true"/>{tile.label}<ArrowUpRight size={15} aria-hidden="true"/></span>
+          <strong>{tile.value.toLocaleString('en-IN')}</strong>
+          <small data-urgent={tile.urgent||undefined}>{tile.note}</small>
+        </DirectorLink>)}
+      </nav>
 
-      <div className="director-summary-row">
-        <Card title="Classes now" action={<ViewLink href={href('classes-today')}>View all</ViewLink>}>
+      <div className="day-panels">
+        <Card title="Classes now" action={<ViewLink href={href('classes-today')}>View schedule</ViewLink>}>
           {view.live.length ? renderPeriods(view.live.slice(0,5),true)
-            : view.periods.length ? <EmptyState icon={Clock3} title="No classes are in session">See the full day to check upcoming periods.</EmptyState>
-            : noPeriods()}
+            : upcoming.length ? <EmptyState icon={Clock3} title={'Next class at '+upcoming[0].startsAt}>
+              {className(upcoming[0].classId)} · {upcoming[0].subject}
+            </EmptyState>
+            : view.periods.length ? <EmptyState icon={Clock3} title="Classes have finished for today">View the schedule to review completed periods.</EmptyState>
+            : <div className="day-no-classes">{noPeriods()}<SchoolIllustration/></div>}
         </Card>
-        <Card title="Needs attention" tone={alerts.length?'warning':'neutral'}>
+        <Card title="Needs attention">
           {alerts.length ? <ul className="director-alerts">{alerts.map(item=><li key={item.label}>
             <DirectorLink className="director-alert-link" href={item.href}>
-              <span><strong>{item.count} · {item.label}</strong><small>{item.hint}</small></span>
+              <span><strong>{item.count} {item.label}</strong><small>{item.hint}</small></span>
               <StatusChip tone={item.tone}>{item.status}</StatusChip>
             </DirectorLink>
-          </li>)}</ul> : <EmptyState icon={CircleCheck} title="All clear">
-            {view.periods.length||hasMarks?'There are no attendance or marks follow-ups in this view.':'Follow-ups will appear once classes or marks windows are scheduled.'}
+          </li>)}</ul> : <div className="day-clear"><EmptyState icon={CircleCheck} title="All clear">
+            No attendance or marks follow-ups right now.
+          </EmptyState></div>}
+        </Card>
+
+        <Card title="Attendance by campus" action={<ViewLink href={href('attendance-by-campus')}>View attendance</ViewLink>}>
+          <CampusOverview day={day} campusId={campusId}/>
+        </Card>
+        <Card title="Teacher activity" action={<ViewLink href={href('teacher-activity')}>View activity</ViewLink>}>
+          {hasHomework||hasMarks?<dl className="day-teacher-totals">
+            {counts.map(({label,value,icon:Icon})=><div key={label}>
+              <dt><Icon size={16} aria-hidden="true"/>{label}</dt>
+              <dd>{value??<small>No records</small>}</dd>
+            </div>)}
+          </dl>:<EmptyState icon={BookOpen} title="No submissions yet">
+            Homework and marks will appear here as teachers submit them.
           </EmptyState>}
         </Card>
       </div>
+    </div>;
+  }
 
-      <Card title="Attendance by campus" action={<ViewLink href={href('attendance-by-campus')}>View attendance</ViewLink>}>
-        <CampusAttendance day={day} campusId={campusId}/>
-      </Card>
-      <Card title="Teacher activity" action={<ViewLink href={href('teacher-activity')}>View teacher activity</ViewLink>}>
-        <ActivityCounts counts={counts}/>
-      </Card>
-    </>}
-
+  return <>
+    <PageHeader title={sections[section]} headingLevel={previewHref?2:1} description={description} actions={controls}/>
     {section==='classes-today' && <>
       <Card title="Period schedule" action={<div className="director-filters" role="group" aria-label="Period view">
         {filters.map(item=><button key={item.id} type="button" aria-pressed={filter===item.id}
@@ -300,6 +332,46 @@ function TimetableEmpty({workspaceId,holiday}:{workspaceId?:string;holiday?:stri
     !holiday&&canManage?<ViewLink href="/workspace/timetable">Open school timetable</ViewLink>:undefined}>
     {holiday?`${holiday} is on the school calendar.`:canManage?'Open the school timetable to schedule periods.':'Ask School Admin to check today’s schedule if classes are expected.'}
   </EmptyState>;
+}
+
+function SchoolIllustration() {
+  return <svg className="day-school" viewBox="0 0 180 110" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+    <path fill="currentColor" opacity=".08" stroke="none" d="M6 98C15 68 29 84 43 50S91 11 118 26s23 39 53 72Z"/>
+    <circle cx="137" cy="27" r="12" fill="#ffbd54" stroke="none" opacity=".63"/>
+    <path d="M27 29q4-2 7 3 1-6 7-6m7-9q4 0 5 3 2-4 5-3M7 99h166M34 105h27m65 0h15"/>
+    <path d="M37 98V56h106v42M34 56l7-10h98l7 10Z" fill="var(--app-active)"/>
+    <path d="M67 99V45l23-15 23 15v54Z" fill="var(--app-surface)"/>
+    <path d="M63 47l27-18 27 18M90 29V6m0 1q6-4 15 0v10q-9-4-15 0" fill="var(--app-active)"/>
+    <circle cx="90" cy="51" r="8"/><path d="M90 46v5l4 2M80 98V79a10 10 0 0 1 20 0v19M90 70v28M67 64h46"/>
+    {[44,55,119,130].map(x=><path key={x} d={`M${x} 64h6v10h-6zm0 16h6v10h-6z`} fill="currentColor" fillOpacity=".18"/>)}
+    {[22,158].map(x=><g key={x} transform={`translate(${x} 0)`}>
+      <path d="M0 89Q-16 89-9 68Q0 40 9 68Q16 89 0 89Z" fill="var(--app-active)"/><path d="M0 98V74m0 9 5-5"/>
+    </g>)}
+  </svg>;
+}
+
+function CampusOverview({day,campusId}:{day:DirectorDay;campusId:string}) {
+  const campuses=day.campuses.filter(campus=>!campusId||campus.id===campusId);
+  return <ul className="day-campuses">
+    {(campuses.length?campuses:[{id:'',name:'School total'}]).map(campus=>{
+      const {students,attendance}=directorCampusAttendance(day,campus.id);
+      const recorded=recordedCount(attendance);
+      return <li key={campus.id}>
+        <div className="day-campus-title">
+          <Building2 size={17} aria-hidden="true"/><strong>{campus.name}</strong>
+          <small>{students.toLocaleString('en-IN')} on roll</small>
+        </div>
+        {recorded>0 ? <>
+          <div className="director-stacked" aria-hidden="true">
+            {attendanceCategories.map(key=>attendance[key]>0 && <span key={key} data-category={key} style={{flexGrow:attendance[key]}}/>)}
+          </div>
+          <dl>{attendanceCategories.map(key=><div key={key}>
+            <dt data-category={key}>{key}</dt><dd>{attendance[key]}</dd>
+          </div>)}</dl>
+        </>:<p>No attendance recorded yet. Totals appear when teachers finalize their registers.</p>}
+      </li>;
+    })}
+  </ul>;
 }
 
 function CampusAttendance({day,campusId,periodHref}:{day:DirectorDay;campusId:string;periodHref?:(campusId:string)=>string}) {
