@@ -126,7 +126,7 @@ export function MedicalRoom({workspaceId}:{workspaceId:string}) {
   }
 
   return <><div className="app-summary">
-    <WorkspaceHeader title="Medical Room" description="Today's infirmary visits, parent callbacks and the students who need extra care."
+    <WorkspaceHeader role="Medical Room" title="Medical Room" description="Today's infirmary visits, parent callbacks and the students who need extra care."
       actions={<button ref={addButton} type="button" className="button primary" disabled={!campuses.length||!!editor||!!callback}
         onClick={()=>{setEditor(crypto.randomUUID());setError('');setMessage('')}}>Log a visit</button>}/>
     <MedicalCounts data={data} studentHealth={studentHealth.data}/>

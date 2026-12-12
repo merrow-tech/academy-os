@@ -75,28 +75,8 @@ import {WorkspaceHeader} from '@/shared/ui/application-shell';
 import {departmentSummary} from '@/features/staff-shell/server/department-summary';
 import './staff.css';
 import './department.css';
-import {dateFormat} from '@/shared/lib/dates';
+import {departmentHeadings,readableNote} from '@/features/staff-shell/lib/department-metrics';
 export const metadata={title:'Your school dashboard · AcademyOS'};
-// Each department opens on its own name and purpose rather than a generic "Staff overview".
-const departmentHeadings:Record<string,{title:string;description:string}>={
- 'Front office':{title:'Front office',description:'Visitors on site, authorised pickup, substitutions and the mail register.'},
- Admissions:{title:'Admissions',description:'Move enquiries through the pipeline and keep the student register complete.'},
- Finance:{title:'Finance',description:'The fee ledger, collections and store purchase approvals.'},
- Library:{title:'Library',description:'The circulation desk, catalogue and library clearance.'},
- 'Science Labs':{title:'Science labs',description:'Lab bookings, practical sessions and stock across your campuses.'},
- [performingArtsRole]:{title:'Performing arts',description:'Rehearsals, performances, ensembles and the instrument and costume store.'},
- [sportsRole]:{title:'Sports & PE',description:'Teams and fixtures, venue bookings, fitness tests, awards and house points.'},
- [facilitiesRole]:{title:'Facilities & stores',description:'Work orders, safety audits, room bookings, stores and assets.'},
- [transportRole]:{title:'Transport',description:'Vehicles, drivers, routes and trips across your campuses.'},
- [hrRole]:{title:'People & HR',description:'The staff register, recruitment, leave, attendance and payroll.'},
- Examinations:{title:'Examinations',description:'Datesheets and report cards for this session.'},
- Principal:{title:'Principal',description:'Approvals, campus activity and staff across your school.'},
- Communications:{title:'Communications',description:'Department notices and the school calendar.'},
-};
-// Summary notes arrive with ISO dates ("Due back 2026-12-05"); show them the way people read dates.
-const isoDate=/\b(\d{4})-(\d{2})-(\d{2})\b/g;
-const readableNote=(note:string)=>note.replace(isoDate,(_,y,m,d)=>dateFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
- .format(new Date(Date.UTC(+y,+m-1,+d))));
 export default async function Page(){
  const client=await serverSupabase(),{data:{user}}=await client.auth.getUser();if(!user)redirect('/login?next=/staff');
  const {workspaceId,role}=await selectedStaffWorkspace();
@@ -216,7 +196,7 @@ export default async function Page(){
   {id:'staff-payslips',label:'My payslips',href:'#staff-payslips',icon:'file'},
   {id:'work',label:'Assigned work',href:'#assigned-work',icon:'file'},
   {id:'directory',label:'School directory',href:'#school-directory',icon:'people'},
- ]}>{alumni?<AlumniOutreach key={account.workspaceId} workspaceId={account.workspaceId}/>:uniformBookStore?<UniformBookStore key={account.workspaceId} workspaceId={account.workspaceId}/>:canteen?<Canteen key={account.workspaceId} workspaceId={account.workspaceId}/>:hostel?<HostelBoard key={account.workspaceId} workspaceId={account.workspaceId}/>:it?<SchoolIt key={account.workspaceId} workspaceId={account.workspaceId}/>:medical?<MedicalRoom key={account.workspaceId} workspaceId={account.workspaceId}/>:counsellor?<CounsellingDashboard key={account.workspaceId} workspaceId={account.workspaceId}/>:safeguardingLead?<><WorkspaceHeader title="Safeguarding" description="Escalated wellbeing and safety concerns that need a designated lead’s attention."/><CounsellingSafeguarding key={account.workspaceId} workspaceId={account.workspaceId} audience="lead"/></>:<WorkspaceSummary context={account.school+' · '+account.academicYear} title={heading.title} description={heading.description} action={<a className="button" href="#assigned-work">View assigned work</a>} stats={departmentStats?.map(stat=>({...stat,note:readableNote(stat.note)}))??[
+ ]}>{alumni?<AlumniOutreach key={account.workspaceId} workspaceId={account.workspaceId}/>:uniformBookStore?<UniformBookStore key={account.workspaceId} workspaceId={account.workspaceId}/>:canteen?<Canteen key={account.workspaceId} workspaceId={account.workspaceId}/>:hostel?<HostelBoard key={account.workspaceId} workspaceId={account.workspaceId}/>:it?<SchoolIt key={account.workspaceId} workspaceId={account.workspaceId}/>:medical?<MedicalRoom key={account.workspaceId} workspaceId={account.workspaceId}/>:counsellor?<CounsellingDashboard key={account.workspaceId} workspaceId={account.workspaceId}/>:safeguardingLead?<><WorkspaceHeader role="Counselling" title="Safeguarding" description="Escalated wellbeing and safety concerns that need a designated lead’s attention."/><CounsellingSafeguarding key={account.workspaceId} workspaceId={account.workspaceId} audience="lead"/></>:<WorkspaceSummary role={account.member.role} context={account.school+' · '+account.academicYear} title={heading.title} description={heading.description} action={<a className="button" href="#assigned-work">View assigned work</a>} stats={departmentStats?.map(stat=>({...stat,note:readableNote(stat.note)}))??[
  {label:'Assigned campuses',value:account.campuses.length,note:account.campuses.map(c=>c.name).join(', ')||'No campus assigned'},
  ...(account.classes.length?[{label:'Assigned classes',value:account.classes.length,note:account.department}]:[]),
  {label:'Open tasks',value:account.tasks.filter(t=>t.status!=='Completed').length,note:'Work awaiting completion',href:'#assigned-work'},

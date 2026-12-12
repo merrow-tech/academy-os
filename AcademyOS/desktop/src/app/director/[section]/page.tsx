@@ -31,7 +31,9 @@ import {DirectorFeeOverview} from '@/features/finance/components/fee-ledger';
 import {CertificateOverview} from '@/features/front-office/components/certificate-requests';
 import {ReportOverview} from '@/features/exams/components/report-cards';
 import {Card,EmptyState,PageHeader} from '@/shared/ui/workspace-surface';
-import {ChevronRight,UsersRound} from 'lucide-react';
+import {ArrowDown,ChevronRight,UsersRound} from 'lucide-react';
+import type {ReactNode} from 'react';
+import {SummaryStrip} from '@/shared/ui/workspace-data';
 import {directorWorkspace} from '../workspace';
 
 type Props = {
@@ -67,6 +69,16 @@ export async function generateMetadata({params}:Props) {
   return {title:page? page.label+' · AcademyOS' : 'Director workspace · AcademyOS'};
 }
 
+/** Anchor navigation keeps each register mounted, including any open filters or drafts. */
+function DirectorSections({items}:{items:[string,string,ReactNode][]}) {
+  return <>
+    <nav className="director-jumps" aria-label="On this page">
+      {items.map(([id,label])=><a key={id} href={'#jump-'+id}>{label}<ArrowDown size={13} aria-hidden="true"/></a>)}
+    </nav>
+    {items.map(([id,,panel])=><div key={id} id={'jump-'+id} tabIndex={-1} className="director-group">{panel}</div>)}
+  </>;
+}
+
 export default async function Page({params,searchParams}:Props) {
   const {section} = await params;
   if (section==='today') permanentRedirect('/director');
@@ -82,21 +94,39 @@ export default async function Page({params,searchParams}:Props) {
     return <DirectorToday key={[section,campus,teacher,view].join(':')} workspaceId={workspaceId} section={section} campus={campus} teacher={teacher} filter={view}/>;
   }
   const panels = {
-    'approvals-inbox': <><DirectorApprovals workspaceId={workspaceId}/>
-      <FamilyNoticeApprovalPanel workspaceId={workspaceId} view="director"/><StaffLeave workspaceId={workspaceId} view="director"/>
-      <Recruitment workspaceId={workspaceId} approvals/>
-      <DirectorPayrollApprovals workspaceId={workspaceId}/></>,
+    'approvals-inbox': <DirectorSections items={[
+      ['requests','Requests',<DirectorApprovals workspaceId={workspaceId}/>],
+      ['notices','Announcements',<FamilyNoticeApprovalPanel workspaceId={workspaceId} view="director"/>],
+      ['leave','Staff leave',<StaffLeave workspaceId={workspaceId} view="director"/>],
+      ['recruitment','Recruitment',<Recruitment workspaceId={workspaceId} approvals/>],
+      ['payroll','Payroll',<DirectorPayrollApprovals workspaceId={workspaceId}/>],
+    ]}/>,
     'my-leave': <StaffLeave workspaceId={workspaceId}/>,
     'my-payslips': <StaffPayslips key={workspaceId} workspaceId={workspaceId} title="Approved payslips"/>,
-    'admissions-pipeline': <><AdmissionsConversion key={workspaceId} workspaceId={workspaceId} audience="director"/>
-      <AdmissionsOverview workspaceId={workspaceId}/></>,
+    'admissions-pipeline': <DirectorSections items={[
+      ['conversion','Conversion',<AdmissionsConversion key={workspaceId} workspaceId={workspaceId} audience="director"/>],
+      ['pipeline','Applications by stage',<AdmissionsOverview workspaceId={workspaceId}/>],
+    ]}/>,
     'fee-collection': <DirectorFeeOverview workspaceId={workspaceId}/>,
     certificates: <CertificateOverview workspaceId={workspaceId}/>,
     'report-cards': <ReportOverview workspaceId={workspaceId}/>,
     substitutions: <PeriodSubstitutions workspaceId={workspaceId} readonly/>,
     'marks-windows': <DirectorMarks workspaceId={workspaceId}/>,
-    sports: <><DirectorSportsSummary workspaceId={workspaceId}/><SportsBookings workspaceId={workspaceId} readOnly/><SportsFitness workspaceId={workspaceId} readOnly/><DirectorAwardsTally workspaceId={workspaceId}/><HousePointsPanel workspaceId={workspaceId} view="standings"/></>,
-    facilities: <><DirectorFacilities workspaceId={workspaceId}/><DirectorSafetyAudits workspaceId={workspaceId}/><SportsBookings workspaceId={workspaceId} facilities readOnly/><DirectorFacilitiesAssets workspaceId={workspaceId}/><DirectorStores workspaceId={workspaceId}/><StorePurchases workspaceId={workspaceId} view="director"/></>,
+    sports: <DirectorSections items={[
+      ['teams','Teams',<DirectorSportsSummary workspaceId={workspaceId}/>],
+      ['bookings','Bookings',<SportsBookings workspaceId={workspaceId} readOnly/>],
+      ['fitness','Fitness',<SportsFitness workspaceId={workspaceId} readOnly/>],
+      ['awards','Awards',<DirectorAwardsTally workspaceId={workspaceId}/>],
+      ['houses','House points',<HousePointsPanel workspaceId={workspaceId} view="standings"/>],
+    ]}/>,
+    facilities: <DirectorSections items={[
+      ['maintenance','Maintenance',<DirectorFacilities workspaceId={workspaceId}/>],
+      ['audits','Safety audits',<DirectorSafetyAudits workspaceId={workspaceId}/>],
+      ['bookings','Bookings',<SportsBookings workspaceId={workspaceId} facilities readOnly/>],
+      ['assets','Assets',<DirectorFacilitiesAssets workspaceId={workspaceId}/>],
+      ['stores','Stores',<DirectorStores workspaceId={workspaceId}/>],
+      ['purchases','Purchases',<StorePurchases workspaceId={workspaceId} view="director"/>],
+    ]}/>,
     'transport-incidents': <TransportIncidentInbox workspaceId={workspaceId} audience="director"/>,
     'medical-room': <MedicalRoomSummary workspaceId={workspaceId} audience="director"/>,
     'counselling-trends': <CounsellingLeadershipTrends workspaceId={workspaceId} audience="director"/>,
@@ -105,21 +135,28 @@ export default async function Page({params,searchParams}:Props) {
     'school-calendar': <SchoolCalendar key={workspaceId} workspaceId={workspaceId} manage/>,
   };
   return <div className="director-page">
-    <PageHeader title={page.label} description={descriptions[section]}/>
-    {section==='assigned-work' ? <Card title="Assigned work by teacher">
-      {!teachers.length && <EmptyState icon={UsersRound} title="No teachers have joined yet">
-        Teachers appear here after they accept their school invitations.
-      </EmptyState>}
-      {teachers.map(teacher=><details key={teacher.id} className="director-teacher">
-        <summary>
-          <ChevronRight size={16} aria-hidden="true"/>
-          <span><strong>{teacher.name}</strong><small>{teacher.department||'No department assigned'} · {teacher.campuses.join(', ')||'No campus assigned'}</small></span>
-          <span className="director-task-count">{teacher.tasks.length} {teacher.tasks.length===1?'task':'tasks'}</span>
-        </summary>
-        {teacher.tasks.length ? <ul>{teacher.tasks.map(task=><li key={task.id}>
-          <strong>{task.title}</strong><small>{task.status} · Due {task.dueDate}</small>{task.description&&<p>{task.description}</p>}
-        </li>)}</ul> : <p>No work assigned to this teacher.</p>}
-      </details>)}
-    </Card> : panels[section as keyof typeof panels]}
+    <PageHeader title={page.label} icon={<page.icon size={24} strokeWidth={1.75}/>} description={descriptions[section]}/>
+    {section==='assigned-work' ? <>
+      <SummaryStrip label="Teacher workload" entries={[
+        {label:'Teachers',icon:'people',value:teachers.length},
+        {label:'Assigned tasks',icon:'file',value:teachers.reduce((count,teacher)=>count+teacher.tasks.length,0)},
+        {label:'Without tasks',icon:'calendar',value:teachers.filter(teacher=>!teacher.tasks.length).length,note:'Teachers with no assigned work'},
+      ]}/>
+      <Card title="Assigned work by teacher">
+        {!teachers.length && <EmptyState icon={UsersRound} title="No teachers have joined yet">
+          Teachers appear here after they accept their school invitations.
+        </EmptyState>}
+        {teachers.map(teacher=><details key={teacher.id} className="director-teacher">
+          <summary>
+            <ChevronRight size={16} aria-hidden="true"/>
+            <span><strong>{teacher.name}</strong><small>{teacher.department||'No department assigned'} · {teacher.campuses.join(', ')||'No campus assigned'}</small></span>
+            <span className="director-task-count">{teacher.tasks.length} {teacher.tasks.length===1?'task':'tasks'}</span>
+          </summary>
+          {teacher.tasks.length ? <ul>{teacher.tasks.map(task=><li key={task.id}>
+            <strong>{task.title}</strong><small>{task.status} · Due {task.dueDate}</small>{task.description&&<p>{task.description}</p>}
+          </li>)}</ul> : <p>No work assigned to this teacher.</p>}
+        </details>)}
+      </Card>
+    </> : panels[section as keyof typeof panels]}
   </div>;
 }

@@ -52,7 +52,7 @@ export function SchoolIt({workspaceId}:{workspaceId:string}) {
 
   return <section className="app-data-stack school-it" aria-label="IT and systems">
     <div className="app-summary">
-      <WorkspaceHeader title="IT and systems" description="Track tech support, devices, software, network outages and backups at your campuses." actions={
+      <WorkspaceHeader role="IT" title="IT and systems" description="Track tech support, devices, software, network outages and backups at your campuses." actions={
         <Field label="Campus">
           <select value={campus?.id??''} onChange={event=>{
             setCampus(campuses.find(item=>item.id===event.target.value));setPage(0);setNotice('');

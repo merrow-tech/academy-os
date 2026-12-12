@@ -6,7 +6,7 @@ import {hrDocumentKinds,hrDocumentViews,type HrDocument,type HrDocumentPage,type
 import {dateLabel} from '@/shared/lib/dates';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
-import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
+import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
 
 const endpoint='/api/staff/hr/documents';
@@ -105,6 +105,7 @@ export function HrDocuments({workspaceId,staff,onClearSelection}:{
 function HrDocumentEditor({workspaceId,editor,onClose,onSaved}:{
   workspaceId:string;editor:DocumentEdit;onClose:()=>void;onSaved:()=>void;
 }) {
+  const request=useAcademicRequest();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const {record,staff,id}=editor;
@@ -117,7 +118,7 @@ function HrDocumentEditor({workspaceId,editor,onClose,onSaved}:{
     setBusy(true);setError('');
     const fields=Object.fromEntries(new FormData(event.currentTarget));
     try {
-      await academicRequest(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({...fields,workspaceId,id,staffId:staff.id,revision:record?.revision??0,
           archived:fields.status==='archived'})});
       onSaved();

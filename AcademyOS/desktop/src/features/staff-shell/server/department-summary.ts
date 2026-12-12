@@ -2,17 +2,16 @@ import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {academicToday,academicTimezone,shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
 import type {AdmissionSummary} from '@/features/admissions/lib/admissions';
-import {feeAmount,type FeeOverview} from '@/features/finance/lib/fees';
+import type {FeeOverview} from '@/features/finance/lib/fees';
 import {hrRole} from '@/features/hr/lib/hr';
 import {transportRole} from '@/features/transport/lib/transport';
-import type {MetricTone} from '@/shared/ui/workspace-data';
+import {departmentMetrics, type DepartmentMetric} from '../lib/department-metrics';
 import type {WorkspaceRoleConfiguration} from '@/features/people/lib/workspace-roles';
 import {adminSupabase} from '@/server/supabase/admin';
 import {staffCampuses} from '@/server/tenancy/staff';
 import {readConfigurationFields,withConfiguration} from '@/server/tenancy/workspace-config';
 
-/** One cell of the department summary strip (the `Metric` shape rendered by `SummaryStrip`). */
-export type DepartmentMetric = {label:string;value:string|number;note:string;href:string;tone?:MetricTone};
+export type {DepartmentMetric} from '../lib/department-metrics';
 
 /**
  * Who is asking. Only call this after the staff page has resolved the signed-in account through
@@ -24,9 +23,6 @@ type School = {admin:SupabaseClient;state:WorkspaceRoleConfiguration;revision:nu
   scope:DepartmentScope};
 
 export const departmentSummaryRoles = ['Library',transportRole,'Finance','Admissions',hrRole,'Examinations','Front office'] as const;
-
-const warn = (count:number,tone:MetricTone='warning'):MetricTone => count>0 ? tone : 'neutral';
-const plural = (count:number,one:string,many=one+'s') => count+' '+(count===1?one:many);
 
 function counted(result:{count:number|null;error:unknown}) {
   if (result.error) throw result.error;
@@ -46,13 +42,7 @@ async function library({admin,today,scope:{workspaceId}}:School):Promise<Departm
     admin.from('academyos_library_books').select('id',{count:'exact',head:true}).eq('workspace_id',workspaceId),
     loans(),loans().lt('due_on',today),loans().eq('due_on',today),
   ])).map(counted);
-  const href = '#library-circulation';
-  return [
-    {label:'Titles in catalogue',value:titles,note:'Books in the school library',href},
-    {label:'Copies on loan',value:onLoan,note:'Issued and not yet returned',href},
-    {label:'Overdue loans',value:overdue,note:overdue?'Past their due date':'Nothing overdue',href,tone:warn(overdue,'critical')},
-    {label:'Returns due today',value:dueToday,note:'Due back '+today,href},
-  ];
+  return departmentMetrics.library({titles,onLoan,overdue,dueToday,today});
 }
 
 // Finance reads the school-wide fee totals RPC the director overview uses.
@@ -62,14 +52,7 @@ async function finance({admin,state,today,scope:{workspaceId}}:School):Promise<D
   }));
   const totals = rows?.[0];
   if (!totals) throw new Error('Fee totals are unavailable.');
-  const href = '#staff-fees', amount = (paise:number) => feeAmount(Number(paise) || 0);
-  const overdue = Number(totals.overdue) || 0;
-  return [
-    {label:'Collected this month',value:amount(totals.collected_month),note:'Receipts since the 1st, net of reversals',href},
-    {label:'Outstanding dues',value:amount(totals.outstanding),note:'Charged but not yet paid',href},
-    {label:'Overdue dues',value:amount(overdue),note:overdue?'Past the charge due date':'Nothing overdue',href,tone:warn(overdue,'critical')},
-    {label:'Collected today',value:amount(totals.collected_today),note:'Receipts recorded '+today,href},
-  ];
+  return departmentMetrics.finance(totals,today);
 }
 
 // Admissions reads the same school-wide stage rollup as the enquiry pipeline.
@@ -81,13 +64,7 @@ async function admissionCounts({admin,today,scope:{workspaceId}}:School) {
 
 async function admissions(school:School):Promise<DepartmentMetric[]> {
   const {stage,due} = await admissionCounts(school);
-  const href = '#staff-admissions';
-  return [
-    {label:'Open enquiries',value:stage('enquiry'),note:'Families yet to apply',href},
-    {label:'Applications in progress',value:stage('applied')+stage('interaction'),note:'Applied or at interaction',href},
-    {label:'Offers awaiting acceptance',value:stage('offered'),note:plural(stage('fee_verified'),'fee verified','fee verified')+', awaiting admission',href},
-    {label:'Follow-ups due',value:due,note:due?'Due today or earlier':'No follow-ups due',href,tone:warn(due)},
-  ];
+  return departmentMetrics.admissions({stage,due});
 }
 
 // Transport registers, trips and incidents are limited to the member's campuses (inChargeId / staffIds).
@@ -101,14 +78,7 @@ async function transport({admin,campusIds,today,scope:{workspaceId}}:School):Pro
     count('academyos_transport_incidents').is('acknowledged_at',null),
     count('academyos_transport_incidents').is('acknowledged_at',null).eq('severity','urgent'),
   ])).map(counted);
-  const href = '#transport-register';
-  return [
-    {label:'Active routes',value:routes,note:plural(campusIds.length,'campus','campuses'),href},
-    {label:'Active vehicles',value:vehicles,note:'In service on the vehicle register',href},
-    {label:'Trips today',value:trips,note:'Pickup and drop-off runs started '+today,href},
-    {label:'Open incidents',value:incidents,note:incidents?plural(urgent,'urgent','urgent')+', awaiting acknowledgement':'No open incidents',
-      href,tone:urgent?'critical':warn(incidents)},
-  ];
+  return departmentMetrics.transport({routes,vehicles,trips,incidents,urgent,campuses:campusIds.length,today});
 }
 
 // HR register, leave, recruitment and onboarding are limited to the member's campuses.
@@ -134,12 +104,7 @@ async function hr({admin,state,campusIds,scope:{workspaceId}}:School):Promise<De
     complete = (data ?? []).filter(row=>row.joining_on && row.paperwork && row.checks && row.induction).length;
   }
   const pending = counted(leave), onboarding = hired.length-complete;
-  return [
-    {label:'Active staff',value:staff,note:'On your campus staff register',href:'#hr-register'},
-    {label:'Pending leave requests',value:pending,note:pending?'Awaiting a decision':'No requests waiting',href:'#hr-leave',tone:warn(pending)},
-    {label:'Open vacancies',value:counted(vacancies),note:'Accepting candidates',href:'#hr-recruitment'},
-    {label:'Onboarding in progress',value:onboarding,note:'Hires with steps still open',href:'#hr-onboarding'},
-  ];
+  return departmentMetrics.hr({staff,pending,vacancies:counted(vacancies),onboarding});
 }
 
 // Exam sessions are only readable through the datesheet RPC (campus-scoped); report runs are school-wide for Examinations.
@@ -160,14 +125,7 @@ async function examinations({admin,revision,today,scope:{workspaceId,memberId,us
   const runs = (status:string) => admin.from('academyos_report_runs').select('id',{count:'exact',head:true})
     .eq('workspace_id',workspaceId).eq('status',status);
   const [exams,pending,published] = await Promise.all([datesheet(),runs('draft'),runs('published')]);
-  const shown = (count:number) => exams.capped ? count+'+' : count;
-  return [
-    {label:'Upcoming exams',value:shown(exams.upcoming),note:'Next 14 days, to '+shiftSchoolDate(today,13),href:'#exam-datesheets'},
-    {label:'Exams still in draft',value:shown(exams.drafts),note:exams.drafts?'Not yet published to families':'All upcoming exams published',
-      href:'#exam-datesheets',tone:warn(exams.drafts)},
-    {label:'Report cards awaiting approval',value:counted(pending),note:'Drafts sent to the principal',href:'#staff-report-cards'},
-    {label:'Report cards published',value:counted(published),note:'Visible to families',href:'#staff-report-cards'},
-  ];
+  return departmentMetrics.examinations(exams,shiftSchoolDate(today,13),counted(pending),counted(published));
 }
 
 // Visitor log and mail register are only readable through their per-campus RPCs.
@@ -187,12 +145,7 @@ async function frontOffice(school:School):Promise<DepartmentMetric[]> {
   const pending = mail.reduce((total,item)=>total+Number(item.pendingCount),0);
   const overdue = mail.reduce((total,item)=>total+Number(item.overdueCount),0);
   const open = enquiries.stage('enquiry');
-  return [
-    {label:'Visitors on site',value:onSite,note:onSite?'Checked in, not yet checked out':'No visitors on site',href:'#staff-visitors'},
-    {label:'Mail follow-ups open',value:pending,note:'Inward and dispatch items to action',href:'#staff-mail-register'},
-    {label:'Mail follow-ups overdue',value:overdue,note:overdue?'Past their follow-up date':'Nothing overdue',href:'#staff-mail-register',tone:warn(overdue,'critical')},
-    {label:'Open enquiries',value:open,note:plural(enquiries.due,'follow-up')+' due',href:'#staff-admissions',tone:warn(enquiries.due)},
-  ];
+  return departmentMetrics.frontOffice({onSite,pending,overdue,open,due:enquiries.due});
 }
 
 const readers:Record<(typeof departmentSummaryRoles)[number],(school:School)=>Promise<DepartmentMetric[]>> = {

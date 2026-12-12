@@ -59,7 +59,7 @@ export function CounsellingDashboard({workspaceId}:{workspaceId:string}) {
     onClick={()=>{setView(option);setPage(0);setMessage('')}}>{views[option]}</button>;
 
   return <><div className="app-summary">
-    <WorkspaceHeader title="Counselling" description={(data?dateLabel(data.date)+' · ':'')+'Your caseload, teacher referrals and safeguarding concerns.'}
+    <WorkspaceHeader role="Counselling" title="Counselling" description={(data?dateLabel(data.date)+' · ':'')+'Your caseload, teacher referrals and safeguarding concerns.'}
       actions={standardView&&<button type="button" className="button primary" disabled={!data} onClick={event=>{
         opener.current=event.currentTarget;setMessage('');setEditor(crypto.randomUUID());
       }}>Schedule a session</button>}/>

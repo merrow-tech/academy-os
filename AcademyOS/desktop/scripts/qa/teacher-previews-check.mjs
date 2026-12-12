@@ -349,11 +349,11 @@ async function teacherNarrow(kind) {
 
 /* ---------------- Role previews ---------------- */
 const previewContent = [
-  'Set up your school', 'Setup and access', 'Director Today', 'Approvals inbox', 'Visitor log',
-  'School timetable', 'Campus operations', 'My day', 'My day', 'Student Today', 'Parent Home',
+  'Set up your school', 'Setup and access', 'Today', 'Approvals inbox', 'Visitor log',
+  'School timetable', 'Campus operations', 'My day', 'My day', 'My school day', 'Parent home',
   'Enquiry pipeline', 'School timetable', 'Exam datesheets', 'Fee ledger', 'Staff register', 'Circulation desk',
   'Fleet and routes', 'Maintenance work orders', 'Department notices', 'Science labs', 'Rehearsal schedule',
-  'Sports & PE', 'Counselling', 'Visit log', 'IT and Systems', 'Institutional overview',
+  'Sports & PE', 'Counselling', 'Visit log', 'IT and systems', 'Institutional overview',
 ];
 
 async function openRole(page, slug) {
@@ -365,7 +365,23 @@ async function openRole(page, slug) {
   },null,{timeout:20000});
   await page.getByRole('heading', {name:previewContent[slugs.indexOf(slug)],exact:true}).first().waitFor({state:'visible',timeout:10000});
   ok(await page.locator('.mac-window, .mac-entry-window').count() === 1, 'uses the macOS workspace');
-  const errors = await page.getByText('This workflow is outside the sample workspace.', {exact: true}).all();
+  if (slug === 'access') {
+    ok(await page.locator('.mac-entry-window').evaluate(el => {
+      const bounds=el.getBoundingClientRect();
+      return Math.abs(bounds.left + bounds.width/2 - document.documentElement.clientWidth/2) < 2;
+    }), 'account walkthrough is centered');
+  } else {
+    await page.locator('.day-calendar, .dashboard-heading .dashboard-symbol').first().waitFor();
+    const tile = page.locator('.day-metric, .app-summary-strip > div').first();
+    await tile.waitFor();
+    ok(await tile.evaluate(el => getComputedStyle(el).backgroundImage.includes('gradient')), 'overview has a featured metric');
+    if (['school-office','admissions','exams','finance','hr','library','transport'].includes(slug)) {
+      ok(await page.locator('.app-summary > .app-summary-strip > div').count() === 4, 'shows the four department metrics');
+    }
+    ok(await page.locator('.app-summary-strip > div, .day-metric').evaluateAll(cells =>
+      cells.every(cell => cell.clientWidth + 1 >= cell.scrollWidth)), 'metric labels and values fit their cards');
+  }
+  const errors = await page.getByText(/This workflow is outside the sample workspace|Expiry alerts are temporarily unavailable/).all();
   ok(!errors.length, 'all visible registers load');
   await noOverflow(page, slug);
 }
@@ -384,8 +400,10 @@ async function previewActions(page) {
     ok(await selector.locator('option').count() === slugs.length, 'account switcher lists all roles');
     await selector.selectOption('director');
     await page.waitForURL('**/platform/preview/director');
+    await page.locator('.director-overview').waitFor();
   });
   await step('filter Director Today and preserve the campus on detail links', async () => {
+    await openRole(page,'director');
     const metrics = page.getByRole('navigation', {name:'Today at a glance'});
     const campus = page.getByRole('combobox', {name:'Campus',exact:true});
     await campus.selectOption('north');
@@ -400,21 +418,68 @@ async function previewActions(page) {
     await page.locator('.app-sidebar').getByRole('link', {name: 'Classes today', exact: true}).click();
     await page.waitForURL(url=>url.hash==='#director-preview-classes-today');
     ok(await page.locator('.wn-link[aria-current="page"]').getAttribute('aria-label') === 'Classes today', 'Director navigation changes the view');
+    await page.getByRole('button', {name:'Live now'}).click();
+    ok(await page.locator('.director-periods li').count() === 2, 'Director can filter the period list');
+    for (const label of ['Attendance by campus', 'Teacher activity']) {
+      await page.locator('.app-sidebar').getByRole('link', {name:label,exact:true}).click();
+      await page.locator('.dashboard-heading').getByRole('heading', {name:label,exact:true}).waitFor();
+      ok(await page.locator('.director-page > .app-summary-strip > div').count() === 4, label+' has four summary cards');
+      await noOverflow(page,label);
+    }
   });
   await step('check a visitor out', async () => {
     await openRole(page, 'school-office');
+    const visitors = page.locator('.app-summary-strip > div').filter({hasText:'Visitors on site'});
+    await visitors.getByText('2',{exact:true}).waitFor();
     await page.getByRole('button', {name: 'Check out Priya Sen'}).click();
     await page.getByRole('dialog').getByRole('button', {name: 'Check out', exact: true}).click();
+    await visitors.getByText('1',{exact:true}).waitFor();
     await page.getByRole('button', {name: 'Visit history', exact: true}).click();
     await page.getByRole('heading', {name: 'Priya Sen', exact: true}).waitFor();
     await page.getByRole('button', {name: /^On campus/}).click();
     ok(!(await page.getByRole('heading', {name: 'Priya Sen', exact: true}).count()), 'checking out moves the visitor to history');
+  });
+  await step('edit HR sample records without writing to the school', async () => {
+    await openRole(page,'hr');
+    const dialog=page.getByRole('dialog');
+    async function openEditor(link,button) {
+      await page.getByRole('link',{name:link+' for Maya Rao',exact:true}).click();
+      await page.getByRole('button',{name:button,exact:true}).click();
+    }
+    await openEditor('Documents','Add document');
+    await dialog.locator('select[name="kind"]').selectOption('certification');
+    await dialog.locator('[name="title"]').fill('Sample training');
+    await dialog.locator('[name="expiresOn"]').fill('2026-12-18');
+    await dialog.getByRole('button',{name:'Save document'}).click();
+    await page.getByRole('heading',{name:'Sample training'}).waitFor();
+    await openEditor('Appraisals','New appraisal');
+    await dialog.locator('[name="startsOn"]').fill('2026-11-01');
+    await dialog.locator('[name="endsOn"]').fill('2026-11-30');
+    await dialog.getByRole('button',{name:'Save draft'}).click();
+    await page.getByRole('list',{name:'Staff appraisals'}).waitFor();
+    await openEditor('Exits','Record exit');
+    await dialog.locator('[name="lastWorkingOn"]').fill('2026-12-15');
+    await dialog.getByRole('button',{name:'Save checklist'}).click();
+    await page.getByRole('list',{name:'Staff exit records'}).waitFor();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByRole('heading',{name:'Staff documents',exact:true}).waitFor();
+    ok(await page.getByRole('heading',{name:'Sample training'}).count()===0,'HR sample changes reset on reload');
+  });
+  await step('review sample transport expiries and filter by campus', async () => {
+    await openRole(page,'transport');
+    await page.getByRole('button',{name:'Review expiries'}).click();
+    const rows=page.getByRole('list',{name:'Transport expiry reminders'}).getByRole('listitem');
+    await rows.nth(1).waitFor();
+    ok(await rows.count()===2,'shows the sample driver licence and vehicle certificate');
+    await page.getByLabel('Compliance campus').selectOption('c2');
+    await page.getByText('No upcoming or overdue dates.',{exact:false}).waitFor();
   });
   await step('publish a sample datesheet', async () => {
     await openRole(page, 'exams');
     await page.getByRole('button', {name: 'Publish Mathematics term assessment'}).click();
     await page.getByRole('dialog').getByRole('button', {name: 'Publish to calendar', exact: true}).click();
     await page.getByText('Exam published.', {exact: false}).waitFor();
+    await page.locator('.app-summary-strip > div').filter({hasText:'Exams still in draft'}).getByText('0',{exact:true}).waitFor();
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('button', {name: 'Publish Mathematics term assessment'}).waitFor();
   });

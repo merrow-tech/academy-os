@@ -6,7 +6,7 @@ import {appraisalFilters,type AppraisalFilter,type AppraisalPage,type StaffAppra
 import {dateLabel} from '@/shared/lib/dates';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
-import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
+import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
 
 const endpoint='/api/staff/hr/appraisals';
@@ -94,6 +94,7 @@ export function HrAppraisals({workspaceId,staff,onClearSelection}:{
 function AppraisalEditor({workspaceId,editor,onClose,onSaved,onReload}:{
   workspaceId:string;editor:Editor;onClose:()=>void;onSaved:(action:Action)=>void;onReload:()=>void;
 }) {
+  const request=useAcademicRequest();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const record=editor.kind==='create'?undefined:editor.record;
@@ -115,7 +116,7 @@ function AppraisalEditor({workspaceId,editor,onClose,onSaved,onReload}:{
       :{id:editor.record.id,revision:editor.record.revision};
     setBusy(true);setError('');
     try {
-      await academicRequest(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({workspaceId,action,...target,...draft})});
       onSaved(action);
     } catch(caught) {

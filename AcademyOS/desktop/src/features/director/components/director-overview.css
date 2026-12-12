@@ -9,7 +9,7 @@
   gap: 18px;
   min-width: 0;
   --day-secondary: color-mix(in srgb, var(--app-muted) 90%, var(--app-text));
-  --day-elevation: 0 2px 4px rgb(23 24 50 / 3%), 0 5px 16px rgb(23 24 50 / 2%);
+  --day-elevation: var(--dashboard-shadow);
 }
 .day-heading, .day-controls, .day-date, .day-campus-title, .day-teacher-totals :is(div,dt) {
   display: flex;
@@ -88,11 +88,8 @@
 .day-metric:first-child {
   color: white;
   border-color: transparent;
-  background:
-    radial-gradient(circle at 105% 115%, transparent 25%, #ffffff1a 25.5%, transparent 26%, transparent 33%, #ffffff1a 33.5%, transparent 34%, transparent 41%, #ffffff1a 41.5%, transparent 42%),
-    radial-gradient(ellipse at right bottom, #9280ff, transparent 58%),
-    linear-gradient(115deg, #443dc0, #625ce1);
-  box-shadow: 0 5px 14px -6px rgb(62 53 178 / 48%);
+  background: var(--dashboard-feature);
+  box-shadow: var(--dashboard-glow);
 }
 .day-metric:first-child :is(svg,small) { color: inherit; }
 .day-metric:hover { border-color: var(--app-accent); box-shadow: 0 4px 14px rgb(68 61 192 / 12%); }

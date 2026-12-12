@@ -7,6 +7,7 @@ import '@/shared/styles/workspace-patterns.css';
 import '@/shared/styles/workspace-design.css';
 import '@/shared/styles/entry-theme.css';
 import '@/shared/styles/macos-controls.css';
+import '@/shared/styles/dashboard.css';
 import './theme-pending.css';
 import {AppMotion} from '@/shared/ui/app-motion';
 import {PreviewAccountCleanup} from '@/features/account/components/preview-account-cleanup';

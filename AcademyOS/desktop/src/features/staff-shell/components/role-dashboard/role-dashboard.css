@@ -25,5 +25,25 @@
   gap: 6px;
 }
 .staff-role-preview #staff-overview { grid-template-columns: minmax(0, 1fr); }
-.role-preview-entry { padding-block-start: 16px; }
-.role-preview-entry h1 { margin-block: 0; }
+.preview-assignments { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 18px; font-size: 12px; color: var(--dashboard-ink); }
+.preview-assignments a { color: var(--app-accent-hover); font-weight: 600; }
+.role-preview-stage .mac-segmented { width: 100%; margin-bottom: 12px; }
+.role-preview-stage .mac-segment { padding-inline: 5px; min-height: 36px; }
+.role-preview-entry h1 { margin: 0; font-size: 28px; letter-spacing: -.04em; line-height: 1.15; }
+.role-preview-entry .modal-body > p { color: var(--app-muted); font-size: 14px; line-height: 1.5; }
+.role-preview-entry .modal-body > .button { justify-self: stretch; min-height: 40px; }
+.role-preview-stage .mac-entry-window { border-radius: 18px; }
+.role-preview-stage .mac-entry-toolbar { background: var(--app-surface); border-radius: 18px 18px 0 0; }
+.mac-entry .preview-role-picker select {
+  appearance: auto;
+  min-height: 32px;
+  padding-inline: 6px;
+  border: 1px solid var(--mac-separator);
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+@media (max-width: 540px) {
+  .mac-entry-stage.role-preview-stage { padding-inline: 14px; }
+  .role-preview-entry h1 { font-size: 24px; }
+}

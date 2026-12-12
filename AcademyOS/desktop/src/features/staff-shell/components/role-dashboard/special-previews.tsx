@@ -22,6 +22,7 @@ import {AttendanceView} from '@/features/teacher/components/connected-attendance
 import {ConnectedAcademicTimetable} from '@/features/teacher/components/connected-academic-timetable';
 import {ConnectedTeacherDay} from '@/features/teacher/components/connected-teacher-screen';
 import {TeacherHeading} from '@/features/teacher/components/teacher-ui';
+import {DashboardHeading} from '@/shared/ui/dashboard-heading';
 import {ApplicationShell,WorkspaceHeader} from '@/shared/ui/application-shell';
 import {EntryScene,EntrySegmented,EntryWindow,useHydrated} from '@/shared/ui/mac-entry';
 import {Field,Modal} from '@/shared/ui/primitives';
@@ -60,7 +61,7 @@ export function FamilyPreview({student,actions}:PreviewProps&{student:boolean}) 
   const targets=['family-overview','family-attendance','family-timetable','family-homework','family-notices','school-calendar',student?'family-wellbeing':'family-leave'];
   return <FamilyPortalFrame school={sampleSchool} student={child.name} role={role} account={account} preview={{targets,actions}}>
     <div className="family-heading">
-      <div><h1>{student?'Student Today':'Parent Home'}</h1><p>{child.name} · {child.grade} · Main campus · {sampleSchool}</p></div>
+      <DashboardHeading role={role}><h1>{student?'My school day':'Parent home'}</h1><p>{child.name} · {child.grade} · Main campus · {sampleSchool}</p></DashboardHeading>
       {!student&&<label className="family-switch">Switch student<select value={id} onChange={event=>setId(event.target.value)}>
         {sampleStudents.slice(0,2).map(item=><option value={item.id} key={item.id}>{item.name} · {sampleSchool}</option>)}
       </select></label>}
@@ -158,7 +159,7 @@ export function SchoolAdminPreview({actions}:PreviewProps) {
         </div></Modal>}
         {dialog==='invite'&&<WorkspaceInvite onClose={()=>setDialog(undefined)}/>}
       </>}>
-      <WorkspaceHeader title={overview?(administration?'School administration':'Setup and access'):active.label}
+      <WorkspaceHeader role="School Admin" title={overview?(administration?'School administration':'Setup and access'):active.label}
         description={overview?'Manage school structure, accounts and assignments.':active.description}
         actions={overview&&<button type="button" className="button primary" onClick={()=>setDialog('invite')}>Invite staff</button>}/>
       {overview&&<><SchoolOverviewTabs current={administration?1:0} hrefFor={adminHref}/><SchoolOverview key={active.id} administration={administration} hrefFor={adminHref}/></>}
@@ -189,10 +190,14 @@ export function AccessPreview({actions}:PreviewProps) {
   const hash=usePreviewHash();
   const view=entryRoutes.find(route=>route.href===hash)??entryRoutes[0];
   const hydrated=useHydrated();
-  return <EntryScene menuEnd={actions}><EntryWindow title={view.label} size="md">
-    <EntrySegmented items={entryRoutes} label="Account access" current={view.href}/>
-    <div className="role-preview-entry"><SampleEntryForm key={view.href} view={view.href} ready={hydrated}/></div>
-  </EntryWindow></EntryScene>;
+  return <EntryScene menuEnd={actions}>
+    <main className="mac-entry-stage role-preview-stage">
+      <EntryWindow title={view.label} size="md">
+        <EntrySegmented items={entryRoutes} label="Account access" current={view.href}/>
+        <div className="role-preview-entry"><SampleEntryForm key={view.href} view={view.href} ready={hydrated}/></div>
+      </EntryWindow>
+    </main>
+  </EntryScene>;
 }
 
 function SampleEntryForm({view,ready}:{view:string;ready:boolean}) {

@@ -54,12 +54,10 @@ export function ConnectedTeacherDay({account,beforeDetails,afterDetails}:{accoun
  const classNote=account.classes.map(group=>group.name).join(', ');
  const campusNote=account.campuses.map(campus=>campus.name).join(', ');
  return <>
-  <WorkspaceSummary context={account.school+' · '+account.academicYear} title="My day" description={account.school+' · '+account.academicYear} action={<Link className="button primary" href="/teacher/attendance">Take attendance</Link>} stats={[
-   {label:'Assigned classes',value:sample?<Link href="/teacher/classes">{account.classes.length}</Link>:account.classes.length,
-    note:classNote||'No classes yet',href:sample?undefined:'/teacher/classes'},
+  <WorkspaceSummary role="Teacher" context={account.school+' · '+account.academicYear} title="My day" description={account.school+' · '+account.academicYear} action={<Link className="button primary" href="/teacher/attendance">Take attendance</Link>} stats={[
+   {label:'Assigned classes',value:account.classes.length,note:classNote||'No classes yet',href:sample?'#sample-classes':'/teacher/classes'},
    {label:'Assigned campuses',value:account.campuses.length,note:campusNote||account.member.role},
-   {label:'Open work',value:sample?<Link href="/teacher/work">{open.length}</Link>:open.length,note:'Tasks assigned to you',
-    href:sample?undefined:'/teacher/work',tone:open.length?'warning':undefined},
+   {label:'Open work',value:open.length,note:'Tasks assigned to you',href:sample?'#sample-work':'/teacher/work',tone:open.length?'warning':undefined},
   ]}/>
   <ConnectedAcademicTimetable workspaceId={account.workspaceId} todayOnly/>
   {beforeDetails}

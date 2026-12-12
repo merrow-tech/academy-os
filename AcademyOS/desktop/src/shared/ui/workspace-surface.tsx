@@ -2,18 +2,21 @@ import Link from 'next/link';
 import {ArrowUpRight,type LucideIcon} from 'lucide-react';
 import type {ReactNode} from 'react';
 import './workspace-surface.css';
+import {DashboardHeading} from './dashboard-heading';
 
 export type StatusTone = 'neutral'|'good'|'warning'|'critical';
 
-export function PageHeader({title,description,actions,headingLevel=1}:{
+export function PageHeader({title,description,actions,headingLevel=1,icon}:{
+  icon?:ReactNode;
   title:string;
   description?:ReactNode;
   actions?:ReactNode;
   headingLevel?:1|2;
 }) {
   const Heading = headingLevel===2?'h2':'h1';
+  const heading = <><Heading>{title}</Heading>{description&&<p>{description}</p>}</>;
   return <header className="surface-page-header">
-    <div><Heading>{title}</Heading>{description&&<p>{description}</p>}</div>
+    {icon ? <DashboardHeading icon={icon}>{heading}</DashboardHeading> : <div>{heading}</div>}
     {actions&&<div className="surface-page-actions">{actions}</div>}
   </header>;
 }

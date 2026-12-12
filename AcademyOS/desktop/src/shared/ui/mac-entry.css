@@ -109,6 +109,17 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.mac-entry-title svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: 9px;
+  padding: 5px;
+  box-sizing: content-box;
+  border-radius: 8px;
+  background: linear-gradient(130deg,#4943c4,#766df0);
+  color: white;
+  box-shadow: 0 3px 8px -4px #4c43c580;
+}
 .mac-entry-toolbar-end { display: flex; align-items: center; gap: 8px; flex: none; }
 
 .mac-entry-content {

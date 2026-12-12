@@ -39,11 +39,12 @@
   border-radius: var(--app-radius);
   background: var(--app-surface);
   color: var(--app-text);
-  box-shadow: none;
+  box-shadow: var(--app-card-shadow);
   scroll-margin-top: 16px;
 }
+.staff-workspace #staff-overview .app-section.arts-assets { padding: 0; }
 /* A register nested inside another panel reads as a sub-section, not a card in a card. */
-.staff-workspace #staff-overview .arts-assets .arts-assets { margin-top: 18px; padding: 18px 0 0; border: 0; border-top: 1px solid var(--app-line); border-radius: 0; }
+.staff-workspace #staff-overview .arts-assets .arts-assets { margin-top: 18px; padding: 18px 0 0; border: 0; border-top: 1px solid var(--app-line); border-radius: 0; box-shadow: none; }
 
 /* Heading: 17px / 650, one muted line, actions on the right. */
 .staff-workspace #staff-overview :is(.arts-assets-heading, .counselling-heading, .science-lab-heading) { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }

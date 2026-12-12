@@ -24,7 +24,7 @@ export function TeacherToday() {
   const preparation=sessions.length?Math.round(prepared/sessions.length*100):0;
   const taskCount=personalTasks.filter(task=>!state.completedTasks.includes(task.id)).length;
   return <>
-    <WorkspaceSummary context={dateLabel(state.referenceDate,{weekday:'long',day:'numeric',month:'long'})} title="My teaching day"
+    <WorkspaceSummary role="Teacher" context={dateLabel(state.referenceDate,{weekday:'long',day:'numeric',month:'long'})} title="My teaching day"
       description="Class schedule, attendance and work to review."
       action={<Link className="button primary" href="/teacher/attendance?class=6a">{finalized?'View attendance':'Take attendance'}</Link>}
       stats={[

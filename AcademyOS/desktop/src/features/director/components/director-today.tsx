@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {Fragment,useEffect,useState,type ComponentProps} from 'react';
+import {useEffect,useState,type ComponentProps} from 'react';
 import {
   Activity, ArrowRight, CalendarOff, ChevronRight, CircleCheck,
   ArrowUpRight, BookOpen, Building2, CalendarClock, ClipboardCheck, Clock3, FileCheck2,
@@ -12,7 +12,7 @@ import {dateLabel} from '@/shared/lib/dates';
 import {schoolAdminRole} from '@/features/people/lib/workspace-roles';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {Card,DataTable,EmptyState,PageHeader,StatusChip,type StatusTone} from '@/shared/ui/workspace-surface';
-import {AppError,AppLoading} from '@/shared/ui/workspace-data';
+import {AppError,AppLoading,SummaryStrip} from '@/shared/ui/workspace-data';
 import {Modal} from '@/shared/ui/primitives';
 import {DirectorSyllabusCoverage} from './syllabus-coverage';
 import './director-overview.css';
@@ -257,9 +257,17 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
     </div>;
   }
 
+  const SectionIcon = {'classes-today':Presentation,'attendance-by-campus':ClipboardCheck,'teacher-activity':Activity}[section];
   return <>
-    <PageHeader title={sections[section]} headingLevel={previewHref?2:1} description={description} actions={controls}/>
+    <PageHeader title={sections[section]} headingLevel={previewHref?2:1} description={description} actions={controls}
+      icon={<SectionIcon size={24} strokeWidth={1.75}/>}/>
     {section==='classes-today' && <>
+      <SummaryStrip label="Today’s periods" entries={[
+        {label:'Scheduled periods',icon:'calendar',value:view.periods.length,note:'Full day'},
+        {label:'In session',icon:'book',value:view.live.length,note:'At '+day.time+' school time'},
+        {label:'Pending registers',value:view.late.length,note:'After class',tone:view.late.length?'warning':undefined},
+        {label:'Cover periods',icon:'people',value:view.periods.filter(period=>period.coverTeacherId).length,note:'With a substitute teacher'},
+      ]}/>
       <Card title="Period schedule" action={<div className="director-filters" role="group" aria-label="Period view">
         {filters.map(item=><button key={item.id} type="button" aria-pressed={filter===item.id}
           onClick={()=>{setFilter(item.id);setPeriodLimit(periodsPageSize)}}>{item.label}</button>)}
@@ -278,13 +286,24 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
       </ul></Card>}
     </>}
 
-    {section==='attendance-by-campus' && <Card title="Attendance totals" action={<small>{view.students} students on roll</small>}>
-      <CampusAttendance day={day} campusId={campusId} periodHref={id=>href('classes-today',id?{campus:id}:{})}/>
-      <p className="director-table-note">Totals use each student’s latest finalized mark today. Finalized marks are locked for the teacher.</p>
-    </Card>}
+    {section==='attendance-by-campus' && <>
+      <SummaryStrip label="Attendance today" entries={[
+        {label:'Students on roll',icon:'people',value:view.students,note:hasAttendance?recorded+' marked today':'Awaiting attendance'},
+        {label:'On site',icon:'building',value:hasAttendance?onSite:'—',note:'Present and late'},
+        {label:'Absent',value:hasAttendance?view.attendance.absent:'—'},
+        {label:'Excused',icon:'file',value:hasAttendance?view.attendance.excused:'—'},
+      ]}/>
+      <Card title="Attendance totals" action={<small>{view.students} students on roll</small>}>
+        <CampusAttendance day={day} campusId={campusId} periodHref={id=>href('classes-today',id?{campus:id}:{})}/>
+        <p className="director-table-note">Totals use each student’s latest finalized mark today. Finalized marks are locked for the teacher.</p>
+      </Card>
+    </>}
 
     {section==='teacher-activity' && <>
-      <Card title="Activity totals"><ActivityCounts counts={counts}/></Card>
+      <SummaryStrip label="Activity totals" entries={counts.map(({label,value},index)=>({
+        label, value:value??'—',icon:['send','calendar','book','file'][index],
+        note:value===null?'No records today':undefined,
+      }))}/>
       {workspaceId && <DirectorSyllabusCoverage workspaceId={workspaceId} campusId={campusId}/>}
       <Card title="Activity by teacher" action={view.teachers.length>0 && <label className="director-filter">Teacher
         <select value={teacherId} onChange={event=>{setTeacher(event.target.value);setTeacherLimit(10)}}>
@@ -377,7 +396,7 @@ function CampusOverview({day,campusId}:{day:DirectorDay;campusId:string}) {
 function CampusAttendance({day,campusId,periodHref}:{day:DirectorDay;campusId:string;periodHref?:(campusId:string)=>string}) {
   const campuses = day.campuses.filter(item=>!campusId||item.id===campusId);
   const rows = campuses.length?campuses:[{id:'',name:'School total'}];
-  return <>
+  return <div className="director-attendance">
     <DataTable label="Student attendance by campus" headers={['Campus','Present','Late','Absent','Excused','Distribution']}>
       {rows.map(campus=>{
         const {attendance,students} = directorCampusAttendance(day,campus.id);
@@ -386,18 +405,18 @@ function CampusAttendance({day,campusId,periodHref}:{day:DirectorDay;campusId:st
         const distribution = recorded>0 ? <div className="director-stacked" aria-hidden="true">
           {attendanceCategories.map(key=>attendance[key]>0 && <span key={key} data-category={key} style={{flexGrow:attendance[key]}}/>)}
         </div> : <small>{hasData?'0 marks recorded':'No marks submitted'}</small>;
-        return <Fragment key={campus.id}>
-          <tr>
+        return <tr key={campus.id}>
             <th scope="row"><span>{campus.name}</span><small>{students} on roll</small>
               {periodHref && <div className="director-campus-periods">
                 <ViewLink href={periodHref(campus.id)}>View periods</ViewLink>
               </div>}
             </th>
-            {attendanceCategories.map(key=><td key={key}>{hasData?attendance[key]:'—'}</td>)}
+            {attendanceCategories.map(key=><td key={key}>
+              <span className="director-attendance-label" aria-hidden="true" data-category={key}>{key}</span>
+              {hasData?attendance[key]:'—'}
+            </td>)}
             <td className="director-distribution">{distribution}</td>
-          </tr>
-          <tr className="director-mobile-distribution" aria-hidden={recorded>0?true:undefined}><td colSpan={5}>{distribution}</td></tr>
-        </Fragment>;
+          </tr>;
       })}
     </DataTable>
     <p className="director-table-note">
@@ -405,7 +424,7 @@ function CampusAttendance({day,campusId,periodHref}:{day:DirectorDay;campusId:st
         ? 'Distribution follows the order of the attendance columns.'
         : 'Attendance totals appear after teachers finalize their registers.'}
     </p>
-  </>;
+  </div>;
 }
 
 function ActivityCounts({counts}:{counts:{label:string;value:number|null}[]}) {

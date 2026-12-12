@@ -1,8 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, ChevronRight, Inbox, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle, ArrowUpRight, BookOpen, BriefcaseBusiness, Building2, BusFront, CalendarCheck, CheckCircle2, ChevronRight,
+  ClipboardCheck, Clock3, FileCheck2, FileClock, GraduationCap, Inbox, ListChecks, Mail, Monitor, Presentation,
+  Route, UsersRound, WalletCards, type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import {DashIcon} from './dashboard-icons';
 
 /*
  * Shared in-app patterns (see docs/DESIGN-SYSTEM.md, "app" family).
@@ -11,16 +16,44 @@ import { useEffect, useState, type ReactNode } from 'react';
  */
 
 export type MetricTone = 'neutral' | 'good' | 'warning' | 'critical';
-/** `icon` is accepted for backwards compatibility; the strip deliberately renders no icon chips. */
 export type Metric = { label: string; value: ReactNode; note?: string; icon?: string; href?: string; tone?: MetricTone };
 
-/** A single grouped summary strip: one surface, hairline-separated cells, numbers first. */
+const metricSymbols: Record<string,LucideIcon> = {
+  Campuses: Building2, 'Assigned campuses': Building2, Departments: Building2,
+  'Assigned classes': Presentation, Classes: Presentation, 'Classes today': Presentation,
+  'Open tasks': ListChecks, 'Open work': ListChecks, 'Overdue tasks': Clock3, 'Work to review': ListChecks,
+  Students: GraduationCap, 'Active staff': UsersRound, 'Academic year': CalendarCheck,
+  'Attendance today': ClipboardCheck, 'Attendance this month': CalendarCheck, 'Attendance this year': CalendarCheck,
+  'Attendance to submit': ClipboardCheck, 'Periods today': Clock3, Homework: BookOpen,
+  'Devices in service': Monitor, 'Needs repair': AlertTriangle, 'Open tickets': Inbox,
+  'Sessions today': CalendarCheck, 'Pending follow-ups': Clock3, 'New referrals': Inbox,
+  'Visits today': UsersRound, 'Pending parent callbacks': Clock3, 'Students with active care alerts': AlertTriangle,
+  'Verified emergency contact': CheckCircle2, 'Titles in catalogue': BookOpen, 'Copies on loan': BookOpen,
+  'Open enquiries': Inbox, 'Applications in progress': ListChecks, 'Collected today': WalletCards,
+  'Collected this month': WalletCards, 'Visitors on site': UsersRound, 'Mail follow-ups open': Mail,
+  'Mail follow-ups overdue': Clock3, 'Upcoming exams': CalendarCheck, 'Exams still in draft': FileClock,
+  'Report cards awaiting approval': FileClock, 'Report cards published': FileCheck2,
+  'Active routes': Route, 'Active vehicles': BusFront, 'Trips today': CalendarCheck, 'Open incidents': AlertTriangle,
+  'Open vacancies': BriefcaseBusiness, 'Onboarding in progress': UsersRound, 'Pending leave requests': CalendarCheck,
+};
+
+/** Links live inside the term so the definition list stays valid. CSS expands the hit target. */
 export function SummaryStrip({ entries, label }: { entries: Metric[]; label?: string }) {
-  return <dl className="app-metrics app-summary-strip" aria-label={label} data-count={entries.length}>{entries.map(entry => {
-    const body = <><dt>{entry.label}</dt><dd data-text={typeof entry.value === 'string' && /[A-Za-z]{3}/.test(entry.value) ? 'true' : undefined}>{entry.value}</dd>{entry.note && <small>{entry.note}</small>}</>;
+  const longNumbers = entries.some(({value}) => typeof value === 'string' && value.length > 8 && !/[A-Za-z]{3}/.test(value));
+  return <dl className="app-metrics app-summary-strip" aria-label={label} data-count={entries.length}>{entries.map((entry,index) => {
+    const Icon = Object.hasOwn(metricSymbols, entry.label) ? metricSymbols[entry.label]
+      : entry.tone === 'warning' || entry.tone === 'critical' ? AlertTriangle : [ClipboardCheck, CalendarCheck, Clock3, ListChecks][index % 4];
     const MetricLink = entry.href?.startsWith('#') ? 'a' : Link;
+    const text = longNumbers || (typeof entry.value === 'string' && /[A-Za-z]{3}/.test(entry.value));
     return <div key={entry.label} data-tone={entry.tone && entry.tone !== 'neutral' ? entry.tone : undefined}>
-      {entry.href ? <MetricLink className="app-strip-link" href={entry.href}>{body}<ChevronRight className="app-strip-chevron" size={14} aria-hidden="true"/></MetricLink> : body}
+      <dt>
+        {entry.icon ? <DashIcon name={entry.icon} size={17}/> : <Icon size={17} aria-hidden="true"/>}
+        {entry.href ? <MetricLink className="app-strip-link" href={entry.href}>
+          {entry.label}<ArrowUpRight className="app-strip-chevron" size={15} aria-hidden="true"/>
+        </MetricLink> : entry.label}
+      </dt>
+      <dd data-text={text || undefined}>{entry.value}</dd>
+      {entry.note && <dd className="app-metric-note">{entry.note}</dd>}
     </div>;
   })}</dl>;
 }

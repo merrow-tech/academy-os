@@ -1,5 +1,7 @@
 'use client';
 
+import {DashboardHeading} from '@/shared/ui/dashboard-heading';
+
 import {useState,type FormEvent} from 'react';
 import {familyRoleLabels,type FamilyChoice,type FamilyDay} from '@/features/family-portal/lib/family-portals';
 import {dateLabel} from '@/shared/lib/dates';
@@ -46,10 +48,10 @@ export function FamilyPortal({account}:{account:{name:string;email:string;photoU
     role={current ? current.role==='student' ? 'student' : 'guardian' : null}>
     {current && <ChangeFeedProvider key={current.id} link={current.id} refreshOn={[]}/>}
     <div className="family-heading">
-      <div>
+      <DashboardHeading role={current?.role}>
         <h1>{current?.role==='student' ? 'My school day' : current ? 'Parent home' : 'Family portal'}</h1>
         {current?.student && <p>{[current.student.name,current.student.className || current.student.grade,current.student.campus,current.school].filter(Boolean).join(' · ')}</p>}
-      </div>
+      </DashboardHeading>
       {active.length>1 && <label className="family-switch">Switch student
         <select value={current?.id ?? ''} onChange={event=>{setReview(undefined);setSelected(event.target.value)}}>
           {active.map(choice=><option key={choice.id} value={choice.id}>{choice.student!.name} · {choice.school}{choice.student!.campus?' · '+choice.student!.campus:''}</option>)}

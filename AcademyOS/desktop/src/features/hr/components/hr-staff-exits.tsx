@@ -8,7 +8,7 @@ import {
 import {dateLabel} from '@/shared/lib/dates';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
-import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
+import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
 import './hr-staff-exits.css';
 
@@ -108,6 +108,7 @@ function StaffExitEditor({workspaceId,editor,onClose,onSaved,onReload,onCancelEx
   workspaceId:string;editor:Editor;onClose:()=>void;onSaved:(action:StaffExitAction)=>void;onReload:()=>void;
   onCancelExit:(record:StaffExitRecord)=>void;
 }) {
+  const request=useAcademicRequest();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const record=editor.kind==='create'?undefined:editor.record;
@@ -128,7 +129,7 @@ function StaffExitEditor({workspaceId,editor,onClose,onSaved,onReload,onCancelEx
       :{id:editor.record.id,revision:editor.record.revision};
     setBusy(true);setError('');
     try {
-      await academicRequest(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({workspaceId,action,...target,...details})});
       onSaved(action);
     } catch(caught) {

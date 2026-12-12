@@ -24,7 +24,7 @@ export function EntryWindow({title, children, size = 'md', sidebar, toolbarEnd, 
     {sidebar && <aside className="mac-entry-sidebar" aria-label="About AcademyOS">{sidebar}</aside>}
     <div className="mac-entry-pane">
       <header className="mac-entry-toolbar">
-        <span className="mac-entry-title">{title}</span>
+        <span className="mac-entry-title"><KeyRound size={16} aria-hidden="true"/>{title}</span>
         {toolbarEnd && <div className="mac-entry-toolbar-end">{toolbarEnd}</div>}
       </header>
       <div className="mac-entry-content">{children}</div>

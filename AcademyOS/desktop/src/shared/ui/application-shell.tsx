@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {DashboardHeading} from './dashboard-heading';
 import { MotionConfig } from 'motion/react';
 import { ChevronDown, Menu, PanelLeft } from 'lucide-react';
 import { useEffect, useId, useRef, useSyncExternalStore, useState, type ComponentType, type ComponentProps, type ReactNode, type RefObject } from 'react';
@@ -210,9 +211,10 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
   </MotionConfig>;
 }
 
-export function WorkspaceHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function WorkspaceHeader({ title, description, actions, role }: { title: string; description?: string; actions?: ReactNode; role?: string }) {
+  const heading = <><h1>{title}</h1>{description && <p>{description}</p>}</>;
   return <header className="app-page-header">
-    <div><h1>{title}</h1>{description && <p>{description}</p>}</div>
+    {role ? <DashboardHeading role={role}>{heading}</DashboardHeading> : <div>{heading}</div>}
     {actions && <div className="app-page-actions">{actions}</div>}
   </header>;
 }

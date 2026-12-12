@@ -1,6 +1,8 @@
 import {admissionDocumentKeys,admissionStages} from '@/features/admissions/lib/admissions';
 import {addDays} from '@/features/teacher/lib/model';
+import {vehicleDates,type TransportExpiry} from '@/features/transport/lib/transport';
 import type {SampleAcademicSource} from '@/shared/hooks/use-academic-resource';
+import {departmentMetrics,type DepartmentMetric} from '../../lib/department-metrics';
 import {sampleCampuses as campuses,sampleClasses,sampleDate as today,sampleNotice,samplePeriods,sampleStaff,sampleStudents,sampleZone as timezone} from './sample-school';
 
 type Fields = Record<string, unknown>;
@@ -110,6 +112,7 @@ const initialRegisters:Record<string,Row[]> = {
   equipment:[{id:'equipment-1',roomId:'science-main',name:'Microscope',code:'GF-LAB-01',quantity:12,available:10,minimum:4}],
   practicals:[{id:'practical-1',roomId:'science-main',title:'Observing plant cells',syllabus:'Cell structure',grade:'Grade 6',active:true,revision:1,equipment:[{id:'equipment-1',name:'Microscope',code:'GF-LAB-01',quantity:4}]}],
   issues:[],
+  staffDocuments:[],appraisals:[],staffExits:[],
   leave:[
     {id:'leave-1',staffName:'Maya Rao',campus:'Main campus',kind:'casual',startsOn:addDays(today,4),endsOn:addDays(today,4),days:1,reason:'Personal leave',status:'pending',decisionNote:'',revision:1,reviewer:'principal'},
   ],
@@ -138,14 +141,64 @@ const technicians = [{id:'tech1',name:'Rohan Iyer',campusId:'c1'},{id:'tech2',na
 const labRooms = [{id:'science-main',name:'Main science lab',campusId:'c1'},{id:'computer-main',name:'Computer lab',campusId:'c1'},{id:'science-north',name:'North science lab',campusId:'c2'}];
 const notAvailable = () => new Error('This workflow is outside the sample workspace.');
 
+export type SampleRegisters = SampleAcademicSource & {overview:(slug:string)=>DepartmentMetric[]|undefined};
+
 /** Every request is served from one preview's memory. Unknown routes and actions fail closed. */
-export function createSampleAcademicSource(): SampleAcademicSource {
+export function createSampleAcademicSource(): SampleRegisters {
   const data = structuredClone(initialRegisters);
+  const charges=[{id:'fee-1',title:'Term 2 tuition',amount:420000,paid:200000,dueOn:addDays(today,4),receiptCount:1,
+    receipts:[{id:'receipt-1',amount:200000,method:'bank_transfer',date:addDays(today,-2),reversed:false,reference:'SAMPLE-128'}]}];
+  const feeTotals={charged:420000,paid:200000,outstanding:220000,overdue:0};
   const listeners=new Set<()=>void>();
   let version=0;
   const notices = new Map<string,{readAt:string|null;acknowledgedAt:string|null}>();
   const staff = sampleStaff.map(row=>({...row,campuses:['Main campus'],department:row.role,designation:row.role,workPhone:'',joinedOn:'2025-06-01',revision:1,balances:[]}));
   const recordsForNotice = (key:string) => ({...sampleNotice,...notices.get(key),audienceLabel:'Main campus staff'});
+
+  // Share the dashboard definitions, but count only this preview's records.
+  // Registers outside the walkthrough have no sample rows or navigation links.
+  function overview(slug:string):DepartmentMetric[]|undefined {
+    const stage=(name:string)=>data.admissions.filter(row=>row.stage===name).length;
+    const due=data.admissions.filter(row=>row.follow_up_on===today).length;
+    switch (slug) {
+      case 'admissions':
+        return departmentMetrics.admissions({stage,due});
+      case 'library': {
+        const loans=data.loans.filter(row=>!row.returnedOn);
+        return departmentMetrics.library({
+          titles:data.books.length,onLoan:loans.length,overdue:loans.filter(row=>row.overdue).length,
+          dueToday:loans.filter(row=>row.dueOn===today).length,today,
+        });
+      }
+      case 'transport':
+        return departmentMetrics.transport({
+          routes:data.routes.filter(row=>row.active).length,vehicles:data.vehicles.filter(row=>row.active).length,
+          campuses:campuses.length,today,trips:0,incidents:0,urgent:0,
+        });
+      case 'finance': {
+        const collected=(prefix:string)=>charges.flatMap(row=>row.receipts)
+          .reduce((total,receipt)=>total+(!receipt.reversed&&receipt.date.startsWith(prefix)?receipt.amount:0),0);
+        return departmentMetrics.finance({...feeTotals,collected_today:collected(today),collected_month:collected(today.slice(0,7))},today);
+      }
+      case 'hr':
+        return departmentMetrics.hr({
+          staff:staff.filter(row=>row.status==='Active').length,pending:data.leave.filter(row=>row.status==='pending').length,
+          vacancies:0,onboarding:0,
+        });
+      case 'school-office':
+        return departmentMetrics.frontOffice({
+          onSite:data.visits.filter(row=>!row.checkedOutAt).length,pending:0,overdue:0,open:stage('enquiry'),due,
+        });
+      case 'exams': {
+        const through=addDays(today,13);
+        const upcoming=data.exams.filter(row=>row.status!=='cancelled'&&String(row.date)>=today&&String(row.date)<=through);
+        const reports=data.approvals.filter(row=>row.workflow==='report');
+        return departmentMetrics.examinations({
+          upcoming:upcoming.length,drafts:upcoming.filter(row=>row.status==='draft').length,capped:false,
+        },through,reports.filter(row=>!row.action).length,reports.filter(row=>row.action==='publish').length);
+      }
+    }
+  }
 
   function read(path:string,params:URLSearchParams) {
     const view = params.get('view')??'';
@@ -199,6 +252,28 @@ export function createSampleAcademicSource(): SampleAcademicSource {
           const filter = params.get('filter')??'open';
           return filter==='all'||filter===row.status||filter==='open'&&['reported','assigned'].includes(String(row.status));
         }),params),staff:technicians};
+      case '/api/staff/transport/compliance': {
+        const reminders:TransportExpiry[]=[];
+        const documents=Object.keys(vehicleDates) as (keyof typeof vehicleDates)[];
+        for (const register of ['vehicles','drivers'] as const) {
+          const fields:TransportExpiry['document'][]=register==='vehicles'?documents:['licenceUntil'];
+          for (const row of data[register]) {
+            if (!row.active || (params.get('campus') && row.campusId!==campus)) continue;
+            for (const document of fields) {
+              const expiresOn=value(row,document);
+              const daysLeft=Math.round((Date.parse(expiresOn)-Date.parse(today))/86400000);
+              if (!Number.isFinite(daysLeft)||daysLeft>30) continue;
+              reminders.push({id:row.id,register,document,expiresOn,daysLeft,campusId:value(row,'campusId'),
+                label:value(row,register==='vehicles'?'registration':'name')});
+            }
+          }
+        }
+        reminders.sort((a,b)=>a.daysLeft-b.daysLeft);
+        const status=params.get('status');
+        const overdue=reminders.filter(row=>row.daysLeft<0).length;
+        const records=reminders.filter(row=>status==='overdue'?row.daysLeft<0:status==='expiring'?row.daysLeft>=0:true);
+        return {campuses,records,overdue,expiring:reminders.length-overdue,hasMore:false};
+      }
       case '/api/staff/transport':
         if (view==='options') return {vehicles:page(data.vehicles,params).records.map(row=>({...row,label:row.registration})),
           drivers:page(data.drivers,params).records.map(row=>({...row,label:row.name}))};
@@ -295,6 +370,27 @@ export function createSampleAcademicSource(): SampleAcademicSource {
           view==='past'?data.sessions.filter(row=>row.status==='completed'):view==='caseload'?sampleStudents.map(row=>({...row,studentName:row.name,reference:row.admissionNo})):current;
         return {date:today,counts:{today:current.length,followups:followups.length,referrals:referrals.length},hasMore:false,records};
       }
+      case '/api/staff/hr/documents': {
+        const person=params.get('staffId');
+        const rows=data.staffDocuments.filter(row=>!person||row.staffId===person);
+        const tracked=rows.filter(row=>!row.archived);
+        const reminders=tracked.filter(row=>Number(row.daysLeft)<=30);
+        const overdue=reminders.filter(row=>Number(row.daysLeft)<0).length;
+        return {assigned:true,hasMore:false,overdue,dueSoon:reminders.length-overdue,
+          records:view==='archived'?rows.filter(row=>row.archived):view==='reminders'?reminders:tracked};
+      }
+      case '/api/staff/hr/appraisals':
+      case '/api/staff/hr/exits': {
+        const person=params.get('staff');
+        const filter=params.get('filter');
+        const exits=path.endsWith('/exits');
+        const records=(exits?data.staffExits:data.appraisals).filter(row=>{
+          const status=exits?row.status:row.finalizedOn?'finalized':'draft';
+          return (!person||row.staff===person)&&(!filter||filter==='all'||filter===status);
+        });
+        return {today,records,assigned:true,hasMore:false,eligibleCampuses:campuses.filter(campus=>
+          staff.find(row=>row.id===person)?.campuses.includes(campus.name))};
+      }
       case '/api/staff/hr':
         return {...page(view==='register'?staff:data.leave.filter(row=>!params.get('filter')||params.get('filter')==='all'||row.status===params.get('filter')),params),
           periodStart:'2026-06-01',periodEnd:'2027-03-31',balances:[]};
@@ -339,9 +435,7 @@ export function createSampleAcademicSource(): SampleAcademicSource {
         return {records:[],hasMore:false,timezone};
       case '/api/staff/fees': {
         if (!params.has('student') && !params.has('studentId')) return {today,students:sampleStudents};
-        const charges=[{id:'fee-1',title:'Term 2 tuition',amount:420000,paid:200000,dueOn:addDays(today,4),receiptCount:1,
-          receipts:[{id:'receipt-1',amount:200000,method:'bank_transfer',date:addDays(today,-2),reversed:false,reference:'SAMPLE-128'}]}];
-        return {charges,totals:{charged:420000,paid:200000,outstanding:220000,overdue:0},hasMore:false,today};
+        return {charges,totals:feeTotals,hasMore:false,today};
       }
       default: throw notAvailable();
     }
@@ -504,6 +598,24 @@ export function createSampleAcademicSource(): SampleAcademicSource {
         if (['schedule','reschedule','cancel'].includes(String(action))) return saveRow(data.camps,fields,{campusId:fields.campus,
           status:action==='cancel'?'cancelled':'scheduled'});
         break;
+      case '/api/staff/hr/documents': {
+        const member=staff.find(row=>row.id===fields.staffId);
+        if (!member) throw notAvailable();
+        return saveRow(data.staffDocuments,fields,{staffName:member.name,campuses:member.campuses,
+          daysLeft:Math.round((Date.parse(value(fields,'expiresOn'))-Date.parse(today))/86400000)});
+      }
+      case '/api/staff/hr/appraisals':
+      case '/api/staff/hr/exits': {
+        const exits=path.endsWith('/exits');
+        const rows=exits?data.staffExits:data.appraisals;
+        const previous=rows.find(row=>row.id===id);
+        const member=staff.find(row=>row.id===(previous?.staff??fields.staff));
+        if (!member) throw notAvailable();
+        const details={staffName:member.name,campus:previous?.campus??campusName(fields.campus)};
+        if (!exits) return saveRow(rows,fields,{...details,finalizedOn:action==='finalize'?today:null});
+        const status=action==='clear'?'cleared':action==='cancel'?'cancelled':'open';
+        return saveRow(rows,fields,{...details,...fields.checklist as Fields,status,closedOn:status==='open'?null:today});
+      }
       case '/api/staff/hr':
         if (action==='profile') return saveRow(staff,{...fields,id:fields.memberId});
         break;
@@ -572,6 +684,7 @@ export function createSampleAcademicSource(): SampleAcademicSource {
     return read(request.pathname,request.searchParams) as T;
   }
   return {
+    overview,
     read:readSample,
     version:()=>version,
     subscribe(listener) {listeners.add(listener);return ()=>listeners.delete(listener);},
