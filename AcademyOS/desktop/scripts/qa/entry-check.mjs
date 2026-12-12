@@ -81,7 +81,7 @@ async function run(viewport) {
       const response = await open(page, route);
       assert.equal(response?.status(), 200);
       await page.locator('.mac-entry-window').first().waitFor();
-      await page.getByRole('group', {name: 'Window controls'}).first().waitFor();
+      assert.equal(await page.getByRole('group', {name: 'Window controls'}).count(), 0);
       await noOverflow(page, route);
       assertClean(problems, route);
     });
@@ -144,7 +144,7 @@ async function run(viewport) {
     assertClean(problems, 'reset');
   });
 
-  await check(`${tag} sign-in: help sheet, segmented control and window close`, async () => {
+  await check(`${tag} sign-in: help sheet, segmented control and home link`, async () => {
     await open(page, '/login');
     await page.getByRole('button', {name: 'Account help'}).click();
     const dialog = page.getByRole('dialog', {name: 'Account help'});
@@ -154,7 +154,7 @@ async function run(viewport) {
     await page.getByRole('navigation', {name: 'Account'}).getByRole('link', {name: 'Create account'}).click();
     await page.waitForURL(/\/signup$/);
     assert.equal(await page.getByRole('link', {name: 'Create account'}).getAttribute('aria-current'), 'page');
-    await page.getByRole('button', {name: 'Close window and go to the home page'}).click();
+    await page.getByRole('link', {name: 'AcademyOS home', exact: true}).first().click();
     await page.waitForURL(url => new URL(url).pathname === '/');
     problems.length = 0; // The home page is outside this check.
   });

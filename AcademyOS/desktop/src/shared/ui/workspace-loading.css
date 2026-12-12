@@ -1,6 +1,6 @@
 /* Loading window: mirrors ApplicationShell (window, inset sidebar, toolbar) with a placeholder source list. */
 .workspace-ui.workspace-loading-shell .mac-toolbar-title .academy-brand > span { display: inline; }
-.workspace-loading-source { display: grid; gap: 14px; padding: 18px 18px 0; }
+.workspace-loading-source { display: grid; gap: 14px; padding: 62px 18px 0; }
 .workspace-loading-source > i { display: block; height: 10px; border-radius: 5px; background: var(--mac-control-track); }
 .workspace-loading-source > i:nth-child(3n + 1) { margin-top: 8px; height: 8px; opacity: .7; }
 @media (prefers-reduced-motion: no-preference) {

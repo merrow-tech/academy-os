@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import {usePathname, useRouter} from 'next/navigation';
+import {usePathname} from 'next/navigation';
 import {ChevronRight, Menu, PanelLeft, Search, type LucideIcon} from 'lucide-react';
 import {useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
 import {Brand} from './brand';
 import {Modal} from './primitives';
 import {useTheme} from './theme-toggle';
-import {AppearanceSwitch, HistoryControls, TrafficLights} from './mac-chrome';
+import {AppearanceSwitch, HistoryControls} from './mac-chrome';
 import {WorkspaceLinkStatus} from './workspace-link-status';
 import {nameInitials} from '@/shared/lib/initials';
 import './workspace-navigation-shell.css';
@@ -30,7 +30,7 @@ function subscribeViewport(update:()=>void) {
 }
 
 /** Path-routed macOS window used by the director workspace. Shares its chrome with ApplicationShell. */
-export function WorkspaceNavigationShell({label,school,year,groups,avatar,account,theme,children,embeddedHref,closeHref}:{
+export function WorkspaceNavigationShell({label,school,year,groups,avatar,account,theme,children,embeddedHref,brandHref='/'}:{
   label:string;
   school:string;
   year:string;
@@ -40,12 +40,11 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
   theme:'light'|'dark';
   children:ReactNode;
   embeddedHref?:string;
-  closeHref?:string;
+  brandHref?:string;
 }) {
   const pathname = usePathname();
   const embedded = embeddedHref !== undefined;
   const currentHref = embeddedHref ?? pathname;
-  const router = useRouter();
   const sidebarId = useId();
   const contentId = embedded ? sidebarId+'-content' : 'workspace-content';
   const root = useRef<HTMLDivElement>(null);
@@ -103,9 +102,6 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
     else setCollapsed(value=>!value);
   }
 
-  const lights = <TrafficLights onClose={embedded&&!closeHref?undefined:()=>router.push(closeHref??'/')} closeLabel="Close workspace"
-    onMinimize={toggleSidebar} minimizeLabel={mobile?'Close sidebar':collapsed?'Show sidebar':'Hide sidebar'}/>;
-
   return <div ref={root} className="app-shell workspace-navigation-shell workspace-ui" data-theme={theme} data-sidebar-collapsed={collapsed} data-sidebar-open={open}>
     <a href={'#'+contentId} className="skip-link" inert={open} onClick={embedded?event=>{
       event.preventDefault();
@@ -115,7 +111,6 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
       {open && <button type="button" className="app-nav-scrim" aria-label="Dismiss workspace navigation" tabIndex={-1} onClick={closeDrawer}/>}
       <aside id={sidebarId} className="app-sidebar" aria-label={`${label} sidebar`}>
         <div className="mac-sidebar-titlebar">
-          {lights}
           <button type="button" className="mac-tool-button mac-sidebar-toggle" aria-label={mobile?'Close sidebar':'Hide sidebar'} aria-controls={sidebarId}
             aria-expanded={mobile?open:!collapsed} onClick={toggleSidebar}><PanelLeft size={17} strokeWidth={1.8}/></button>
         </div>
@@ -142,14 +137,13 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
         </nav>
         <div className="app-drawer-actions"><div>{year}</div></div>
         <div className="app-sidebar-footer">
-          <Brand compact href="/"/>
+          <Brand compact href={brandHref}/>
           <AppearanceSwitch theme={theme} onToggle={toggleTheme}/>
         </div>
       </aside>
       <div className="app-workspace" inert={open}>
         <header className="app-topbar mac-toolbar">
           <div className="app-top-start">
-            {(collapsed || mobile) && <span className="mac-toolbar-lights">{lights}</span>}
             <button ref={menu} type="button" className="mac-tool-button app-nav-toggle" aria-controls={sidebarId}
               aria-expanded={mobile?open:!collapsed} aria-label={mobile?'Open sidebar':'Show sidebar'} onClick={toggleSidebar}>
               {mobile?<Menu size={18} strokeWidth={1.8}/>:<PanelLeft size={17} strokeWidth={1.8}/>}

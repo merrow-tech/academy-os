@@ -224,6 +224,8 @@
   -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%);
 }
 .mh-assistant-bar { position: relative; display: flex; align-items: center; height: 52px; padding: 0 16px; border-bottom: .5px solid var(--mh-line); }
+.mh-list-toggle { color: var(--mh-muted); }
+.mh-list-toggle:hover:not(:disabled) { background: var(--mh-hover); color: var(--mh-text); }
 .mh-assistant-title { position: absolute; left: 50%; transform: translateX(-50%); color: var(--mh-muted); font-size: 13.5px; font-weight: 650; }
 .mh-assistant-body { display: grid; flex: 1; grid-template-columns: 224px minmax(0, 1fr); transition: grid-template-columns .45s var(--mac-ease); }
 .mh-assistant[data-compact="true"] .mh-assistant-body { grid-template-columns: 0 minmax(0, 1fr); }
@@ -254,7 +256,7 @@
 .mh-settings[data-narrow="true"] { grid-template-columns: 64px minmax(0, 1fr); }
 .mh-settings[data-narrow="true"] .mh-settings-label { opacity: 0; }
 .mh-settings-side { min-width: 0; padding: 14px 10px; overflow: hidden; background: var(--mh-sidebar); border-right: .5px solid var(--mh-line); }
-.mh-settings-lights { height: 24px; padding: 4px 6px 0; margin-bottom: 18px; }
+.mh-settings-controls { display: flex; align-items: center; min-height: 28px; padding-inline: 6px; margin-bottom: 12px; }
 .mh-settings-list { display: grid; gap: 2px; }
 .mh-settings-item { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--mh-text); font: inherit; font-size: 14px; font-weight: 550; text-align: left; cursor: pointer; }
 .mh-settings-item:hover:not([aria-selected="true"]) { background: var(--mh-hover); }
@@ -325,7 +327,7 @@
   .mh-settings[data-narrow="true"] { grid-template-columns: minmax(0, 1fr); }
   .mh-settings[data-narrow="true"] .mh-settings-label { opacity: 1; }
   .mh-settings-side { padding: 12px; border-right: 0; border-bottom: .5px solid var(--mh-line); }
-  .mh-settings-lights { margin-bottom: 10px; }
+  .mh-settings-controls { display: none; }
   .mh-settings-list { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .mh-settings-item { flex: none; width: auto; }
 }

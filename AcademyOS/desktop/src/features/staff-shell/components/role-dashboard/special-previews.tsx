@@ -189,7 +189,7 @@ export function AccessPreview({actions}:PreviewProps) {
   const hash=usePreviewHash();
   const view=entryRoutes.find(route=>route.href===hash)??entryRoutes[0];
   const hydrated=useHydrated();
-  return <EntryScene menuEnd={actions}><EntryWindow title={view.label} closeHref="/platform/try-now" size="md">
+  return <EntryScene menuEnd={actions}><EntryWindow title={view.label} size="md">
     <EntrySegmented items={entryRoutes} label="Account access" current={view.href}/>
     <div className="role-preview-entry"><SampleEntryForm key={view.href} view={view.href} ready={hydrated}/></div>
   </EntryWindow></EntryScene>;

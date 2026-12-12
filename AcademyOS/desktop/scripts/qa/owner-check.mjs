@@ -210,9 +210,9 @@ async function shellChecks(page) {
     await page.locator('.mac-appearance').click();
     await page.waitForFunction(value => document.querySelector('.app-shell')?.getAttribute('data-theme') === value, before);
   });
-  await step('yellow traffic light collapses and restores the sidebar', async () => {
+  await step('sidebar controls collapse and restore the sidebar', async () => {
     const shell = page.locator('.app-shell');
-    await page.locator('.app-sidebar .mac-light--minimize').click();
+    await page.locator('.app-sidebar').getByRole('button', {name: 'Hide sidebar'}).click();
     await page.waitForFunction(() => document.querySelector('.app-shell')?.getAttribute('data-sidebar-collapsed') === 'true');
     expect(!await page.locator('.app-sidebar').isVisible(), 'sidebar still visible when collapsed');
     await assertNoOverflow(page, 'collapsed sidebar');

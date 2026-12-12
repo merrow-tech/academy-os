@@ -1,9 +1,8 @@
 'use client';
 
 import {AnimatePresence, motion, useMotionValueEvent, useScroll} from 'motion/react';
-import {Check} from 'lucide-react';
+import {Check, PanelLeft} from 'lucide-react';
 import {useEffect, useId, useRef, useState} from 'react';
-import {TrafficLights} from '@/shared/ui/mac-chrome';
 import {usePublicSettings} from '@/features/site/components/landing/marketing-shell';
 import {steps} from './content';
 import {Reveal, SectionHeading, spring} from '@/features/site/components/primitives';
@@ -47,12 +46,13 @@ export function SetupSteps() {
 
         <Reveal className="mh-assistant" y={40} data-compact={compact}>
           <div className="mh-assistant-bar">
-            <TrafficLights closeLabel="Back to the first step" onClose={() => go(0)}
-              minimizeLabel={compact ? 'Show the step list' : 'Hide the step list'} onMinimize={() => setCompact(value => !value)}/>
+            <button type="button" className="mac-tool-button mh-list-toggle"
+              aria-label={compact ? 'Show the step list' : 'Hide the step list'} aria-controls={`${id}-steps`}
+              aria-expanded={!compact} onClick={() => setCompact(value => !value)}><PanelLeft size={17} aria-hidden="true"/></button>
             <span className="mh-assistant-title">Setup Assistant</span>
           </div>
           <div className="mh-assistant-body">
-            <ol className="mh-assistant-steps" role="tablist" aria-label="Setup steps" aria-orientation="vertical">
+            <ol className="mh-assistant-steps" id={`${id}-steps`} role="tablist" aria-label="Setup steps" aria-orientation="vertical" inert={compact}>
               {steps.map((item, index) => {
                 const state = index < active ? 'done' : index === active ? 'current' : 'next';
                 return <li key={item.title} role="presentation">

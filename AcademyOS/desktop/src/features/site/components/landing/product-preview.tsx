@@ -48,7 +48,7 @@ export function ProductPreview({previewActions}:{previewActions?:ReactNode}) {
   const query = new URLSearchParams(search);
 
   return <WorkspaceNavigationShell label="Director workspace preview" school="Greenfield School" year="2026–27 · Term 2"
-    groups={groups} avatar="RS" theme={theme} embeddedHref={sectionHref(section)} closeHref={previewActions?'/platform/try-now#workspace':undefined} account={
+    groups={groups} avatar="RS" theme={theme} embeddedHref={sectionHref(section)} brandHref={previewActions?'/platform/try-now#workspace':undefined} account={
       <AccountProfile name="Riya Shah" role="Director" school="Greenfield School" academicYear="2026–27" readOnly sessionActions={previewActions}/>
     }>
     <div className="director-page">

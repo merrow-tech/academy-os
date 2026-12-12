@@ -147,10 +147,10 @@ async function teacherDesktop() {
     await page.locator('.mac-appearance').click();
     await page.waitForTimeout(500);
 
-    await page.locator('.app-sidebar .mac-light--minimize').click();
-    ok(await shell.getAttribute('data-sidebar-collapsed') === 'true', 'yellow light hides sidebar');
-    await page.locator('.mac-toolbar-lights .mac-light--minimize').click();
-    ok(await shell.getAttribute('data-sidebar-collapsed') === 'false', 'yellow light shows sidebar');
+    await page.locator('.app-sidebar').getByRole('button', {name: 'Hide sidebar'}).click();
+    ok(await shell.getAttribute('data-sidebar-collapsed') === 'true', 'sidebar control hides sidebar');
+    await page.locator('.app-topbar').getByRole('button', {name: 'Show sidebar'}).click();
+    ok(await shell.getAttribute('data-sidebar-collapsed') === 'false', 'toolbar control shows sidebar');
 
     await page.locator('.app-sidebar a[href="/teacher/timetable"]').click();
     await page.waitForURL('**/teacher/timetable');

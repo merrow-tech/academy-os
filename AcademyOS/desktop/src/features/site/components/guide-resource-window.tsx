@@ -1,10 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import {useRouter} from 'next/navigation';
 import {PanelLeft} from 'lucide-react';
 import {useId,useState,useSyncExternalStore,type ReactNode} from 'react';
-import {HistoryControls,TrafficLights} from '@/shared/ui/mac-chrome';
+import {HistoryControls} from '@/shared/ui/mac-chrome';
 import {guideResources,guideResourceFor} from './guide-resources';
 import './guide-resource-window.css';
 
@@ -16,7 +15,6 @@ function subscribe(update:()=>void) {
 }
 
 export function GuideResourceWindow({path,title,children}:{path:string;title:string;children:ReactNode}) {
-  const router=useRouter();
   const navigationId=useId();
   const narrow=useSyncExternalStore(subscribe,()=>matchMedia(compactQuery).matches,()=>false);
   const [sidebar,setSidebar]=useState<boolean>();
@@ -26,8 +24,6 @@ export function GuideResourceWindow({path,title,children}:{path:string;title:str
   const toggleLabel=expanded?'Hide Guides and tools':'Show Guides and tools';
   return <div className="mh-window-frame resource-window" data-sidebar={sidebar===undefined?'auto':sidebar?'open':'closed'}>
     <div className="mh-window-bar resource-toolbar">
-      <TrafficLights onClose={()=>router.push('/')} closeLabel="Return to AcademyOS home"
-        onMinimize={toggle} minimizeLabel={expanded?'Hide sidebar':'Show sidebar'}/>
       <div className="resource-history"><HistoryControls/></div>
       <p className="mh-window-title resource-window-title">{title}</p>
       <button type="button" className="mac-tool-button resource-sidebar-toggle" onClick={toggle}

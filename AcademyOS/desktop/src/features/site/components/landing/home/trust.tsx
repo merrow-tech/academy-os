@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import {AnimatePresence, motion} from 'motion/react';
-import {ArrowUpRight, Building2, FileCheck2, KeyRound, LockKeyhole, ShieldCheck, type LucideIcon} from 'lucide-react';
+import {ArrowUpRight, Building2, FileCheck2, KeyRound, LockKeyhole, PanelLeft, ShieldCheck, type LucideIcon} from 'lucide-react';
 import {useId, useState} from 'react';
-import {TrafficLights} from '@/shared/ui/mac-chrome';
 import {trustPoints} from './content';
 import {Reveal, SectionHeading, spring} from '@/features/site/components/primitives';
 
@@ -50,11 +49,12 @@ export function TrustSection() {
 
       <Reveal className="mh-settings" y={40} data-narrow={narrow}>
         <aside className="mh-settings-side">
-          <div className="mh-settings-lights">
-            <TrafficLights closeLabel="Show the first topic" onClose={() => setActive(0)}
-              minimizeLabel={narrow ? 'Show the topic list' : 'Hide the topic list'} onMinimize={() => setNarrow(value => !value)}/>
+          <div className="mh-settings-controls">
+            <button type="button" className="mac-tool-button mh-list-toggle"
+              aria-label={narrow ? 'Expand security topics' : 'Collapse security topics'} aria-controls={`${id}-topics`}
+              aria-expanded={!narrow} onClick={() => setNarrow(value => !value)}><PanelLeft size={17} aria-hidden="true"/></button>
           </div>
-          <div className="mh-settings-list" role="tablist" aria-label="Security topics" aria-orientation="vertical">
+          <div className="mh-settings-list" id={`${id}-topics`} role="tablist" aria-label="Security topics" aria-orientation="vertical">
             {trustPoints.map((item, index) => {
               const ItemIcon = panes[index].icon;
               return <button key={item.title} type="button" role="tab" id={`${id}-tab-${index}`} aria-selected={index === active}

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import {AnimatePresence, motion} from 'motion/react';
 import {ArrowRight, Building2, Check, ChevronDown, Download, KeyRound, Mail, MessagesSquare, ScrollText, Search} from 'lucide-react';
 import {useId, useState} from 'react';
-import {TrafficLights} from '@/shared/ui/mac-chrome';
 import {SchoolPricing} from './landing/school-pricing';
 import {featureGroups, featureStatusLabels, landingFaqs, landingFeatures, type LandingFeatureStatus} from './landing/feature-catalog';
 import {products, workflowSteps, type MarketingPage} from './landing/marketing-catalog';
@@ -59,7 +58,7 @@ function RolloutPlanner() {
         <p className="mh-lede">Use your campus and team counts to compare rollout options. Public subscription rates have not been announced.</p>
       </div>
       <Reveal className="mh-window-frame sp-planner-window" y={24}>
-        <div className="mh-window-bar"><TrafficLights/><span className="mh-window-title">Rollout planner</span></div>
+        <div className="mh-window-bar"><span className="mh-window-title">Rollout planner</span></div>
         <div className="sp-planner-body">
           <div className="sp-planner-controls">
             <label htmlFor={id + '-campuses'}><span>Campuses</span><output>{campuses}</output></label>
@@ -203,7 +202,7 @@ export function ContactPage({page}: {page: MarketingPage}) {
         <p className="sp-topic-link"><TextLink href={selected.href}>{selected.link}</TextLink></p>
       </div>
       <Reveal className="mh-window-frame sp-compose" y={24}>
-        <div className="mh-window-bar"><TrafficLights/><span className="mh-window-title">New message</span></div>
+        <div className="mh-window-bar"><span className="mh-window-title">New message</span></div>
         <dl className="sp-compose-head">
           <div><dt>To</dt><dd>{recipient || <span className="mh-muted">Your school administrator</span>}</dd></div>
           <div><dt>Subject</dt><dd>{subject}</dd></div>

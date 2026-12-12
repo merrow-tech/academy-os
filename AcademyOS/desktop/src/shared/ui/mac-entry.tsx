@@ -1,33 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import {useRouter} from 'next/navigation';
 import {useSyncExternalStore, type ReactNode} from 'react';
 import {BookOpen, Building2, CircleHelp, KeyRound, LayoutGrid, LoaderCircle, MailCheck, Users, type LucideIcon} from 'lucide-react';
 import {BrandMark} from './brand';
 import {useTheme} from './theme-toggle';
-import {AppearanceSwitch, TrafficLights} from './mac-chrome';
+import {AppearanceSwitch} from './mac-chrome';
 import './mac-entry.css';
 
 type WindowSize = 'sm' | 'md' | 'lg' | 'split';
 
-/**
- * A single macOS window floating on the wallpaper. Close returns to the home page;
- * minimise has no meaning for a single window and stays inactive; zoom toggles full screen.
- */
-export function EntryWindow({title, children, size = 'md', sidebar, toolbarEnd, closeHref = '/', className = '', label}: {
+/** A single entry window floating on the wallpaper. */
+export function EntryWindow({title, children, size = 'md', sidebar, toolbarEnd, className = '', label}: {
   title: string;
   children: ReactNode;
   size?: WindowSize;
   sidebar?: ReactNode;
   toolbarEnd?: ReactNode;
-  closeHref?: string;
   className?: string;
   label?: string;
 }) {
-  const router = useRouter();
   return <section className={'mac-entry-window ' + className} data-size={size} data-sidebar={!!sidebar} aria-label={label ?? title}>
-    <TrafficLights className="mac-entry-lights" closeLabel="Close window and go to the home page" onClose={() => router.push(closeHref)}/>
     {sidebar && <aside className="mac-entry-sidebar" aria-label="About AcademyOS">{sidebar}</aside>}
     <div className="mac-entry-pane">
       <header className="mac-entry-toolbar">

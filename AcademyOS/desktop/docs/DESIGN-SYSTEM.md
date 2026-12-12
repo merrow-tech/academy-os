@@ -32,7 +32,7 @@ Both share the same accent, typeface, motion and shape rules below. Never hard-c
 - Buttons: `.mh-btn[data-tone=primary|glass|plain][data-size=md]` (site); `.button`, `.button.primary`, `.text-button` (app). One primary action per view.
 - Text links: `.mh-text-link` with a nudging arrow.
 - Segmented controls for 2–5 mutually exclusive views (`.mh-switcher`, `.app-page-tabs`).
-- macOS windows (`TrafficLights` from `ui/mac-chrome`) only where a page *is* a window (product shots, account windows, setup assistant), not as decoration on every block.
+- Window headers show the title and controls for the actions available on that screen.
 - Lists: grouped inset lists with hairline separators (Settings-style) before reaching for cards.
 - States (loading, empty, error, success): one icon (no illustration), a 17px title, one sentence, at most one action. Loading = macOS spinner after 300ms delay or a skeleton that mirrors the final layout.
 

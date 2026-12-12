@@ -79,12 +79,6 @@
 .mac-entry-window[data-size="lg"] { --entry-window-width: 680px; }
 .mac-entry-window[data-size="split"] { --entry-window-width: 920px; grid-template-columns: 300px minmax(0, 1fr); }
 
-.mac-entry-window > .mac-entry-lights {
-  position: absolute;
-  z-index: 3;
-  inset: calc(var(--entry-toolbar) / 2 - 8px) auto auto 18px;
-}
-
 .mac-entry-pane {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -100,10 +94,9 @@
   align-items: center;
   gap: 10px;
   min-height: var(--entry-toolbar);
-  padding: 0 14px 0 86px;
+  padding-inline: 22px 14px;
   border-bottom: .5px solid var(--mac-separator);
 }
-.mac-entry-window[data-sidebar="true"] .mac-entry-toolbar { padding-inline-start: 22px; }
 .mac-entry-title {
   flex: 1;
   min-width: 0;
@@ -348,7 +341,6 @@
 /* Responsive ------------------------------------------------------------- */
 @media (max-width: 860px) {
   .mac-entry-window[data-sidebar="true"] .mac-entry-pane { border-radius: inherit; }
-  .mac-entry-window[data-sidebar="true"] .mac-entry-toolbar { padding-inline-start: 86px; }
 }
 @media (max-width: 560px) {
   .mac-entry-stage { padding-inline: 8px; }

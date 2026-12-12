@@ -184,8 +184,7 @@
   background: var(--app-sidebar);
   box-shadow: inset 0 0 0 .5px var(--mac-glass-edge), 0 0 0 .5px var(--mac-separator), 0 4px 18px rgb(0 0 0 / 5%);
 }
-.mac-sidebar-titlebar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 8px 0 14px; }
-.mac-sidebar-titlebar .mac-sidebar-toggle { margin-inline-start: auto; }
+.mac-sidebar-titlebar { display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding-inline: 8px; }
 .mac-account {
   display: flex;
   align-items: center;
@@ -312,7 +311,6 @@ button.mac-account:active { background: var(--mac-pressed); }
   backdrop-filter: blur(20px) saturate(170%);
 }
 .app-top-start { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; }
-.mac-toolbar-lights { display: inline-flex; margin-inline: 4px 10px; }
 .app-shell:not([data-sidebar-collapsed="true"]) .app-topbar .app-nav-toggle { display: none; }
 .mac-toolbar-title { display: flex; flex-direction: column; justify-content: center; min-width: 0; margin-inline-start: 6px; line-height: 1.2; }
 .mac-toolbar-title strong { overflow: hidden; color: var(--app-text); font-size: 14px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; text-overflow: ellipsis; }
@@ -443,7 +441,6 @@ a.app-session:hover { background: var(--mac-pressed); color: var(--app-text); }
   .app-shell[data-sidebar-open="true"] .app-sidebar { display: flex; animation: mac-drawer-in 260ms var(--mac-ease) both; }
   .app-shell[data-sidebar-collapsed] .app-topbar .app-nav-toggle { display: inline-grid; }
   .app-nav-scrim { display: block; position: absolute; z-index: 19; inset: 0; border: 0; background: var(--app-drawer-backdrop); animation: mac-fade-in 200ms ease both; }
-  .mac-toolbar-lights { display: none; }
   .app-topbar { gap: 4px; padding: 0 8px; padding-top: env(safe-area-inset-top); }
   .app-top-start { gap: 0; }
   .app-topbar .mac-history { display: none; }

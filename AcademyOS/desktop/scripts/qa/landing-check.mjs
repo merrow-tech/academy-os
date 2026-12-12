@@ -180,10 +180,10 @@ async function desktop(browser, theme) {
   await page.locator('.mh-assistant-nav').getByRole('button', {name: 'Back'}).click();
   await page.waitForTimeout(1100);
   check(`${label}: setup Back button`, await stepTabs.nth(2).getAttribute('aria-selected') === 'true');
-  await page.locator('.mh-assistant .mac-light--minimize').click();
+  await page.getByRole('button', {name: 'Hide the step list'}).click();
   await page.waitForTimeout(500);
-  check(`${label}: Setup Assistant minimise hides the step list`, await page.locator('.mh-assistant').getAttribute('data-compact') === 'true');
-  await page.locator('.mh-assistant .mac-light--minimize').click();
+  check(`${label}: Setup Assistant sidebar toggle hides the step list`, await page.locator('.mh-assistant').getAttribute('data-compact') === 'true');
+  await page.getByRole('button', {name: 'Show the step list'}).click();
 
   // Trust tabs.
   const trustTabs = page.locator('.mh-settings-item');

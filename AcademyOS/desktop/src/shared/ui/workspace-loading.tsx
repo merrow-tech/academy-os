@@ -6,7 +6,6 @@ import { Brand } from './brand';
 import { DashIcon as Icon } from './dashboard-icons';
 import { useTheme } from './theme-toggle';
 import { BouncingSquareLoader } from './bouncing-square-loader';
-import { TrafficLights } from './mac-chrome';
 import './workspace-loading.css';
 
 export function WorkspaceLoadingStatus({
@@ -41,7 +40,6 @@ export function WorkspaceLoadingShell({children}:{children:ReactNode}) {
       {/* Same window, sidebar and toolbar geometry as ApplicationShell so the hand-off does not jump. */}
       <div className="mac-window" data-has-nav="true">
         <aside className="app-sidebar workspace-loading-sidebar" aria-hidden="true">
-          <div className="mac-sidebar-titlebar"><TrafficLights/></div>
           <div className="workspace-loading-source">
             {[64, 48, 72, 56, 40, 68, 52, 60, 44].map((width, index) => <i key={index} style={{width: width + '%'}}/>)}
           </div>

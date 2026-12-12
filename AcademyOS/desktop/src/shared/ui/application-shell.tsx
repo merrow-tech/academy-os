@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { MotionConfig } from 'motion/react';
 import { ChevronDown, Menu, PanelLeft } from 'lucide-react';
 import { useEffect, useId, useRef, useSyncExternalStore, useState, type ComponentType, type ComponentProps, type ReactNode, type RefObject } from 'react';
@@ -10,7 +9,7 @@ import { Brand } from './brand';
 import { DashIcon as Icon } from './dashboard-icons';
 import { AnimatedBackground } from './motion/animated-background';
 import { useTheme } from './theme-toggle';
-import { AppearanceSwitch, HistoryControls, TrafficLights } from './mac-chrome';
+import { AppearanceSwitch, HistoryControls } from './mac-chrome';
 import { WorkspaceLinkStatus } from './workspace-link-status';
 import {nameInitials} from '@/shared/lib/initials';
 import '@/shared/styles/workspace-motion.css';
@@ -77,7 +76,6 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
   drawerActions?: ReactNode;
 }) {
   const sidebarId = useId();
-  const router = useRouter();
   const menuButton = useRef<HTMLButtonElement>(null);
   const rail = useRef<HTMLElement>(null);
   const { theme, toggleTheme } = useTheme();
@@ -127,8 +125,6 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
 
   const school = <><span className="app-school-initials" aria-hidden="true">{schoolInitials}</span><span className="app-school-name">{institution}</span></>;
   const academicYear = session && <><Icon name="calendar" size={15}/><span>{session}</span></>;
-  const lights = <TrafficLights onClose={() => router.push(brandHref)} closeLabel="Close workspace"
-    onMinimize={section ? toggleSidebar : undefined} minimizeLabel={compact ? 'Close sidebar' : collapsed ? 'Show sidebar' : 'Hide sidebar'}/>;
 
   return <MotionConfig reducedMotion="user" transition={dashboardTransition.base}>
   <div className={`app-shell workspace-ui ${className}`} style={dashboardMotionStyles} data-theme={theme} data-sidebar-collapsed={collapsed} data-sidebar-open={drawerOpen} onKeyDown={event => {
@@ -143,7 +139,6 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
         {drawerOpen && <button type="button" className="app-nav-scrim" aria-label="Dismiss workspace navigation" tabIndex={-1} onClick={navigate}/>}
         <aside className="app-sidebar" id={sidebarId} aria-label={`${label} sidebar`}>
           <div className="mac-sidebar-titlebar">
-            {lights}
             <button type="button" className="mac-tool-button mac-sidebar-toggle" aria-label={compact ? 'Close sidebar' : 'Hide sidebar'} aria-controls={sidebarId}
               aria-expanded={compact ? drawer : !collapsed} onClick={toggleSidebar}><PanelLeft size={17} strokeWidth={1.8}/></button>
           </div>
@@ -187,7 +182,6 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
       <div className="app-workspace" inert={drawerOpen}>
         <header className="app-topbar mac-toolbar">
           <div className="app-top-start">
-            {(!section || collapsed || compact) && <span className="mac-toolbar-lights">{lights}</span>}
             {section && <button ref={menuButton} type="button" className="mac-tool-button app-nav-toggle" aria-label={compact ? 'Open sidebar' : 'Show sidebar'} aria-controls={sidebarId}
               aria-expanded={compact ? drawer : !collapsed} onClick={toggleSidebar}>{compact ? <Menu size={18} strokeWidth={1.8}/> : <PanelLeft size={17} strokeWidth={1.8}/>}</button>}
             <HistoryControls/>
