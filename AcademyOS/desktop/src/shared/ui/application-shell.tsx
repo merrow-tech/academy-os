@@ -139,12 +139,12 @@ export function ApplicationShell({ label, institution, session, activeId, sectio
         {drawerOpen && <button type="button" className="app-nav-scrim" aria-label="Dismiss workspace navigation" tabIndex={-1} onClick={navigate}/>}
         <aside className="app-sidebar" id={sidebarId} aria-label={`${label} sidebar`}>
           <div className="mac-sidebar-titlebar">
+            {switcher
+              ? <button type="button" className="app-institution mac-account" aria-haspopup="dialog" title={institution} onClick={() => { navigate(); switcher(); }}>{school}<ChevronDown size={14} aria-hidden="true"/></button>
+              : <span className="app-institution mac-account" title={institution}>{school}</span>}
             <button type="button" className="mac-tool-button mac-sidebar-toggle" aria-label={compact ? 'Close sidebar' : 'Hide sidebar'} aria-controls={sidebarId}
               aria-expanded={compact ? drawer : !collapsed} onClick={toggleSidebar}><PanelLeft size={17} strokeWidth={1.8}/></button>
           </div>
-          {switcher
-            ? <button type="button" className="app-institution mac-account" aria-haspopup="dialog" title={institution} onClick={() => { navigate(); switcher(); }}>{school}<ChevronDown size={14} aria-hidden="true"/></button>
-            : <span className="app-institution mac-account" title={institution}>{school}</span>}
           <nav ref={rail} className="mac-source-list" aria-label="Workspace navigation">
             {sections.map(group => {
               const open = groupOpen(group.id);

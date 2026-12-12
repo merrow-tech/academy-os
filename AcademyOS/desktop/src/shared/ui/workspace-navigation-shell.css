@@ -1,7 +1,7 @@
 /* Director workspace window. Layout, tokens and chrome come from application-shell.css. */
 .workspace-navigation-shell .app-sidebar-links { margin: 0; padding: 0; list-style: none; }
 .workspace-navigation-shell .app-sidebar-links li { min-width: 0; }
-.workspace-navigation-shell h2.app-sidebar-group { margin: 0; }
+.workspace-navigation-shell .wn-group-label { margin: 0; line-height: 1.3; }
 .wn-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wn-main:focus { outline: none; }
 /* globals.css styles every <main> (padding 35px 40px, max-width 1600px, margin auto). In this column flex

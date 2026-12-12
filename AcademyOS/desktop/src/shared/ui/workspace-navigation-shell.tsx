@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
-import {ChevronRight, Menu, PanelLeft, Search, type LucideIcon} from 'lucide-react';
+import {ChevronDown, ChevronRight, Menu, PanelLeft, Search, type LucideIcon} from 'lucide-react';
 import {useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
 import {Brand} from './brand';
 import {Modal} from './primitives';
@@ -56,12 +56,14 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
   const {toggleTheme} = useTheme();
   const mobile = useSyncExternalStore(subscribeViewport, ()=>matchMedia(mobileQuery).matches, ()=>false);
   const [collapsed,setCollapsed] = useState(false);
+  const [folded,setFolded] = useState<string[]>([]);
   const [drawer,setDrawer] = useState(false);
   const [dialog,setDialog] = useState<'search'|'account'>();
   const [query,setQuery] = useState('');
   const open = mobile && drawer;
   const group = groups.find(entry=>entry.items.some(item=>item.href===currentHref));
   const active = group?.items.find(item=>item.href===currentHref);
+  const activeGroup = group?.label;
   const results = groups.flatMap(entry=>entry.items).filter(item=>item.label.toLowerCase().includes(query.trim().toLowerCase()));
   const initials = nameInitials(school);
   const Content = embedded ? 'section' : 'main';
@@ -70,14 +72,22 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
 
   useEffect(()=>{
     content.current?.scrollTo(0,0);
-  },[currentHref]);
+    // A search result or browser history can take us into a closed section.
+    if (activeGroup) setFolded(previous=>previous.includes(activeGroup)
+      ?previous.filter(key=>key!==activeGroup):previous);
+  },[currentHref,activeGroup]);
 
   useEffect(()=>{
-    if (!open) return;
-    const current = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    current?.focus({preventScroll:true});
-    current?.scrollIntoView({block:'nearest'});
-  },[open]);
+    const rail=nav.current;
+    if (!rail || (mobile?!open:collapsed)) return;
+    const current=rail.querySelector<HTMLElement>('[aria-current="page"]');
+    const target=current?.closest('[hidden]') ? rail.querySelector<HTMLElement>('[data-current] button') : current;
+    if (!target) return;
+    if (open) target.focus({preventScroll:true});
+    const row=target.getBoundingClientRect();
+    const bounds=rail.getBoundingClientRect();
+    if (row.top<bounds.top || row.bottom>bounds.bottom) rail.scrollTop+=row.top-bounds.top-40;
+  },[open,mobile,collapsed,currentHref]);
 
   useEffect(()=>{
     function shortcut(event:KeyboardEvent) {
@@ -111,29 +121,39 @@ export function WorkspaceNavigationShell({label,school,year,groups,avatar,accoun
       {open && <button type="button" className="app-nav-scrim" aria-label="Dismiss workspace navigation" tabIndex={-1} onClick={closeDrawer}/>}
       <aside id={sidebarId} className="app-sidebar" aria-label={`${label} sidebar`}>
         <div className="mac-sidebar-titlebar">
+          <span className="app-institution mac-account" title={school}><span className="app-school-initials" aria-hidden="true">{initials}</span><span className="app-school-name">{school}</span></span>
           <button type="button" className="mac-tool-button mac-sidebar-toggle" aria-label={mobile?'Close sidebar':'Hide sidebar'} aria-controls={sidebarId}
             aria-expanded={mobile?open:!collapsed} onClick={toggleSidebar}><PanelLeft size={17} strokeWidth={1.8}/></button>
         </div>
-        <span className="app-institution mac-account" title={school}><span className="app-school-initials" aria-hidden="true">{initials}</span><span className="app-school-name">{school}</span></span>
         <nav ref={nav} className="mac-source-list" aria-label={label}>
-          {groups.map((entry,index)=><div className="mac-source-group" key={entry.label??entry.items[0].id}>
-            {entry.label && <h2 className="app-sidebar-group wn-group-label" id={sidebarId+'-group-'+index}><span>{entry.label}</span></h2>}
-            <ul className="app-sidebar-links" aria-labelledby={entry.label?sidebarId+'-group-'+index:undefined}>
-              {entry.items.map(item=>{
-                const Icon = item.icon;
-                return <li key={item.id}><NavLink href={item.href} className="wn-link" aria-label={item.label}
-                  aria-describedby={item.badge!==undefined?sidebarId+'-'+item.id+'-badge':undefined}
-                  aria-current={item.href===currentHref?'page':undefined} {...navLinkProps}
-                  onClick={()=>{if (open) closeDrawer()}}>
-                  <Icon size={17} strokeWidth={1.75} aria-hidden="true"/>
-                  <span>{item.label}</span>
-                  {!embedded && <WorkspaceLinkStatus/>}
-                  {item.badge!==undefined && <small aria-hidden="true">{item.badge>99?'99+':item.badge}</small>}
-                  {item.badge!==undefined && <span id={sidebarId+'-'+item.id+'-badge'} className="wn-sr">{item.badge} pending</span>}
-                </NavLink></li>;
-              })}
-            </ul>
-          </div>)}
+          {groups.map((entry,index)=>{
+            const key=entry.label??entry.items[0].id;
+            const groupId=sidebarId+'-group-'+index;
+            const expanded=!entry.label || !folded.includes(key);
+            return <div className="mac-source-group" key={key} data-current={entry===group||undefined}>
+              {entry.label && <h2 className="wn-group-label" id={groupId}>
+                <button type="button" className="app-sidebar-group" aria-expanded={expanded} aria-controls={groupId+'-links'}
+                  onClick={()=>setFolded(previous=>expanded?[...previous,key]:previous.filter(item=>item!==key))}>
+                  <span>{entry.label}</span><ChevronDown size={13} aria-hidden="true"/>
+                </button>
+              </h2>}
+              <ul className="app-sidebar-links" id={groupId+'-links'} hidden={!expanded} aria-labelledby={entry.label?groupId:undefined}>
+                {entry.items.map(item=>{
+                  const Icon = item.icon;
+                  return <li key={item.id}><NavLink href={item.href} className="wn-link" aria-label={item.label}
+                    aria-describedby={item.badge!==undefined?sidebarId+'-'+item.id+'-badge':undefined}
+                    aria-current={item.href===currentHref?'page':undefined} {...navLinkProps}
+                    onClick={()=>{if (open) closeDrawer()}}>
+                    <Icon size={17} strokeWidth={1.75} aria-hidden="true"/>
+                    <span>{item.label}</span>
+                    {!embedded && <WorkspaceLinkStatus/>}
+                    {item.badge!==undefined && <small aria-hidden="true">{item.badge>99?'99+':item.badge}</small>}
+                    {item.badge!==undefined && <span id={sidebarId+'-'+item.id+'-badge'} className="wn-sr">{item.badge} pending</span>}
+                  </NavLink></li>;
+                })}
+              </ul>
+            </div>;
+          })}
         </nav>
         <div className="app-drawer-actions"><div>{year}</div></div>
         <div className="app-sidebar-footer">

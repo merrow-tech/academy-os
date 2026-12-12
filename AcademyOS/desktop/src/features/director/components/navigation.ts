@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowLeftRight, Award, CalendarDays, ClipboardCheck, FileChartColumn, FileText, House,
+  Activity, ArrowLeftRight, Award, CalendarDays, ClipboardCheck, FileChartColumn, FileText, House, Presentation,
   Inbox, Megaphone, MessageCircle, NotebookPen, Trophy, TriangleAlert, UserRoundPlus, UsersRound, WalletCards, Wrench,
 } from 'lucide-react';
 import type {NavigationGroup,NavigationItem} from '@/shared/ui/workspace-navigation-shell';
@@ -12,7 +12,7 @@ export const directorGroups = [
   ]},
   {label:'Academics',items:[
     {id:'school-calendar',label:'School calendar',href:'/director/school-calendar',icon:CalendarDays,legacy:[]},
-    {id:'classes-today',label:'Classes today',href:'/director/classes-today',icon:CalendarDays,legacy:['director-live']},
+    {id:'classes-today',label:'Classes today',href:'/director/classes-today',icon:Presentation,legacy:['director-live']},
     {id:'attendance-by-campus',label:'Attendance by campus',href:'/director/attendance-by-campus',icon:ClipboardCheck,legacy:['director-attendance','attendance-today']},
     {id:'marks-windows',label:'Marks windows',href:'/director/marks-windows',icon:NotebookPen,legacy:['marks-windows','marks']},
     {id:'report-cards',label:'Report cards',href:'/director/report-cards',icon:FileChartColumn,legacy:['director-report-cards']},

@@ -12,8 +12,12 @@
   pointer-events: none;
 }
 
-.workspace-ui :is(.app-icon-rail, .app-sidebar-links) .workspace-highlight-item[aria-current] > .workspace-highlight {
+.workspace-ui .app-icon-rail .workspace-highlight-item[aria-current] > .workspace-highlight {
   background: var(--mac-selection, var(--app-active));
+}
+
+.workspace-ui .app-sidebar-links .workspace-highlight-item[aria-current] > .workspace-highlight {
+  background: transparent;
 }
 
 .workspace-ui :is(.app-icon-rail, .app-sidebar-links) .workspace-highlight-item:is(:hover, [aria-current]),
