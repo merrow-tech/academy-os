@@ -72,6 +72,13 @@ async function check(db) {
   const {today,tomorrow,yesterday}=await one(`select d::text today,(d+1)::text tomorrow,(d-1)::text yesterday
     from (select (now() at time zone 'Asia/Kolkata')::date d) dates`);
   const actor=(i=0,student='ann',revision=1)=>[school,revision,uuid(10+i),'m'+i,student];
+  await db.exec(`
+    create schema storage;
+    create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects(bucket_id text,name text,metadata jsonb);
+  `);
+  await db.exec(migration('20261212140805_student_documents'));
+  const checkTransferAccess=await require('./student-documents-review.cjs')({db,actor,school,query,rpc,deny,uuid,today,tomorrow});
   const read=(...args)=>rpc('read_student_transfers',actor(...args));
   const move=({staff,student,rev,src='a',dst='c',date=tomorrow,reason='Family requested',cancel=null}={})=>
     rpc('write_student_transfer',[...actor(staff,student,rev),src,dst,date,reason,cancel]);
@@ -133,6 +140,7 @@ async function check(db) {
   await db.exec(job.command);
   const {configuration,revision}=await state();
   assert.equal(revision,4);
+  await checkTransferAccess(revision);
   assert.deepEqual((await rpc('period_roster',[school,4,uuid(7),1,'teacher'])).sort(),['ann','cy']);
   assert.deepEqual(await rpc('attendance_approved_leave',[school,4,uuid(9),1,'teacher']),['ann']);
   assert.deepEqual(configuration.classes[0].studentIds,[]);

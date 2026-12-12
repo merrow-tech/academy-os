@@ -18,6 +18,24 @@
 .student-register-detail section { border-block-start: 1px solid var(--app-line); margin-block-start: 16px; padding-block-start: 12px; }
 .student-register-detail section h3 { margin: 0 0 8px; font-size: 1rem; }
 .student-register-picker { margin-block-start: 12px; }
+.student-documents li { display: block; padding-block: 0; }
+.student-document-toggle {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  width: 100%; padding: 12px 4px; border: 0; background: transparent;
+  color: inherit; text-align: start; font: inherit; font-weight: 550; cursor: pointer;
+}
+.student-document-toggle:hover, .student-document-toggle[aria-expanded="true"] { color: var(--app-accent); }
+.student-document-state { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex-wrap: wrap; }
+.student-document-editor, .student-document-editor form {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 12px;
+}
+.student-document-editor {
+  padding: 14px; margin-block-end: 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--app-accent) 5%, transparent);
+}
+.student-document-editor :is(input,.field) { min-width: 0; width: 100%; margin: 0; }
+.student-document-version { line-height: 1.6; }
+.student-document-version + .student-document-version { border-top: 1px solid var(--app-line); padding-top: 10px; }
 .student-register-picker > .student-register-controls:last-child { margin-block-start: 12px; }
 :is(.student-register,.student-register-detail) :is(button,input,select):focus-visible {
   outline: 2px solid var(--app-accent); outline-offset: 2px;

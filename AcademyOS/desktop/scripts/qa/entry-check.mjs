@@ -44,6 +44,11 @@ async function open(page, path) {
 }
 
 async function noOverflow(page, label) {
+  const extra = await page.evaluate(() => {
+    const entry = document.querySelector('.app-entry.mac-entry');
+    return entry ? document.documentElement.scrollHeight - Math.max(innerHeight, entry.getBoundingClientRect().bottom + scrollY) : 0;
+  });
+  assert.ok(extra <= 1, `${label}: blank space below the entry page (${extra}px)`);
   const {scrollWidth, innerWidth, windowRight} = await page.evaluate(() => {
     const win = document.querySelector('.mac-entry-window');
     return {scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, windowRight: win ? win.getBoundingClientRect().right : 0};

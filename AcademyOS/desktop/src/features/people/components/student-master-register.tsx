@@ -8,6 +8,7 @@ import {
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {StudentIdentifierSection} from './student-identifiers';
 import {StudentTransfers} from './student-transfers';
+import {StudentDocuments} from './student-documents';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './student-master-register.css';
 import {AppLoading} from '@/shared/ui/workspace-data';
@@ -167,6 +168,7 @@ function StudentRegisterDetails({workspaceId,student,trigger,onClose,onSaved}:{
         {!record.error && data.transfersReady && <StudentTransfers workspaceId={workspaceId} studentId={student.id}
           onSaved={()=>{record.reload();onSaved()}}/>}
         {!record.error && <StudentIdentifierSection workspaceId={workspaceId} studentId={student.id}/>}
+        {!record.error && <StudentDocuments workspaceId={workspaceId} studentId={student.id}/>}
 
         <section aria-labelledby="student-register-guardians">
           <h3 id="student-register-guardians">Guardian links</h3>
