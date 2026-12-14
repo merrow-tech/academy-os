@@ -10,6 +10,9 @@ import { SubjectAutocomplete } from './subject-autocomplete';
 import { Field } from '@/shared/ui/primitives';
 import { AnimatedCount } from '@/shared/ui/animated-count';
 import { RainbowLoader } from '@/shared/ui/rainbow-loader';
+import { loadCloudWorkspace } from '../lib/cloud-workspace';
+import { StudentRollover } from '@/features/people/components/student-rollover';
+import { sampleRegister } from '@/features/people/lib/student-rollover';
 import './academic-year.css';
 
 const earlyYears = ['Nursery', 'KG 1', 'KG 2'];
@@ -51,7 +54,7 @@ function DateField({ label, value, ...props }: Omit<ComponentProps<'input'>, 'ty
   </div>;
 }
 
-function YearSummary({ draft }: { draft: Academic }) {
+function YearSummary({ draft, children }: { draft: Academic; children:ReactNode }) {
   const [dismissed, setDismissed] = useState(false);
   const start = Date.parse(draft.start);
   const duration = Date.parse(draft.end) - start;
@@ -81,6 +84,7 @@ function YearSummary({ draft }: { draft: Academic }) {
       {duration > 0 && <p className="academic-timeline-caption">{draft.holidays.length ? 'Dots mark school holidays across the year.' : 'Holidays you add appear on this year line.'}</p>}
       <dl>{stats.map(({ label, count }) => <div key={label}><dt>{label}</dt><dd><AnimatedCount value={count}/></dd></div>)}</dl>
     </div>
+    {children}
     {!dismissed && <div className="academic-tip">
       <Icon name="help" size={16}/><p>Set up sections, timetables and lesson plans in their own modules.</p>
       <button type="button" className="app-icon-button" aria-label="Dismiss academic year tip" onClick={() => {
@@ -92,7 +96,8 @@ function YearSummary({ draft }: { draft: Academic }) {
 }
 
 export function AcademicsScreen() {
-  const { state, update, saving, storageError } = useSetup();
+  const { state, update, saving, storageError, cloud, workspaceId, syncCloud } = useSetup();
+  const [draftBase, setDraftBase] = useState(state.academic);
   const [draft, setDraft] = useState<Academic>(state.academic);
   const [subject, setSubject] = useState('');
   const [subjectError, setSubjectError] = useState('');
@@ -107,6 +112,12 @@ export function AcademicsScreen() {
   const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(reducedMotionQuery).matches, () => false);
   const completed = state.completed.includes('academics');
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.academic) || !!subject.trim();
+  // Another registrar may have started the new year while this page was open.
+  const changedElsewhere = JSON.stringify(draftBase) !== JSON.stringify(state.academic);
+  if (changedElsewhere && (!dirty || (!subject.trim() && JSON.stringify(draft) === JSON.stringify(draftBase)))) {
+    setDraftBase(state.academic);
+    setDraft(state.academic);
+  }
   const invalidRange = !!draft.start && !!draft.end && draft.start >= draft.end;
   const saveFinished = saveRequested && !saving && !storageError;
   const showSaved = saveFinished && !dirty;
@@ -144,6 +155,7 @@ export function AcademicsScreen() {
   }
 
   function discard() {
+    setDraftBase(state.academic);
     setDraft(state.academic);
     setSubject('');
     setSubjectError('');
@@ -156,7 +168,7 @@ export function AcademicsScreen() {
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (saving || storageError) return;
+    if (saving || storageError || changedElsewhere) return;
     let next = draft;
     const pending = canonicalSubject(subject);
     if (pending) {
@@ -176,7 +188,7 @@ export function AcademicsScreen() {
       setError('All holidays must fall within the academic year. Update or remove the holiday before saving.');
       return;
     }
-    if (state.students.some(student => !next.grades.includes(student.grade))) {
+    if (state.students.some(student => !student.graduatedOn && !next.grades.includes(student.grade))) {
       setError('A grade used by a student cannot be removed. Keep the existing grade selected.');
       return;
     }
@@ -201,7 +213,25 @@ export function AcademicsScreen() {
   const holidayOutsideYear = holiday.date < draft.start || holiday.date > draft.end;
   const saveMessage = storageError ? 'Changes could not be saved.' : saving ? 'Saving changes…' : showSaved ? 'Saved' : 'Unsaved changes';
   return <div className="academic-layout">
-    <YearSummary draft={draft}/>
+    <YearSummary draft={draft}>
+      {workspaceId && <StudentRollover key={workspaceId} workspaceId={workspaceId} access="owner"
+        disabled={dirty||saving||storageError} sample={!cloud?sampleRegister(state):undefined}
+        onApplied={async()=>{
+          try {
+            const workspace = await loadCloudWorkspace();
+            if (workspace.id !== workspaceId || !syncCloud) throw new Error();
+            syncCloud(workspace);
+            setDraftBase(workspace.configuration.academic);
+            setDraft(workspace.configuration.academic);
+            setAddingHoliday(false);
+            setHoliday(emptyHoliday);
+          } catch {
+            // The year has already changed. Never leave a stale draft ready to save.
+            window.location.reload();
+          }
+        }}/>}
+      {dirty&&<p className="muted small">Save or discard changes before planning promotions.</p>}
+    </YearSummary>
     <form className="academic-form" id={formId} onSubmit={save}>
       <AcademicCard id="academic-year-heading" title="Year">
         <div className="academic-fields">
@@ -283,13 +313,14 @@ export function AcademicsScreen() {
           animate={{ opacity: 1, y: 0 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
           transition={{ duration: reducedMotion ? 0.15 : 0.25, ease: [0.22, 1, 0.36, 1] }}>
+          {changedElsewhere && <p className="academic-error" role="alert">The school year changed while you were editing. Discard this draft to load the latest year.</p>}
           {error && <p className="academic-error" role="alert">{error}</p>}
           <span className="academic-save-status" role="status">
             {showSaved ? <Icon name="check" size={18}/> : <i aria-hidden="true"/>}{saveMessage}
           </span>
           {!showSaved && <div className="academic-save-actions">
             <button type="button" className="academic-quiet" disabled={saving || (!!storageError && saveRequested)} onClick={discard}>Discard</button>
-            <button type="submit" form={formId} className="button primary" disabled={saving || storageError} aria-busy={saving}>
+            <button type="submit" form={formId} className="button primary" disabled={saving || storageError || changedElsewhere} aria-busy={saving}>
               {saving ? 'Saving…' : 'Save changes'}{saving && <RainbowLoader size="inline"/>}
             </button>
           </div>}

@@ -123,6 +123,12 @@ export async function PATCH(request:NextRequest){
   const existingIds=new Set(current.campuses.map(campus=>campus.id));
   if(state.campuses.some(campus=>!existingIds.has(campus.id)&&(campus.address?.trim().length??0)<5))
    return academicReply({error:'Enter the full address for each new campus.'},400);
+  // Graduation is recorded only by an approved rollover. Keep alumni and their links intact.
+  const graduationDates=new Map(current.students.map(student=>[student.id,student.graduatedOn]));
+  const rosterIds=new Set(state.students.map(student=>student.id));
+  if(state.students.some(student=>student.graduatedOn!==graduationDates.get(student.id))||
+     current.students.some(student=>student.graduatedOn&&!rosterIds.has(student.id)))
+   return academicReply({error:'Graduation records must match the approved academic year rollover.'},409);
   if(!preservesDepartmentRecords(current,state))
    return academicReply({error:'A department with existing records must keep its workspace type and cannot be removed from setup.'},409);
   if(!validSetupFileChanges(current,state,selected))

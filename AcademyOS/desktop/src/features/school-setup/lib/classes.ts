@@ -53,7 +53,7 @@ export function validClassConfiguration(value:unknown):boolean{
  if(state.classes===undefined)return true;
  if(!Array.isArray(state.classes)||state.classes.length>200)return false;
  if(!Array.isArray(state.members)||!Array.isArray(state.students)||!Array.isArray(state.campuses))return false;
- const memberIds=new Set(state.members.map(member=>member?.id)),studentIds=new Set(state.students.map(student=>student?.id)),campusIds=new Set(state.campuses.map(campus=>campus?.id));
+ const memberIds=new Set(state.members.map(member=>member?.id)),studentIds=new Set(state.students.filter(student=>!student?.graduatedOn).map(student=>student?.id)),campusIds=new Set(state.campuses.map(campus=>campus?.id));
  const ids=new Set<string>(),names=new Set<string>(),assignedStudents=new Set<string>();
  return state.classes.every(schoolClass=>{
   if(!schoolClass||typeof schoolClass!=='object')return false;
@@ -123,7 +123,7 @@ export function removeClass(state:State,classId:string):State{
 // Students who can still be placed: not on any other class's roster.
 export function assignableStudents(state:State,exceptClassId?:string):Student[]{
  const taken=new Set((state.classes||[]).filter(schoolClass=>schoolClass.id!==exceptClassId).flatMap(schoolClass=>schoolClass.studentIds||[]));
- return state.students.filter(student=>!taken.has(student.id));
+ return state.students.filter(student=>!student.graduatedOn&&!taken.has(student.id));
 }
 
 export function rosterStudents(state:State,schoolClass:SchoolClass):Student[]{

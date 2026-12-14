@@ -72,7 +72,7 @@ export function SchoolOverview({ administration = false, hrefFor }: { administra
     if (!administration&&!preview) document.documentElement.dataset.workspaceSummaryEntered = 'true';
   }, [administration,preview]);
   const campus = state.campuses.find(item => item.id === campusId);
-  const students = campus ? state.students.filter(student => campus.studentIds?.includes(student.id)) : state.students;
+  const students = state.students.filter(student => !student.graduatedOn && (!campus || campus.studentIds?.includes(student.id)));
   const active = state.members.filter(member => member.status === 'Active' && (!campus || campus.staffIds?.includes(member.id)));
   const tasks = schoolTasks(state);
   const status = [

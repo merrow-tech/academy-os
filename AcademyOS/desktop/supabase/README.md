@@ -159,3 +159,17 @@ Directors see school-wide collection and outstanding totals. Verified guardians 
 ## Teaching assignments on invitations
 
 After applying `invitations.sql`, apply `migrations/20261125154758_scoped_teacher_invitations.sql` before deploying the teacher invite form. It adds a service-role-only function that saves the teacher's assignments with the pending invitation in a single transaction. Existing invitations keep using the current function when no assignments are selected. After the invitation is accepted, the teacher's existing **My classes** page reads their class and subject assignments.
+
+## Student promotion and academic year rollover
+
+Apply `migrations/20261215010000_student_rollover.sql` after Student Master Register, transfers, report cards and attendance. It adds two private tables, a service-only rollover function and a change to the enrolment history trigger. The migration creates no batches and moves no students.
+
+The school owner opens **Academic year → Student promotion & rollover**. Active Admissions and Front Office staff assigned to every campus can also open it from the **Student Master Register**. All campuses share one academic year. A single authorized registrar can prepare and approve a batch in separate steps.
+
+1. Set a new year name and dates after the current year. Assign each campus student to a class, complete outstanding transfers and publish or discard draft report cards first.
+2. Check the proposed classes. Promote advances one grade, retain keeps the current class, transfer moves to another class in the same grade and graduate removes the student from active class and campus rosters. Existing students keep their identity and general or RTE seat category. Add missing destination sections in Classes & rosters before planning.
+3. Save a school-wide preview. Check the class and campus changes for every student before approving. To change a saved plan, cancel it and prepare a new one. A roster, capacity or academic configuration change requires a fresh preview.
+4. If the school year has started, confirmation applies the whole batch immediately. For an approved future year, return and select **Apply rollover** during that year. There is no automatic activation. Even on a later application, enrolment history uses the approved start date. Conflicting placements or attendance on or after that date block activation.
+5. Add holidays for the new year. Subjects, working days, grades, sections and teaching assignments carry forward. Batch history keeps the original and destination placements, outcomes, actions and timestamps. Reads and individual placement changes are logged in `academyos_student_rollover_events`.
+
+Run `node scripts/qa/student-rollover-db.cjs` from the desktop directory with `PGLITE_MODULE` pointing to a local `@electric-sql/pglite` installation. For the interactive sample tests, start the local dev server with Supabase disabled on port 3289 and run `node scripts/qa/student-rollover-ui.mjs`. Set `EDGE=1` to use installed Edge. The samples only change in memory.

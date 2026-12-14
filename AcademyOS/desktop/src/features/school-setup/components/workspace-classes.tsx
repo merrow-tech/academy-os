@@ -92,7 +92,7 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
 
  const eligible=draft?assignableStudents(state,draft.id):[];
  const candidates=eligible.filter(student=>(student.name+' '+student.admissionNo+' '+student.grade).toLowerCase().includes(studentQuery.toLowerCase()));
- const placedElsewhere=state.students.length-eligible.length;
+ const placedElsewhere=state.students.filter(person=>!person.graduatedOn).length-eligible.length;
 
  return <section className="wc-section" id="school-classes">
   <SectionTitle title="Classes & rosters" description="Each student can belong to one class at a time.">

@@ -29,7 +29,9 @@ import {type DashboardScreen,previewHref} from './model';
 import {PreviewRolePicker} from './preview-navigation';
 import {createSampleAcademicSource,type SampleRegisters} from './sample-registers';
 import {SchoolTimeProvider} from '@/shared/ui/school-timestamp';
-import {sampleCampuses,sampleSchool,sampleWorkspace,sampleZone,sampleDate} from './sample-school';
+import {StudentRollover} from '@/features/people/components/student-rollover';
+import {sampleRegister} from '@/features/people/lib/student-rollover';
+import {createSampleSchool,sampleCampuses,sampleSchool,sampleWorkspace,sampleZone,sampleDate} from './sample-school';
 import {AccessPreview,FamilyPreview,SampleSetupProvider,SchoolAdminPreview,TeacherPreview} from './special-previews';
 import {WorkspaceSummary} from './workspace-summary';
 import {departmentHeadings,readableNote} from '../../lib/department-metrics';
@@ -55,6 +57,12 @@ const workspaceTimetable=register('staff-timetable','School timetable','calendar
 </div>);
 const approvals=register('approvals-inbox','Approvals inbox','check',({workspaceId})=><ApprovalsInbox workspaceId={workspaceId} view="principal"/>);
 const admissions=register('staff-admissions','Admissions','addperson',AdmissionsBoard);
+const promotion=register('student-master-register','Student Master Register','people',({workspaceId})=>
+  <section id="student-master-register" className="staff-card student-register">
+    <h2>Student Master Register</h2>
+    <p>Plan the next academic year with sample students from both campuses.</p>
+    <StudentRollover workspaceId={workspaceId} access="staff" sample={sampleRegister(createSampleSchool())}/>
+  </section>);
 const visits=register('medical-room-summary','Medical Room activity','shield',({workspaceId})=><MedicalRoomSummary workspaceId={workspaceId} audience="principal"/>);
 const counselling=register('counselling-leadership-trends','Counselling trends','chat',({workspaceId})=><CounsellingLeadershipTrends workspaceId={workspaceId} audience="principal"/>);
 const exams=register('exam-datesheets','Exam datesheets','calendar',ExamDatesheets);
@@ -66,11 +74,11 @@ const staffPreviews: Record<string,StaffPreview> = {
   principal:{role:'Principal',description:'Review campus approvals, activity and student support.',registers:[approvals,visits,counselling,
     register('transport-incident-inbox','Transport incidents','shield',({workspaceId})=><TransportIncidentInbox workspaceId={workspaceId} audience="principal"/>),calendar]},
   'school-office':{role:'Front office',description:'Check who is on campus, issue gate passes and record when visitors leave.',registers:[
-    register('staff-visitors','Visitor log','people',OfficeVisitorLog),departmentNotices,calendar]},
+    register('staff-visitors','Visitor log','people',OfficeVisitorLog),promotion,departmentNotices,calendar]},
   'academic-head':{role:'Academics',title:'Academic overview',description:'Review the timetable, datesheets and academic calendar.',registers:[workspaceTimetable,exams,calendar]},
   'operations-head':{role:'Operations',title:'Campus operations',description:'Review maintenance across campuses and follow up on assigned work.',registers:[
     register('sample-facilities-summary','Facilities activity','building',({workspaceId})=><div id="sample-facilities-summary"><DirectorFacilities workspaceId={workspaceId}/></div>),facilities,calendar]},
-  admissions:{role:'Admissions',description:'Follow new enquiries and applications through enrolment.',registers:[admissions,departmentNotices]},
+  admissions:{role:'Admissions',description:'Follow new enquiries and applications through enrolment.',registers:[admissions,promotion,departmentNotices]},
   timetable:{role:'Academics',title:'School timetable',description:'Schedule periods for classes and their assigned teachers.',registers:[workspaceTimetable,calendar]},
   exams:{role:'Examinations',description:'Schedule and publish exam datesheets for assigned campuses.',registers:[exams,calendar]},
   finance:{role:'Finance',description:'Review student fee statements, receipts and balances.',registers:[register('staff-fees','Fee ledger','coins',FinanceLedger),departmentNotices]},

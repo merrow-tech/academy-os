@@ -93,7 +93,7 @@ export function PeopleRosterTable({
           <td><PersonIdentity name={student.name} /></td>
           <td data-label="Admission no.">{student.admissionNo}</td>
           <td data-label="Grade">{student.grade}</td>
-          <td data-label="Record"><span className="roster-status">Ready for review</span></td>
+          <td data-label="Record"><span className="roster-status">{student.graduatedOn?'Graduated on '+student.graduatedOn:'Ready for review'}</span></td>
         </tr>)}
       </tbody>
     </table>

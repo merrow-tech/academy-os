@@ -8,6 +8,7 @@ import {
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {StudentIdentifierSection} from './student-identifiers';
 import {StudentTransfers} from './student-transfers';
+import {StudentRollover} from './student-rollover';
 import {StudentDocuments} from './student-documents';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './student-master-register.css';
@@ -62,6 +63,7 @@ export function StudentMasterRegister({workspaceId,campuses}:{
     data-ph-no-capture data-ph-no-record>
     <h2 id="student-register-title">Student Master Register</h2>
     <p>Every enrolled student with their admission and SR numbers. Open a record to see or update their details.</p>
+    <StudentRollover key={workspaceId} workspaceId={workspaceId} access="staff" onApplied={result.reload}/>
     <div className="student-register-controls">
       <RegisterSearch label="Search enrolled students" onSearch={query=>{
         if (query===term && !page) result.reload();

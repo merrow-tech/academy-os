@@ -1,0 +1,60 @@
+.workspace-ui .rollover-open { display:inline-flex; align-items:center; justify-content:center; gap:8px; white-space:normal; min-height:38px; }
+.student-register > .rollover-open { margin:2px 0 12px; }
+.academic-rail .rollover-open { width:100%; }
+html .workspace-ui dialog.modal.rollover-dialog {
+  width:min(920px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 32px);
+  padding:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+html .workspace-ui dialog.rollover-dialog > .modal-head {
+  margin:0; padding:18px 24px; position:sticky; top:0; z-index:1;
+  background:var(--app-surface-raised); border-bottom:1px solid var(--app-line);
+}
+.rollover, .rollover .ro-stack { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+.rollover { padding:22px 24px; color:var(--app-text); font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.rollover :is(h3,p,dl,dd,ul) { margin:0; }
+.rollover h3 { display:flex; align-items:center; gap:8px; font-size:18px; font-weight:650; flex-wrap:wrap; }
+.rollover :is(p,small,.ro-log span,dt) { color:var(--app-muted); font-size:13px; }
+.rollover .ro-heading, .rollover .ro-buttons, .rollover .ro-history button, .rollover .ro-log li {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+}
+.rollover .ro-buttons { justify-content:flex-end; gap:12px; }
+.rollover .ro-state, .rollover .ro-note, .rollover .ro-confirm, .rollover .ro-bulk {
+  padding:12px 14px; border-radius:10px; background:var(--app-active); color:var(--app-text);
+}
+.rollover .ro-state, .rollover .ro-history strong { font-size:13px; text-transform:capitalize; padding:5px 10px; color:var(--app-accent-hover); }
+.rollover .ro-warning { font-size:13px; border-left:3px solid #d39521; padding:10px 12px; color:var(--app-text); background:color-mix(in srgb,#d39521 10%,transparent); }
+.rollover .ro-confirm p { margin:4px 0 12px; }
+.rollover :is(.ro-dates,.ro-row,.ro-stats,.ro-filters,.ro-bulk) { display:grid; gap:12px; align-items:end; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.rollover .ro-stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; background:var(--app-subtle); border-radius:12px; padding:14px 0; }
+.rollover .ro-stats div { padding:0 16px; }
+.rollover .ro-stats div+div { border-left:1px solid var(--app-line); }
+.rollover .ro-stats dd { font-size:24px; font-weight:640; line-height:1.2; font-variant-numeric:tabular-nums; }
+.rollover .ro-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.rollover .ro-row { align-items:center; grid-template-columns:1fr .8fr 1.2fr; }
+.rollover .ro-row small { display:block; }
+.rollover .ro-row>* { min-width:0; }
+.rollover label { display:grid; gap:5px; font-size:13px; color:var(--app-muted); min-width:0; }
+.rollover label :is(input,select) { width:100%; min-width:0; min-height:38px; font:inherit; font-size:14px; color:var(--app-text); border:1px solid var(--app-control-line); border-radius:8px; padding:7px 9px; background:var(--app-surface-raised); }
+.rollover label select { padding-inline-end:28px; }
+.rollover select[aria-invalid="true"] { border-color:#ce9429; }
+.rollover .ro-list { max-height:min(45dvh,490px); overflow:auto; padding:0 4px; scrollbar-width:thin; border-block:1px solid var(--app-line); }
+.rollover .ro-row { padding:12px 0; }
+.rollover .ro-row+.ro-row { border-top:1px solid var(--app-line); }
+.rollover .ro-log { list-style:none; padding:0; font-size:13px; }
+.rollover .ro-history { border-top:1px solid var(--app-line); padding-top:15px; }
+.rollover .ro-history button { width:100%; text-align:left; border:0; border-radius:8px; padding:8px; background:transparent; color:inherit; }
+.rollover .ro-history button:hover { background:var(--app-subtle); }
+@media (max-width:640px) {
+  html .workspace-ui dialog.rollover-dialog > .modal-head, .rollover { padding:16px; }
+  .rollover :is(.ro-dates,.ro-bulk,.ro-filters,.ro-row) { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .rollover .ro-stats { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px; }
+  .rollover .ro-stats div:nth-child(3) { border:0; }
+  .rollover .ro-stats dd { font-size:20px; }
+  .rollover .ro-list { max-height:54dvh; }
+  .rollover .ro-buttons .button { flex:1 1 auto; white-space:normal; }
+  .rollover label :is(input,select) { font-size:16px; }
+}

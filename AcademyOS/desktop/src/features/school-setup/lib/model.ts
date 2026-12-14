@@ -24,7 +24,7 @@ export type SchoolClass={
  seatCapacity?:number;rteReservedSeats?:number;rteStudentIds?:string[];
 };
 export type Member={departmentId?:string;id:string;name:string;email:string;role:string;photo?:TaskAttachment;additionalRoles?:AdditionalWorkspaceRole[];status:'Active'|'Invited'|'Revoked'};
-export type Student={id:string;name:string;admissionNo:string;grade:string};
+export type Student={id:string;name:string;admissionNo:string;grade:string;graduatedOn?:string};
 export type School={name:string;legalName:string;slug:string;email:string;phone:string;board:string;timezone:string;language:string;address:string};
 export type Academic={name:string;start:string;end:string;grades:string[];subjects:string[];week:string[];holidays:{id:string;name:string;date:string}[]};
 export type Brand={logo?:TaskAttachment;color:string;initials:string;dateFormat:string;numberFormat:string;receiptPrefix:string;reportPrefix:string;parentPortal:boolean;studentPortal:boolean;studentPortalMinGrade?:number};

@@ -35,7 +35,7 @@ export function validCampusConfiguration(value:unknown):boolean{
  if(!value||typeof value!=='object')return false;
  const state=value as State;
  if(!Array.isArray(state.campuses)||!state.campuses.length||state.campuses.length>2000||!Array.isArray(state.members)||!Array.isArray(state.students))return false;
- const staff=new Set(state.members.map(person=>person?.id)),students=new Set(state.students.map(person=>person?.id)),ids=new Set<string>(),codes=new Set<string>();
+ const staff=new Set(state.members.map(person=>person?.id)),students=new Set(state.students.filter(person=>!person?.graduatedOn).map(person=>person?.id)),ids=new Set<string>(),codes=new Set<string>();
  return state.campuses.every(campus=>{
   if(!campus||!text(campus.id,64,1)||ids.has(campus.id)||!text(campus.name,60,1)||!text(campus.city,60,1)||!text(campus.code,12,2)||!/^[A-Za-z0-9-]{2,12}$/.test(campus.code)||codes.has(campus.code.toLowerCase()))return false;
   ids.add(campus.id);codes.add(campus.code.toLowerCase());
