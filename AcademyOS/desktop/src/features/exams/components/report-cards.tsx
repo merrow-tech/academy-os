@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
+
 import {useState,type FormEvent} from 'react';
 import {
   reportStatuses,reportWindowLimit,type FamilyReports,type ReportAction,type ReportPreview,type ReportQueue,
@@ -24,8 +26,11 @@ export function ReportOverview({workspaceId}:{workspaceId:string}) {
     {resource.loading && <AppLoading label="Loading report counts…"/>}
     {resource.error && <p className="error" role="alert">{resource.error} <button className="text-button" onClick={resource.reload}>Retry</button></p>}
     {resource.data && (resource.data.pending||resource.data.published
-      ? <p>{resource.data.pending} awaiting approval · {resource.data.published} published class reports</p>
-      : <p>No class reports are awaiting approval or published. Reports appear here after Examinations submits them.</p>)}
+      ? <>
+          <RecordFacts items={[['Classes awaiting approval',resource.data.pending],['Class reports published',resource.data.published]]}/>
+          {resource.data.pending>0&&<a className="director-view-link" href="/director/approvals-inbox#jump-requests">Review report cards</a>}
+        </>
+      : <p>No class reports yet. They will appear here when the exams team submits them.</p>)}
   </section>;
 }
 

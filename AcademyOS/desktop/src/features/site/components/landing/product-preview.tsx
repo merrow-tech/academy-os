@@ -1,6 +1,10 @@
 'use client';
 
-import {useSyncExternalStore,type ReactNode} from 'react';
+import {SampleAcademicContext,type SampleAcademicSource} from '@/shared/hooks/use-academic-resource';
+import {createSampleAcademicSource} from '@/features/staff-shell/components/role-dashboard/sample-registers';
+import {sampleWorkspace} from '@/features/staff-shell/components/role-dashboard/sample-school';
+import {TransportIncidentInbox} from '@/features/transport/components/transport-incidents';
+import {useState,useSyncExternalStore,type ReactNode} from 'react';
 import {AccountProfile} from '@/features/account/components/account-profile';
 import {DirectorDayView, type DirectorDaySection} from '@/features/director/components/director-today';
 import {directorGroups} from '@/features/director/components/navigation';
@@ -10,7 +14,7 @@ import {previewDirectorDay, readPreviewAbsences} from './director-preview-data';
 import '@/app/director/director.css';
 
 const previewPrefix = '#director-preview-';
-const previewSections:ReadonlySet<string> = new Set<DirectorDaySection>(['today','classes-today','attendance-by-campus','teacher-activity']);
+const previewSections:ReadonlySet<string> = new Set<DirectorDaySection|'transport-incidents'>(['transport-incidents','today','classes-today','attendance-by-campus','teacher-activity']);
 const relatedPreviews:Record<string,string> = {
   'marks-windows':'exams',
   'assigned-work':'academic-head',
@@ -19,7 +23,6 @@ const relatedPreviews:Record<string,string> = {
   'fee-collection':'finance',
   'sports':'sports',
   'facilities':'facilities',
-  'transport-incidents':'transport',
   'medical-room':'medical',
   'counselling-trends':'counseling',
 };
@@ -40,11 +43,12 @@ function subscribeToLocation(update:()=>void) {
   return ()=>window.removeEventListener('hashchange',update);
 }
 
-export function ProductPreview({previewActions}:{previewActions?:ReactNode}) {
+export function ProductPreview({previewActions,sample}:{previewActions?:ReactNode;sample?:SampleAcademicSource}) {
+  const [source]=useState(()=>sample??createSampleAcademicSource());
   const {theme} = useTheme();
   const hash = useSyncExternalStore(subscribeToLocation,()=>window.location.hash,()=>'');
   const [sectionName,search] = hash.startsWith(previewPrefix)?hash.slice(previewPrefix.length).split('?'):[];
-  const section = previewSections.has(sectionName)?sectionName as DirectorDaySection:'today';
+  const section = previewSections.has(sectionName)?sectionName as DirectorDaySection|'transport-incidents':'today';
   const query = new URLSearchParams(search);
 
   return <WorkspaceNavigationShell label="Director workspace preview" school="Greenfield School" year="2026–27 · Term 2"
@@ -52,9 +56,11 @@ export function ProductPreview({previewActions}:{previewActions?:ReactNode}) {
       <AccountProfile name="Riya Shah" role="Director" school="Greenfield School" academicYear="2026–27" readOnly sessionActions={previewActions}/>
     }>
     <div className="director-page">
-      <DirectorDayView key={hash} day={previewDirectorDay} section={section} campus={query.get('campus')??undefined}
+      {section==='transport-incidents'?<SampleAcademicContext.Provider value={source}>
+        <TransportIncidentInbox workspaceId={sampleWorkspace} audience="director"/>
+      </SampleAcademicContext.Provider>:<DirectorDayView key={hash} day={previewDirectorDay} section={section} campus={query.get('campus')??undefined}
         teacher={query.get('teacher')??undefined} initialFilter={query.get('view')??undefined}
-        previewHref={sectionHref} readAbsences={readPreviewAbsences}/>
+        previewHref={sectionHref} readAbsences={readPreviewAbsences}/> }
     </div>
   </WorkspaceNavigationShell>;
 }

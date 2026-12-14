@@ -46,7 +46,7 @@
   font-weight: 600;
   letter-spacing: normal;
 }
-.school-calendar-grid td { height: 43px; padding: 0; border-radius: 8px; }
+.school-calendar-grid td { color: var(--app-text, var(--ink)); height: 43px; padding: 0; border-radius: 8px; }
 .school-calendar-grid td > span,
 .school-calendar-grid td > button {
   position: relative;
@@ -59,6 +59,7 @@
   font-size: .875rem;
 }
 .school-calendar-grid td > button {
+  font-weight: 650;
   cursor: pointer;
   border: 1px solid var(--app-line, var(--line));
   background: var(--app-subtle, var(--surface));
@@ -111,3 +112,6 @@
   .school-calendar-entry { grid-template-columns: minmax(0, 1fr); }
   .school-calendar-entry-actions { justify-content: flex-start; }
 }
+
+.calendar-month-view { min-width: 0; }
+.school-calendar .calendar-key { white-space: normal; margin: 8px 0; text-align: start; font-size: 13px; color: var(--app-muted); }

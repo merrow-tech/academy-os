@@ -118,7 +118,7 @@ export function TransportTrips({workspaceId,route,onClose}:{
               onClick={()=>void save('complete',current.id,{revision:current.revision})}>{busy?'Completing…':'Confirm completion'}</button>
           </div>
         </div>:<button type="button" className="button" disabled={controlsDisabled} onClick={()=>setConfirm(true)}>Complete trip</button>)}
-        <TripIncidents key={current.id} workspaceId={workspaceId} tripId={current.id} disabled={busy||confirm} onSaving={setIncidentBusy}/>
+        <TripIncidents key={current.id} workspaceId={workspaceId} trip={current} disabled={busy||confirm} onSaving={setIncidentBusy}/>
         {current.records.length>0?<ul className="arts-assets-list transport-trip-roster" aria-label="Trip roster">
           {current.records.map(rider=><li className="arts-asset-row" key={rider.id}>
             <div className="arts-asset-main">

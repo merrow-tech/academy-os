@@ -214,14 +214,14 @@ export function DirectorSafetyAudits({workspaceId}:{workspaceId:string}) {
   const data=resource.data;
   return <section className="arts-assets" aria-labelledby="director-safety-title">
     <header className="arts-assets-heading"><div><h2 id="director-safety-title">Safety audits by campus</h2>
-      <p>Due audits and outstanding corrective actions.</p></div></header>
+      <p>Check which inspections are due and which safety issues still need fixing.</p></div></header>
     <FacilitiesError error={resource.error} onRetry={resource.reload}/>
     {resource.loading&&<AppLoading label="Loading safety audit totals…"/>}
     {data&&data.records.length>0&&<ul className="arts-assets-list facilities-summary">
       {data.records.map(row=><li key={row.campusId} className="arts-asset-row">
         <div className="arts-asset-main"><h3>{data.campuses.find(campus=>campus.id===row.campusId)?.name}</h3></div>
-        <dl><div><dt>Due or overdue</dt><dd>{row.due}</dd></div><div><dt>Next 30 days</dt><dd>{row.upcoming}</dd></div>
-          <div><dt>Open actions</dt><dd>{row.openFindings}</dd></div><div><dt>Overdue actions</dt><dd>{row.overdueFindings}</dd></div></dl>
+        <dl><div><dt>Audits due or late</dt><dd>{row.due}</dd></div><div><dt>Audits in next 30 days</dt><dd>{row.upcoming}</dd></div>
+          <div><dt>Unresolved issues</dt><dd>{row.openFindings}</dd></div><div><dt>Fixes overdue</dt><dd>{row.overdueFindings}</dd></div></dl>
       </li>)}
     </ul>}
     {data&&!data.records.length&&<p className="arts-assets-message">No campuses are set up yet.</p>}

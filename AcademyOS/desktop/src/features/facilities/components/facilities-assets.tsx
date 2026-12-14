@@ -237,9 +237,9 @@ export function DirectorFacilitiesAssets({workspaceId}:{workspaceId:string}) {
         <dl>
           <div><dt>Active assets</dt><dd>{item.assets}</dd></div>
           <div><dt>Out of service</dt><dd>{item.outOfService}</dd></div>
-          <div><dt>Overdue</dt><dd>{item.overdue}</dd></div>
-          <div><dt>Due today</dt><dd>{item.dueToday}</dd></div>
-          <div><dt>Next 30 days</dt><dd>{item.upcoming}</dd></div>
+          <div><dt>Service overdue</dt><dd>{item.overdue}</dd></div>
+          <div><dt>Service due today</dt><dd>{item.dueToday}</dd></div>
+          <div><dt>Service in next 30 days</dt><dd>{item.upcoming}</dd></div>
         </dl>
       </li>)}
     </ul>:<p className="arts-assets-message">No campuses are set up yet.</p>)}

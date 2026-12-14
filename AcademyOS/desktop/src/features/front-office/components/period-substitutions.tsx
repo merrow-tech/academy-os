@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordDate,RecordFacts,SchoolHours} from '@/shared/ui/record-facts';
+
 import {useState,type FormEvent} from 'react';
 import type {Timetable,TimetablePeriod} from '@/features/academics/lib/academic-timetable';
 import {validTaskDate} from '@/shared/lib/dates';
@@ -76,13 +78,15 @@ export function PeriodSubstitutions({workspaceId,readonly=false}:{workspaceId:st
     {resource.error&&<p role="alert" className="error">{resource.error} <button type="button" className="text-button" onClick={resource.reload}>Retry</button></p>}
     {resource.data&&!resource.data.coverageAvailable&&<p>Approved leave will appear after the school database is updated.</p>}
     {resource.data&&!periods.length&&<p>{onlyNeedsCover?'No periods need cover for this date.'
-      :readonly?'No cover assignments or leave-related gaps for this date.':'No periods scheduled for this date.'}</p>}
+      :readonly?'No substitutes have been assigned and no classes need cover for approved leave on this date.':'No periods scheduled for this date.'}</p>}
     {!!periods.length&&<ul className="academic-period-list">{periods.map(period=><li key={period.id}>
-      <span className="academic-period-time">{period.startsAt}–{period.endsAt}</span>
+      <span className="academic-period-time"><SchoolHours from={period.startsAt} to={period.endsAt}/></span>
       <div className="academic-period-info">
         <strong>{period.className} · {period.subject}</strong>
-        <small>{period.cover?'Scheduled for ':''}{period.teacherName}{period.room?' · '+period.room:''}</small>
-        {period.cover&&<span>Covered by {period.cover.teacherName}</span>}
+        <RecordFacts items={[
+          ['Scheduled teacher',period.teacherName],['Substitute',period.cover?.teacherName||'Not assigned'],
+          ['Room',period.room],['Date',<RecordDate key="day" day={period.date}/>],
+        ]}/>
         {(period.teacherOnLeave||period.coverOnLeave)&&<div className="academic-period-actions">
           {period.teacherOnLeave&&<Badge tone="sand">Scheduled teacher on leave</Badge>}
           {period.coverOnLeave&&<Badge tone="rose">Cover teacher on leave</Badge>}
@@ -96,7 +100,7 @@ export function PeriodSubstitutions({workspaceId,readonly=false}:{workspaceId:st
     {editing&&<Modal title={editing.cover?'Change cover':'Assign cover'} eyebrow={editing.className}
       onClose={()=>{if(!busy)setEditing(undefined)}} closeOnBackdrop={!busy}>
       <form className="modal-body" onSubmit={save} aria-busy={busy}>
-        <p><strong>{editing.className} · {editing.subject}</strong><br/>{editing.date} · {editing.startsAt}–{editing.endsAt}</p>
+        <p><strong>{editing.className} · {editing.subject}</strong><br/><RecordDate day={editing.date}/> · <SchoolHours from={editing.startsAt} to={editing.endsAt}/></p>
         <Field label="Cover teacher">
           <select value={selected} disabled={busy} onChange={event=>{setSelected(event.target.value);setError('')}}>
             <option value="">{editing.cover?'Remove cover':'Choose a teacher'}</option>

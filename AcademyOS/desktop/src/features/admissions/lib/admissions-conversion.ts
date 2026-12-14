@@ -3,7 +3,7 @@ export const admissionsConversionPath = '/api/staff/admissions/conversion';
 export const conversionStages = [
   {key:'enquiries',label:'Enquiries'},
   {key:'applied',label:'Applied'},
-  {key:'interaction',label:'Interaction'},
+  {key:'interaction',label:'Interview or test'},
   {key:'offered',label:'Offered'},
   {key:'enrolled',label:'Enrolled'},
 ] as const;

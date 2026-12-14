@@ -4,6 +4,7 @@ import {incidentKinds,incidentSeverities} from '@/features/transport/lib/transpo
 import {isSameOrigin} from '@/server/http/request-origin';
 import {academicScope} from '@/server/tenancy/academic-scope';
 import {familyStorageMissing} from '@/server/tenancy/family-access';
+import {validTaskDate} from '@/shared/lib/dates';
 import {isUuid} from '@/shared/lib/ids';
 import {academicReply} from '@/server/http/reply';
 
@@ -22,6 +23,7 @@ function incidentError(error:unknown) {
   if (code==='40001'&&message) return academicReply({error:message},409);
   if (code==='23505') return academicReply({error:'This report already exists. Reload the incident log.'},409);
   if (code==='22023'&&message) return academicReply({error:message},400);
+  if (code==='22007'||code==='22008') return academicReply({error:'Check the incident date and time.'},400);
   if (code==='23514'||code==='23502') return academicReply({error:'Check the incident details and try again.'},400);
   if (familyStorageMissing(error)) return academicReply({error:'Incident reporting is waiting for the school database update.'},503);
   return academicReply({error:'Transport incidents could not be reached. Try again shortly.'},503);
@@ -66,7 +68,11 @@ export async function POST(request:NextRequest) {
       ||typeof severity!=='string'||!Object.hasOwn(incidentSeverities,severity))
       return academicReply({error:'Choose a type and urgency and enter a title and description.'},400);
     tripId=body.tripId;
-    values={title,details,location,kind,severity};
+    const occurredAt=body.occurredAt??'';
+    if (typeof occurredAt!=='string'||(occurredAt&&(!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(occurredAt)
+      ||!validTaskDate(occurredAt.slice(0,10))||occurredAt.startsWith('0000-'))))
+      return academicReply({error:'Enter the incident date and time in school time, or leave it blank if unknown.'},400);
+    values={title,details,location,kind,severity,occurredAt};
   }
   try {
     const scope=await academicScope(workspaceId,leadership(audience)?audience:'transport');

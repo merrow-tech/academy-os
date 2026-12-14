@@ -399,7 +399,12 @@ async function checkSections(page, slug) {
     const target = page.locator('[id="'+links[id]+'"]');
     await target.waitFor({state:'attached',timeout:5000});
     await picker.selectOption(id);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.waitForFunction(targetId => {
+      const node = document.getElementById(targetId);
+      const pane = node?.closest('.app-content-scroll')?.getBoundingClientRect();
+      const bounds = node?.getBoundingClientRect();
+      return pane && node.hasAttribute('data-current-register') && bounds.bottom > pane.top && bounds.top < pane.bottom;
+    }, links[id], {timeout: 3000});
     ok(await target.evaluate(node => {
       const pane = node.closest('.app-content-scroll').getBoundingClientRect();
       const bounds = node.getBoundingClientRect();
@@ -430,7 +435,7 @@ async function previewActions(page) {
     const metrics = page.getByRole('navigation', {name:'Today at a glance'});
     const campus = page.getByRole('combobox', {name:'Campus',exact:true});
     await campus.selectOption('north');
-    const attendance = metrics.getByRole('link', {name:/Students on site/});
+    const attendance = metrics.getByRole('link', {name:/Present or late/});
     await attendance.getByText('59', {exact:true}).waitFor();
     ok((await attendance.getAttribute('href')).includes('campus=north'), 'attendance opens for North campus');
     ok(await page.locator('.day-campuses li').count() === 1, 'one campus is shown');
@@ -449,6 +454,42 @@ async function previewActions(page) {
       ok(await page.locator('.director-page > .app-summary-strip > div').count() === 4, label+' has four summary cards');
       await noOverflow(page,label);
     }
+  });
+  await step('follow a transport report from submission to acknowledgement', async () => {
+    await page.locator('.app-sidebar').getByRole('link',{name:'Transport incidents',exact:true}).click();
+    const inbox = page.locator('#transport-incident-inbox');
+    const report = inbox.getByRole('article',{name:'Morning pickup delayed'});
+    await report.waitFor();
+    const timeline = report.getByRole('list',{name:'Incident timeline'});
+    ok((await timeline.innerText()).includes('Reported by Ira Sen'), 'reporter is named');
+    const events = await timeline.locator('time').evaluateAll(nodes=>nodes.map(node=>Date.parse(node.dateTime)));
+    ok(events.length===4 && events.every((at,i)=>i===0||events[i-1]<at), 'trip, incident and report times are distinct and chronological');
+    await report.getByRole('button',{name:'Acknowledge report'}).click();
+    await inbox.getByText('No incidents awaiting acknowledgement.').waitFor();
+    await inbox.getByRole('button',{name:'All reports'}).click();
+    await report.getByText('Reviewed by leadership').waitFor();
+    ok((await timeline.innerText()).includes('Acknowledged by Riya Shah'), 'history identifies the reviewer');
+    const older = inbox.getByRole('article',{name:'Stop moved to the east gate'});
+    await older.getByText('Exact time not recorded').waitFor();
+    ok(!(await older.innerText()).includes('Incident occurred'), 'a missing incident time is never inferred from the report');
+    await noOverflow(page,'reviewed incidents');
+  });
+  await step('record a time on a sample transport incident', async () => {
+    await openRole(page,'transport');
+    await page.getByRole('button',{name:'Routes & stops'}).click();
+    await page.getByRole('button',{name:'Route trips'}).first().click();
+    await page.getByRole('button',{name:'View trip'}).click();
+    const section = page.locator('.trip-incidents');
+    await section.getByRole('button',{name:'Report incident'}).click();
+    await section.locator('[name=kind]').selectOption('delay');
+    await section.locator('[name=title]').fill('Temporary diversion');
+    await section.locator('[name=details]').fill('The driver took the east road to avoid traffic.');
+    const time = section.locator('[name=occurredAt]');
+    await time.fill((await time.getAttribute('min')).slice(0,10)+'T07:53');
+    await section.getByRole('button',{name:'Report and alert leadership'}).click();
+    const report = section.getByRole('article',{name:'Temporary diversion'});
+    await report.getByText('Awaiting leadership review').waitFor();
+    ok((await report.innerText()).includes('7:53'), 'staff see the incident time in the school time zone');
   });
   await step('check a visitor out', async () => {
     await openRole(page, 'school-office');

@@ -34,8 +34,8 @@ export function NoticeItem({notice,showYear,recordReceipt,onReceipt}:{
   return <li className="family-notice-item">
     <details onToggle={event=>{if(event.currentTarget.open)void record('read')}}>
       <summary ref={summary}>
-        <span><strong>{notice.title}</strong><small><time dateTime={notice.date}>{dateLabel(notice.date,showYear?{day:'numeric',month:'short',year:'numeric'}:undefined)}</time>
-          {notice.audienceLabel&&<> · {notice.audienceLabel}</>}</small></span>
+        <span><strong>{notice.title}</strong><small>Published <time dateTime={notice.date}>{dateLabel(notice.date,showYear?{day:'numeric',month:'short',year:'numeric'}:undefined)}</time>
+          {notice.audienceLabel&&<> · For {notice.audienceLabel}</>}</small></span>
         <span className="family-notice-indicators">
           <span aria-live="polite"><Badge tone={notice.readAt?'neutral':'notice-new'}>{
             notice.acknowledgedAt?'Acknowledged':notice.readAt?'Read':'New'

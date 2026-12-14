@@ -11,7 +11,8 @@ export function AdmissionsSeatMatrix({sections}:{sections:AdmissionSection[]}) {
   const grades = [...new Set(sections.map(section=>section.grade))];
   const visible = sections.filter(section=>(!campus || campus==='campus:'+section.campusId) && (!grade || grade===section.grade));
   return <section className="admissions-seat-matrix">
-    <h3>Seat matrix</h3>
+    <h3>Seats by class and section</h3>
+    {sections.some(section=>section.rteReserved>0)&&<p>Available seats include those reserved under the Right to Education (RTE) Act.</p>}
     {sections.length ? <>
       <div className="admissions-seat-filters">
         <Field label="Campus"><select value={campus} onChange={event=>setCampus(event.target.value)}>
@@ -30,15 +31,15 @@ export function AdmissionsSeatMatrix({sections}:{sections:AdmissionSection[]}) {
             <th scope="col">Occupied</th><th scope="col">Available</th><th scope="col">Reserved RTE</th>
           </tr></thead>
           <tbody>{visible.map(section=><tr key={section.id}>
-            <td>{section.campus}</td>
+            <td data-label="Campus">{section.campus}</td>
             <th scope="row">{section.grade} {section.section}{section.stream && <small>{section.stream}</small>}</th>
-            <td>{section.capacity ?? 'Not set'}</td>
-            <td>{section.occupied}</td>
-            <td>{section.full ? <Badge tone="sand">Full</Badge> : section.available ?? <small>Set capacity to track</small>}
+            <td data-label="Capacity">{section.capacity ?? 'Not set'}</td>
+            <td data-label="Occupied">{section.occupied}</td>
+            <td data-label="Available">{section.full ? <Badge tone="sand">Full</Badge> : section.available ?? <small>Set capacity to track</small>}
               {section.rteReserved>0 && !section.full && <small>{section.generalAvailable} general</small>}
               {!!section.transferHolds && <small>{section.transferHolds} held for transfers</small>}
             </td>
-            <td>{section.rteReserved}{section.rteReserved>0 && <small>{section.rteAvailable} available</small>}</td>
+            <td data-label="Reserved for RTE">{section.rteReserved}{section.rteReserved>0 && <small>{section.rteAvailable} available</small>}</td>
           </tr>)}</tbody>
         </table>
       </div> : <p>No sections match these filters.</p>}

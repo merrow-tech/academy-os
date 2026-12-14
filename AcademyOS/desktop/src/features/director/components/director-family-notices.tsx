@@ -3,7 +3,7 @@
 import {useId,useRef,useState,type FormEvent} from 'react';
 import {familyNoticeAudienceLabels,familyNoticeSearchLimit,type FamilyNotice,type FamilyNoticeArchiveStatus,
   type FamilyNoticeDirectorArchive,type FamilyNoticeAudienceKind} from '@/features/family-portal/lib/family-portals';
-import {dateLabel} from '@/shared/lib/dates';
+import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
 import {Badge,Field} from '@/shared/ui/primitives';
 import {Pagination} from '@/shared/ui/pagination';
 import {DirectorNoticeReceipts} from './director-notice-receipts';
@@ -12,7 +12,6 @@ import '@/features/family-portal/components/family-portal.css';
 import {AppLoading} from '@/shared/ui/workspace-data';
 
 const endpoint = '/api/staff/family-notices';
-const archiveDateFormat = {day:'numeric',month:'short',year:'numeric'} as const;
 
 export function DirectorFamilyNotices({workspaceId}:{workspaceId:string}) {
   const [search,setSearch] = useState('');
@@ -145,8 +144,10 @@ export function DirectorFamilyNotices({workspaceId}:{workspaceId:string}) {
           <h3>{notice.title}</h3>
           <Badge tone="neutral">{notice.withdrawnDate?'Withdrawn':'Published'}</Badge>
         </div>
-        <small>Published <time dateTime={notice.date}>{dateLabel(notice.date,archiveDateFormat)}</time> · {notice.audienceLabel}</small>
-        {notice.withdrawnDate&&<small>Withdrawn <time dateTime={notice.withdrawnDate}>{dateLabel(notice.withdrawnDate,archiveDateFormat)}</time></small>}
+        <RecordFacts items={[
+          ['Sent to',notice.audienceLabel],['Published',<RecordDate key="sent" day={notice.date}/>],
+          ['Withdrawn',notice.withdrawnDate&&<RecordDate key="removed" day={notice.withdrawnDate}/>],
+        ]}/>
         <p className="family-long">{notice.body}</p>
       </div>
       <div className="family-notice-archive-summary">
@@ -162,7 +163,7 @@ export function DirectorFamilyNotices({workspaceId}:{workspaceId:string}) {
             disabled={busy} onClick={event=>{
             receiptTrigger.current=event.currentTarget;
             setReceiptNotice(notice);
-          }}>View receipts</button>
+          }}>See who read it</button>
           {!notice.withdrawnDate&&<button className="button" type="button" disabled={busy || !!id || !!withdrawId}
             onClick={()=>{setWithdrawId(notice.id);setError('')}}>Withdraw</button>}
         </div>}

@@ -24,3 +24,21 @@
   .approval-route { grid-template-columns:minmax(0,1fr); justify-items:start; }
   .approval-route .field { width:100%; }
 }
+
+.approval-items > li { padding-block: 20px; }
+.approval-items > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.approval-items .approval-row h3 { font-size: 17px; letter-spacing: -.02em; }
+.approval-items .approval-note {
+  display: grid;
+  gap: 3px;
+  border-inline-start: 3px solid color-mix(in srgb,var(--app-accent) 33%,var(--app-line));
+  padding: 6px 12px;
+  margin: 14px 0;
+  line-height: 1.55;
+  color: var(--app-text);
+}
+.approval-items .approval-note strong { font-size: 13px; }
+.approval-actions { gap: 10px; }
+@media (max-width: 540px) {
+  .approval-actions > button { flex: 1 1 100%; min-height: 42px; }
+}

@@ -1,6 +1,6 @@
 import type {NextRequest} from 'next/server';
 import {academicScope} from '@/server/tenancy/academic-scope';
-import {academicToday} from '@/features/academics/lib/academic-timetable';
+import {academicToday,academicTimezone} from '@/features/academics/lib/academic-timetable';
 import {isSameOrigin} from '@/server/http/request-origin';
 import {isUuid} from '@/shared/lib/ids';
 import {approvalError} from '@/features/communications/server/approvals';
@@ -17,7 +17,7 @@ export async function GET(request:NextRequest) {
  const scope=await academicScope(workspaceId,view as 'facilities'|'principal'|'finance'|'director');
  if(scope.failure)return scope.failure;
  const {data,error}=await scope.admin.rpc('academyos_read_purchases',{p_workspace:workspaceId,p_revision:scope.revision,p_member:scope.memberId,p_view:view,p_page:page});
- return error?approvalError(error):academicReply(data);
+ return error?approvalError(error):academicReply({...data,timezone:academicTimezone(scope.state)});
  }catch(error){return approvalError(error)}
 }
 export async function POST(request:NextRequest) {

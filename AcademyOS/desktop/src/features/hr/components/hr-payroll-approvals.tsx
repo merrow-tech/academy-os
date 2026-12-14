@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
+
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {
@@ -45,8 +47,8 @@ export function DirectorPayrollApprovals({workspaceId}:{workspaceId:string}) {
     </p>}
     {!!data?.records.length&&<ul className="arts-assets-list" aria-label="Payroll submissions">
       {data.records.map(row=><li key={row.campusId+':'+row.month} className="arts-asset-row">
-        <div className="arts-asset-main"><h3>{row.campus} · {monthName(row.month)}</h3>
-          <p>{row.entries} {row.entries===1?'staff member':'staff members'} · {money(row.totalPaise)}</p></div>
+        <div className="arts-asset-main"><h3>{monthName(row.month)} payroll</h3>
+          <RecordFacts items={[['Campus',row.campus],['Staff included',row.entries],['Total net pay',money(row.totalPaise)]]}/></div>
         <div className="arts-asset-controls">
           <Badge tone={status==='approved'?'sage':'sand'}>{payrollStatusLabels[status]}</Badge>
           <button type="button" className="button" aria-label={'Review payroll for '+row.campus+', '+monthName(row.month)}
@@ -104,8 +106,11 @@ function PayrollReview({workspaceId,item,status,onClose,onSaved}:{
         <ul className="arts-assets-list" aria-label="Submitted payroll amounts">
           {data.records.map(row=><li key={row.id} className="arts-asset-row">
             <div className="arts-asset-main"><h3>{row.name}</h3>
-              <p>{row.role} · {row.present} present · {row.absent} absent · {row.approvedLeave} on approved leave · {row.unmarked} unmarked</p>
-              <p>Base {money(row.grossPaise??0)} · Other earnings {money(row.extrasPaise)} · Deductions {money(row.deductionsPaise)}</p></div>
+              <p>{row.role}</p>
+              <RecordFacts items={[
+                ['Days present',row.present],['Days absent',row.absent],['Approved leave',row.approvedLeave],['Attendance missing',row.unmarked],
+                ['Base pay',money(row.grossPaise??0)],['Other earnings',money(row.extrasPaise)],['Deductions',money(row.deductionsPaise)],
+              ]}/></div>
             <strong>{money((row.grossPaise??0)+row.extrasPaise-row.deductionsPaise)}</strong>
           </li>)}
         </ul>

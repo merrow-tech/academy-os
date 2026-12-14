@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordFacts,SchoolHours} from '@/shared/ui/record-facts';
+
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {useEffect,useId,useRef,useState,type FormEvent} from 'react';
 import {ChevronLeft,ChevronRight,Plus} from 'lucide-react';
@@ -175,6 +177,7 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
     </div>}
     {resource.loading&&<p role="status" className="school-calendar-feedback">Loading calendar…</p>}
     {data&&<div className="school-calendar-body">
+      <div className="calendar-month-view">
       <table className="school-calendar-grid" aria-label={dateLabel(data.month+'-01',monthFormat)}>
         <thead><tr>{weekdays.map(day=><th key={day} scope="col" aria-label={day}>{day.slice(0,3)}</th>)}</tr></thead>
         <tbody>{calendarWeeks(data.month).map((week,index)=><tr key={index}>{week.map((date,column)=>{
@@ -189,6 +192,8 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
           </td>;
         })}</tr>)}</tbody>
       </table>
+        <p className="calendar-key">Select a date with a dot to see its events.{activeMonth===todayMonth&&' The outline marks today.'}</p>
+      </div>
       <div className="school-calendar-agenda">
         <div className="school-calendar-agenda-heading">
           <h3 aria-live="polite">{selectedDate?dateLabel(selectedDate,weekdayFormat):'Month agenda'}</h3>
@@ -200,15 +205,16 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
             <ul>{items.map(item=><li className="school-calendar-entry" key={item.id}>
               <div>
                 <strong>{item.title}</strong>
-                {item.meeting?<p>{item.meeting.startsAt}–{item.meeting.endsAt} · {item.meeting.className}
-                  {item.meeting.participant&&<> · {item.meeting.participant}</>}
-                  {item.meeting.location&&<> · {item.meeting.location}</>}</p>:item.exam?<p>{item.exam.startsAt}–{item.exam.endsAt} · {item.exam.subject} · {item.exam.className} · {item.exam.campusName}
-                  {item.exam.room&&<> · {item.exam.room}</>}</p>:<>
-                  <p>{item.event?.startsAt?item.event.startsAt+'–'+item.event.endsAt:'All day'}
-                    {item.event?.campusName&&<> · {item.event.campusName}</>}
-                    {item.event&&item.event.campusId===null&&<> · Whole school</>}</p>
-                  {item.event?.location&&<p>{item.event.location}</p>}
-                </>}
+                {item.meeting?<RecordFacts items={[
+                  ['Time',<SchoolHours key="time" from={item.meeting.startsAt} to={item.meeting.endsAt}/>],
+                  ['Class',item.meeting.className],['Meeting with',item.meeting.participant],['Location',item.meeting.location],
+                ]}/>:item.exam?<RecordFacts items={[
+                  ['Time',<SchoolHours key="time" from={item.exam.startsAt} to={item.exam.endsAt}/>],
+                  ['Subject',item.exam.subject],['Class',item.exam.className],['Campus',item.exam.campusName],['Room',item.exam.room],
+                ]}/>:<RecordFacts items={[
+                  ['Time',item.event?.startsAt?<SchoolHours key="time" from={item.event.startsAt} to={item.event.endsAt}/>:'All day'],
+                  ['Campus',item.event?.campusId===null?'Whole school':item.event?.campusName],['Location',item.event?.location],
+                ]}/>}
                 {item.event?.details&&<p className="school-calendar-details">{item.event.details}</p>}
               </div>
               <div className="school-calendar-entry-actions">

@@ -289,9 +289,9 @@ function SportsRoster({workspaceId,team,onChanged,onClose}:{
 }
 
 const summaryColumns=[
-  ['teams','Teams'],['participants','Students'],['scheduled','Upcoming fixtures'],
-  ['awaitingResults','Results due'],['completed','Completed fixtures'],
-  ['onLoan','Equipment on loan'],['needsRepair','Needs repair'],
+  ['teams','Teams'],['participants','Students in teams'],['scheduled','Upcoming fixtures'],
+  ['awaitingResults','Results missing'],['completed','Completed fixtures'],
+  ['onLoan','Equipment on loan'],['needsRepair','Equipment needing repair'],
 ] as const;
 
 export function DirectorSportsSummary({workspaceId}:{workspaceId:string}) {

@@ -66,7 +66,7 @@ function AdmissionsCounts({summary,responseMetrics,stage,onStage}:{
         ? <button type="button" aria-pressed={stage===value} onClick={()=>onStage(stage===value?'':value)}>
             <span>{admissionLabels[value]}</span><strong>{counts.get(value) ?? 0}</strong>
           </button>
-        : <div><span>{admissionLabels[value]}</span><strong>{counts.get(value) ?? 0}</strong></div>}</li>)}
+        : <div><span>{value==='interaction'?'Interview or test':admissionLabels[value]}</span><strong>{counts.get(value) ?? 0}</strong></div>}</li>)}
     </ol>
     <SummaryStrip label="Enquiry activity" entries={[
       {label:'New enquiries today',value:newToday,note:'Opened since midnight'},

@@ -102,3 +102,21 @@
   :is(.admissions-panel,.admissions-form) :is(select,button) { min-height: 44px; }
   :is(.admissions-panel,.admissions-form) select, .admissions-sibling-search input { font-size: 16px; }
 }
+
+.admissions-seat-matrix { container: seat-matrix / inline-size; }
+@container seat-matrix (max-width: 590px) {
+  .admissions-seat-scroll .admissions-seat-table { display: block; min-width: 0; }
+  .admissions-seat-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .admissions-seat-table tbody { display: block; }
+  .admissions-seat-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admissions-seat-table tbody tr + tr { border-top: 1px solid var(--app-line); }
+  .admissions-seat-table tbody tr > :is(th,td) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+  .admissions-seat-table tbody th { order: -1; align-self: center; }
+  .admissions-seat-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--app-muted);
+    font-size: 13px;
+  }
+}

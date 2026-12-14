@@ -258,21 +258,21 @@ function VisitEditor({workspaceId,id,campuses,campusFilter,onClose,onSaved}:{
 function LeadershipCampusMetrics({campuses}:{campuses:MedicalCampusMetrics[]}) {
   const maxVisits=Math.max(1,...campuses.flatMap(campus=>campus.visitWeeks.map(week=>week.visits)));
   return <div className="medical-leadership-activity">
-    <p className="medical-visit-meta">Visit trends cover the last four weeks, including today. Vaccination coverage is the share of current students with a recorded camp vaccination at their campus.</p>
+    <p className="medical-visit-meta">Each bar counts visits during one week. Vaccination coverage counts each enrolled student once if the campus recorded a vaccination at a camp.</p>
     {campuses.map(campus=>{
       const rate=campus.students?campus.vaccinated/campus.students:0;
       return <article key={campus.campusId} className="medical-campus-metrics" aria-labelledby={'medical-metrics-'+campus.campusId}>
         <h3 id={'medical-metrics-'+campus.campusId}>{campus.campusName}</h3>
         <div className="medical-campus-metrics-grid">
           <section aria-label="Weekly infirmary visits">
-            <h4>Weekly infirmary visits</h4>
+            <h4>Infirmary visits by week</h4>
             <ul className="medical-visit-trend" aria-label="Infirmary visits by week">
               {campus.visitWeeks.map(week=><li key={week.from}>
-                <strong>{week.visits}<span className="medical-trend-detail"> visits</span></strong>
+                <strong>{week.visits}<span className="medical-trend-detail">{week.visits===1?' visit':' visits'}</span></strong>
                 <div className="medical-visit-trend-track" aria-hidden="true">
-                  <span style={{height:(week.visits/maxVisits*100)+'%'}}/>
+                  <span style={{'--visit-share':(week.visits/maxVisits*100)+'%'} as React.CSSProperties}/>
                 </div>
-                <span>{dateLabel(week.from)}<span className="medical-trend-detail"> through {dateLabel(week.through)}</span></span>
+                <span><time dateTime={week.from}>{dateLabel(week.from)}</time> – <time dateTime={week.through}>{dateLabel(week.through)}</time></span>
               </li>)}
             </ul>
           </section>

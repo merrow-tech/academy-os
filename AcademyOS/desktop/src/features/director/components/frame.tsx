@@ -65,7 +65,7 @@ export function DirectorFrame({workspaceId,school,year,name,email,photoUrl,depar
         securityActions={<PasswordResetHelp workspaceId={workspaceId}/>}
         sessionActions={<DemoSignOut showProgress/>}/>}>
       <ChangeFeedProvider workspaceId={workspaceId}>
-      <TransportIncidentAlerts workspaceId={workspaceId} audience="director"/>
+      <TransportIncidentAlerts workspaceId={workspaceId} audience="director" hideBanner={pathname==='/director/transport-incidents'}/>
       {children}
       </ChangeFeedProvider>
     </WorkspaceNavigationShell>

@@ -4,7 +4,8 @@ import {useState,type RefObject} from 'react';
 import {familyRoleLabels,type FamilyNotice,type FamilyNoticeReceiptsView} from '@/features/family-portal/lib/family-portals';
 import {Modal} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
-import {dateFormat} from '@/shared/lib/dates';
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 
 export function DirectorNoticeReceipts({workspaceId,notice,returnFocus,onClose}:{
   workspaceId:string;notice:FamilyNotice;returnFocus:RefObject<HTMLButtonElement|null>;onClose:()=>void;
@@ -14,7 +15,7 @@ export function DirectorNoticeReceipts({workspaceId,notice,returnFocus,onClose}:
     '/api/staff/family-notices?'+new URLSearchParams({workspaceId,notice:notice.id,page:String(page)}),
     true,
   );
-  const formatter=data&&dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:data.timezone});
+
 
   return <Modal title="Notice receipts" eyebrow="" className="family-notice-receipts-dialog" wide
     returnFocus={returnFocus} onClose={onClose}>
@@ -24,7 +25,8 @@ export function DirectorNoticeReceipts({workspaceId,notice,returnFocus,onClose}:
       {error&&<p role="alert" className="error">{error}{' '}
         <button className="text-button" type="button" onClick={reload}>Retry</button>
       </p>}
-      {data&&formatter&&<>
+      {data&&<>
+        <p>Read means the recipient opened the notice. Acknowledged means they confirmed it. Times shown in {timeZoneName(data.timezone)}.</p>
         <div className="family-notice-receipts-summary">
           <dl className="family-stats">
             <div><dt>Read</dt><dd>{data.readCount}</dd></div>
@@ -38,12 +40,10 @@ export function DirectorNoticeReceipts({workspaceId,notice,returnFocus,onClose}:
               {receipt.role==='staff'?<><strong>{receipt.staffName}</strong><small>{receipt.email}</small></>:
                 <><strong>{receipt.email}</strong><small>{familyRoleLabels[receipt.role]} · {receipt.studentName||'Student record unavailable'}</small></>}
             </div>
-            <div>
-              <small>Read <time dateTime={receipt.readAt}>{formatter.format(new Date(receipt.readAt))}</time></small>
-              {receipt.acknowledgedAt&&<small>Acknowledged <time dateTime={receipt.acknowledgedAt}>{
-                formatter.format(new Date(receipt.acknowledgedAt))
-              }</time></small>}
-            </div>
+            <RecordFacts items={[
+              ['Opened',<RecordTime key="read" at={receipt.readAt} timezone={data.timezone}/>],
+              ['Acknowledged',receipt.acknowledgedAt?<RecordTime key="ack" at={receipt.acknowledgedAt} timezone={data.timezone}/>:'Not yet'],
+            ]}/>
           </li>)}
         </ul>:<p>{page>0?'No receipts on this page.':'No reads recorded yet.'}</p>}
       </>}

@@ -20,7 +20,7 @@ export function DirectorSyllabusCoverage({workspaceId,campusId}:{workspaceId:str
       <p className="director-table-note">Counts reflect topics recorded by each teacher for this academic year.</p>
     </> : <EmptyState icon={BookOpen}
       title={resource.data.year?'No syllabus topics recorded':'Academic year dates are missing'}>
-      {resource.data.year?'Coverage appears when teachers add syllabus topics in this view.':'Ask School Admin to set the academic year dates.'}
+      {resource.data.year?'Once teachers record their syllabus topics, you can see how many each class has covered.':'Ask School Admin to set the academic year dates.'}
     </EmptyState>)}
   </Card>;
 }

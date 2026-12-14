@@ -1,9 +1,11 @@
 'use client';
 
+import {RecordTime} from '@/shared/ui/record-facts';
+
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState} from 'react';
 import {Download,FileText} from 'lucide-react';
-import {payslipApprovalDate,payslipBreakdown,payslipMonth,payslipsEndpoint,type PayslipPage} from '@/features/hr/lib/hr-payslips';
+import {payslipBreakdown,payslipMonth,payslipsEndpoint,type PayslipPage} from '@/features/hr/lib/hr-payslips';
 import {Card,EmptyState} from '@/shared/ui/workspace-surface';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './staff-payslips.css';
@@ -58,7 +60,7 @@ export function StaffPayslips({workspaceId,title='My payslips'}:{workspaceId:str
               </summary>
               <div className="staff-payslip-detail">
                 <p><strong>{slip.name}</strong> · {slip.role}</p>
-                <p>Payroll approved {payslipApprovalDate(slip.approvedAt,data.timeZone)}</p>
+                <p>Payroll approved <RecordTime at={slip.approvedAt} timezone={data.timeZone}/></p>
                 <dl>
                   {breakdown.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.amount}</dd></div>)}
                 </dl>

@@ -24,11 +24,11 @@ export function CounsellingLeadershipTrends({workspaceId,audience}:{workspaceId:
     {resource.loading&&<p className="counselling-message" role="status">Loading counselling trends…</p>}
     {campuses?.length===0&&<p className="counselling-message">Your school hasn’t assigned you a campus.</p>}
     {!!campuses?.length&&<>
-      <p className="counselling-message">Counts and themes need at least five cases. A total is also hidden if it would reveal a smaller group.</p>
+      <p className="counselling-message">To protect students, we hide groups of fewer than five cases and any totals that could identify them.</p>
       <div className="counselling-trend-campuses">
         {campuses.map(campus=><article key={campus.campusId} className="counselling-trend-campus" aria-label={campus.campusName}>
           <header><h3>{campus.campusName}</h3>
-            <p>{campus.caseCount===null?'Current case count hidden':<><strong>{campus.caseCount}</strong> current cases</>}</p></header>
+            <p>{campus.caseCount===null?'Current total hidden for privacy':<><strong>{campus.caseCount}</strong> current cases</>}</p></header>
           <h4>New cases</h4>
           <ul className="counselling-trend-months" aria-label="New cases by month">
             {campus.months.map(month=><li key={month.from}>
@@ -44,7 +44,7 @@ export function CounsellingLeadershipTrends({workspaceId,audience}:{workspaceId:
           <h4>Common themes</h4>
           {campus.themes.length
             ? <ul className="counselling-trend-themes">{campus.themes.map(theme=><li key={theme}>{counsellingThemes[theme]}</li>)}</ul>
-            : <p className="counselling-trend-hidden">No themes meet the reporting threshold.</p>}
+            : <p className="counselling-trend-hidden">No theme can be shown for a group of at least five cases.</p>}
         </article>)}
       </div>
     </>}

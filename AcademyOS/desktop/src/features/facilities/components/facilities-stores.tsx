@@ -104,11 +104,11 @@ function StockEditor({workspaceId,editor,data,onClose,onSaved}:{workspaceId:stri
 export function DirectorStores({workspaceId}:{workspaceId:string}) {
   const resource=useAcademicResource<StoresPage<StoresSummary>>(endpoint+'?'+new URLSearchParams({workspaceId,view:'summary'}));
   return <section className="arts-assets" aria-labelledby="stores-summary-title"><header className="arts-assets-heading"><div>
-    <h2 id="stores-summary-title">Stores by campus</h2><p>Item counts and stock shortages.</p></div></header>
+    <h2 id="stores-summary-title">Stores by campus</h2><p>Check which campuses need to reorder supplies.</p></div></header>
     <FacilitiesError error={resource.error} onRetry={resource.reload}/>
     {resource.loading&&<AppLoading label="Loading stock totals…"/>}
     <ul className="arts-assets-list facilities-summary">{resource.data?.records.map(row=><li className="arts-asset-row" key={row.campusId}>
       <div className="arts-asset-main"><h3>{resource.data?.campuses.find(c=>c.id===row.campusId)?.name}</h3></div><dl>
-        <div><dt>Items</dt><dd>{row.items}</dd></div><div><dt>Below minimum</dt><dd>{row.lowStock}</dd></div><div><dt>Out of stock</dt><dd>{row.outOfStock}</dd></div>
+        <div><dt>Items</dt><dd>{row.items}</dd></div><div><dt>Below stock minimum</dt><dd>{row.lowStock}</dd></div><div><dt>Out of stock</dt><dd>{row.outOfStock}</dd></div>
       </dl></li>)}</ul>{resource.data&&!resource.data.records.length&&<p>No campuses are set up yet.</p>}</section>;
 }

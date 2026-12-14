@@ -1,4 +1,6 @@
 'use client';
+
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useEffect,useState,type FormEvent} from 'react';
 import type {StoresItem} from '@/features/facilities/lib/facilities-stores';
 import {Field,Modal,Badge} from '@/shared/ui/primitives';
@@ -29,7 +31,7 @@ export function PurchaseRequestButton({workspaceId,item}:{workspaceId:string;ite
 
 export function StorePurchases({workspaceId,view}:{workspaceId:string;view:'facilities'|'principal'|'finance'|'director'}) {
  const [page,setPage]=useState(0);const [editor,setEditor]=useState<Editor>();
- const resource=useAcademicResource<{records:Purchase[];campuses:{id:string;name:string}[];hasMore:boolean}>(endpoint+'?'+new URLSearchParams({workspaceId,view,page:String(page)}),true);
+ const resource=useAcademicResource<{records:Purchase[];timezone:string;campuses:{id:string;name:string}[];hasMore:boolean}>(endpoint+'?'+new URLSearchParams({workspaceId,view,page:String(page)}),true);
  useEffect(()=>{
    window.addEventListener('academyos-purchase-requested',resource.reload);
    return ()=>window.removeEventListener('academyos-purchase-requested',resource.reload);
@@ -39,9 +41,21 @@ export function StorePurchases({workspaceId,view}:{workspaceId:string;view:'faci
  <h2 id="purchases-title">Store purchases</h2><p>{view==='facilities'?'Request purchases from an item in the stock ledger. Record orders and receive approved goods here.':view==='principal'?'Review requests before they go to Finance.':'Review campus purchasing and receiving progress.'}</p></div></header>
  <FacilitiesError error={resource.error} onRetry={resource.reload}/>{resource.loading&&!data&&<AppLoading label="Loading purchases…"/>}
  {!!data?.records.length&&<ul className="arts-assets-list">{data.records.map(purchase=><li key={purchase.id} className="arts-asset-row"><div className="arts-asset-main">
- <h3>{purchase.name}</h3><p>{data.campuses.find(c=>c.id===purchase.campusId)?.name} · {purchase.quantity} {purchase.unit} · Estimated {money(purchase.estimatedPaise)}</p>
- <p>{purchase.supplier} · {purchase.reason}</p>{purchase.orderReference&&<p>Order reference {purchase.orderReference}</p>}{purchase.decisionNote&&<p>{purchase.decisionNote}</p>}
- <details><summary>Purchase history</summary><ul>{purchase.history.map((event,index)=><li key={index}>{historyLabels[event.action]??event.action} · {new Date(event.at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}{event.note&&<> · {event.note}</>}</li>)}</ul></details></div>
+ <h3>{purchase.name}</h3>
+ <RecordFacts items={[
+   ['Campus',data.campuses.find(c=>c.id===purchase.campusId)?.name||'Not recorded'],
+   ['Quantity',purchase.quantity+' '+purchase.unit],['Estimated cost',money(purchase.estimatedPaise)],
+   ['Supplier',purchase.supplier],['Reason',purchase.reason],['Order reference',purchase.orderReference],
+   ['Decision note',purchase.decisionNote],
+ ]}/>
+ {purchase.history.length>0&&<details className="purchase-history"><summary>Purchase history</summary>
+   <ol>{[...purchase.history].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map((event,index)=><li key={index}>
+     <strong>{historyLabels[event.action]??event.action}</strong>
+     <RecordTime at={event.at} timezone={data.timezone}/>
+     {event.note&&<p>{event.note}</p>}
+   </li>)}</ol>
+ </details>}
+ </div>
  <div className="arts-asset-controls"><Badge>{statuses[purchase.status]??purchase.status}</Badge>
  {(view==='principal'&&purchase.status==='requested'?['principal_approve','principal_decline']:view==='finance'&&purchase.status==='principal_approved'?['approve','decline']:view==='facilities'&&purchase.status==='approved'?['order']:view==='facilities'&&purchase.status==='ordered'?['receive']:[]).map(action=><button key={action} className="button"
  onClick={()=>setEditor({action:action as Action,id:purchase.id,requestId:crypto.randomUUID(),purchase})}>{labels[action as Action]}</button>)}</div></li>)}</ul>}

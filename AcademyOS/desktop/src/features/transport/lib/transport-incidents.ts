@@ -8,11 +8,14 @@ export type IncidentAudience='director'|'principal';
 export type TransportIncident={
   id:string;title:string;details:string;location:string;kind:IncidentKind;severity:IncidentSeverity;
   routeName:string;routeCode:string;campusName:string;direction:'pickup'|'dropoff';serviceOn:string;
-  reportedAt:string;acknowledgedAt:string|null;
+  occurredAt?:string|null;reportedAt:string;reportedBy?:string|null;
+  acknowledgedAt:string|null;acknowledgedBy?:string|null;
+  tripStartedAt?:string;tripCompletedAt?:string|null;
 };
-export type IncidentPage={records:TransportIncident[];hasMore:boolean;timezone:string};
+export type IncidentPage={records:TransportIncident[];hasMore:boolean;timezone:string;supportsIncidentTime?:boolean};
 export type IncidentBanner={
   outstanding:number;urgent:number;topics:string[];
-  latest:{title:string;routeName:string;severity:IncidentSeverity}|null;
+  timezone:string;
+  latest:{title:string;routeName:string;severity:IncidentSeverity;reportedAt?:string;location?:string}|null;
 };
 export const transportIncidentsChanged='academyos:transport-incidents-changed';

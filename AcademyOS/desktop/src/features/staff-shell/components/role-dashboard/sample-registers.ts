@@ -41,7 +41,7 @@ const initialRegisters:Record<string,Row[]> = {
   ],
   approvals:[
     {id:'approval-1',workflow:'certificate',title:'Bonafide certificate',subject:'Aarav Mehta · Grade 6 A',note:'Address verification for a school activity.',campus:'Main campus',at:stamp,revision:1},
-    {id:'approval-2',workflow:'report',title:'Term 2 report cards',subject:'Grade 7 B',note:'Ready for final review.',campus:'Main campus',at:stamp,overdue:true,revision:1},
+    {id:'approval-2',workflow:'report',title:'Term 2 report cards',subject:'Grade 7 B',note:'Ready for final review.',campus:'Main campus',at:addDays(today,-3)+'T04:00:00Z',overdue:true,revision:1},
   ],
   exams:[
     {id:'exam-1',revision:1,status:'draft',campusId:'c1',campusName:'Main campus',classId:'6a',className:'Grade 6 A',title:'Mathematics term assessment',subject:'Mathematics',date:addDays(today,2),startsAt:'09:00',endsAt:'10:30',room:'Room 201'},
@@ -81,6 +81,17 @@ const initialRegisters:Record<string,Row[]> = {
   routes:[
     {id:'route-1',campusId:'c1',code:'M-02',name:'North loop',vehicleId:'bus-1',driverId:'driver-1',vehicleLabel:'GF-BUS-12',driverLabel:'Arjun Nair',active:true,revision:1,
       stops:[{id:'stop-1',name:'Lake Road',landmark:'Community hall',pickup:'07:40',dropoff:'15:20'},{id:'stop-2',name:'Meadow Park',landmark:'East gate',pickup:'07:55',dropoff:'15:05'}]},
+  ],
+  incidents:[
+    {id:'delay',tripId:'morning',title:'Morning pickup delayed',kind:'delay',severity:'standard',location:'Lake Road',
+      details:'Roadworks near the community hall delayed the bus by five minutes. The driver called the school and continued to Meadow Park.',
+      routeName:'North loop',routeCode:'M-02',campusName:'Main campus',direction:'pickup',serviceOn:today,
+      tripStartedAt:today+'T01:45:00Z',tripCompletedAt:today+'T02:55:00Z',occurredAt:today+'T02:10:00Z',
+      reportedAt:today+'T02:15:00Z',reportedBy:'Ira Sen',acknowledgedAt:null},
+    {id:'diversion',title:'Stop moved to the east gate',kind:'safety',severity:'urgent',location:'Meadow Park',
+      details:'The west entrance was closed for repairs. Staff met families at the east gate.',
+      routeName:'North loop',routeCode:'M-02',campusName:'Main campus',direction:'dropoff',serviceOn:addDays(today,-1),
+      reportedAt:addDays(today,-1)+'T09:30:00Z',reportedBy:'Ira Sen',acknowledgedAt:addDays(today,-1)+'T09:36:00Z',acknowledgedBy:'Riya Shah'},
   ],
   rehearsalRooms:[{id:'music',name:'Music studio',campusId:'c1'},{id:'auditorium',name:'Auditorium',campusId:'c2'}],
   ensembles:[{id:'choir',campusId:'c1',name:'Junior choir',kind:'Choir',active:true,revision:1,size:12}],
@@ -173,7 +184,7 @@ export function createSampleAcademicSource(): SampleRegisters {
       case 'transport':
         return departmentMetrics.transport({
           routes:data.routes.filter(row=>row.active).length,vehicles:data.vehicles.filter(row=>row.active).length,
-          campuses:campuses.length,today,trips:0,incidents:0,urgent:0,
+          campuses:campuses.length,today,trips:0,incidents:data.incidents.filter(row=>!row.acknowledgedAt).length,urgent:0,
         });
       case 'finance': {
         const collected=(prefix:string)=>charges.flatMap(row=>row.receipts)
@@ -252,6 +263,15 @@ export function createSampleAcademicSource(): SampleRegisters {
           const filter = params.get('filter')??'open';
           return filter==='all'||filter===row.status||filter==='open'&&['reported','assigned'].includes(String(row.status));
         }),params),staff:technicians};
+      case '/api/staff/transport/trips': {
+        const trip={id:'morning',direction:'pickup',date:today,startedAt:today+'T01:45:00Z',completedAt:today+'T02:55:00Z'};
+        const available=params.get('routeId')==='route-1';
+        if(params.get('tripId')==='morning'&&available) return {...trip,timezone,revision:1,records:[],total:0,marked:0,hasMore:false};
+        return {activeTrip:null,records:available?[trip]:[],routeActive:available,timezone,hasMore:false};
+      }
+      case '/api/staff/transport/incidents':
+        return {timezone,hasMore:false,supportsIncidentTime:true,records:data.incidents.filter(row=>
+          view==='trip'?row.tripId===params.get('tripId'):params.get('filter')==='all'||!row.acknowledgedAt)};
       case '/api/staff/transport/compliance': {
         const reminders:TransportExpiry[]=[];
         const documents=Object.keys(vehicleDates) as (keyof typeof vehicleDates)[];
@@ -444,6 +464,22 @@ export function createSampleAcademicSource(): SampleRegisters {
   function write(path:string,fields:Fields) {
     const {id,action}=fields;
     switch (path) {
+      case '/api/staff/transport/incidents': {
+        const incident=data.incidents.find(row=>row.id===id);
+        if(action==='acknowledge'&&incident) return saveRow(data.incidents,incident,{
+          acknowledgedAt:stamp,acknowledgedBy:fields.audience==='director'?'Riya Shah':'Maya Rao',
+        });
+        if(action==='report'&&fields.tripId==='morning') {
+          const trip=data.incidents.find(row=>row.id==='delay')!;
+          const occurredAt=fields.occurredAt?String(fields.occurredAt)+'+05:30':null;
+          if(occurredAt&&(occurredAt.slice(0,10)!==today||Date.parse(occurredAt)>Date.parse(String(trip.tripCompletedAt))))
+            throw new Error('Choose a time on the trip date, up to the end of the trip.');
+          return saveRow(data.incidents,fields,{routeName:trip.routeName,routeCode:trip.routeCode,campusName:trip.campusName,
+            direction:trip.direction,serviceOn:today,tripStartedAt:trip.tripStartedAt,tripCompletedAt:trip.tripCompletedAt,
+            occurredAt,reportedAt:stamp,reportedBy:'Ira Sen',acknowledgedAt:null});
+        }
+        break;
+      }
       case '/api/staff/visitors':
         if (action==='check_out') return saveRow(data.visits,{id},{checkedOutAt:stamp});
         if (action==='check_in') return saveRow(data.visits,fields,{campusId:fields.campus,passNumber:101+data.visits.length,checkedInAt:stamp,checkedOutAt:null});

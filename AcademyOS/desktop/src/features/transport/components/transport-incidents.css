@@ -6,8 +6,99 @@
 .transport-alert-banner[data-urgent="true"] { border-color: currentColor; }
 .transport-alert-banner p { margin: 2px 0 0; font-size: .875rem; color: var(--app-muted); }
 .transport-alert-banner .button { min-height: 44px; }
-.transport-incident-row { align-items: flex-start; }
-.transport-incident-details { white-space: pre-wrap; }
+.incident-type { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 550 13px/1.4 var(--mac-font); }
+.incident-type > span:first-child { color: var(--incident-muted); }
+.transport-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
+  align-items: start;
+  gap: clamp(20px, 3cqi, 42px);
+}
+.transport-report .incident-description {
+  max-width: 68ch;
+  margin: 14px 0 0;
+  font: 450 15px/1.6 var(--mac-font);
+  white-space: pre-wrap;
+  color: var(--app-text);
+}
+.transport-report .incident-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 18px;
+  border-top: 1px solid var(--app-line);
+  gap: 18px 24px;
+}
+.incident-history {
+  min-width: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--app-active) 25%, var(--app-subtle));
+  padding: 16px 18px;
+  color: var(--app-text);
+  font: 440 13px/1.45 var(--mac-font);
+}
+.incident-history .incident-history-label {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-bottom: 14px;
+}
+.incident-history-label h4 { margin: 0; font: 660 15px/1.3 var(--mac-font); }
+.incident-history-label span { color: var(--incident-muted); font-size: 12px; }
+.incident-history ol { list-style: none; padding: 0; margin: 0; }
+.incident-history li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  position: relative;
+}
+.incident-history li:not(:last-child) { padding-bottom: 12px; }
+.incident-history li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  width: 1px;
+  top: 24px;
+  bottom: 0;
+  left: 11.5px;
+  background: color-mix(in srgb, var(--app-accent) 22%, var(--app-line));
+}
+.incident-marker {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  color: var(--app-accent);
+}
+.incident-history li strong { font-weight: 620; }
+.incident-history li time { display: block; color: var(--incident-muted); }
+.incident-decision {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+.incident-decision[data-reviewed="true"] { color: color-mix(in srgb, var(--app-success) 72%, var(--app-text)); }
+.incident-decision .button { width: 100%; min-height: 38px; white-space: normal; }
+@container (max-width: 740px) {
+  .transport-report { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .incident-history { padding: 14px; }
+  .incident-decision .button { min-height: 44px; }
+}
+@container (max-width: 400px) {
+  .transport-report .incident-facts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .transport-report .incident-fact { display: grid; grid-template-columns: minmax(84px, 35%) minmax(0, 1fr); gap: 10px; }
+  .transport-report .incident-fact dt { align-self: start; padding-top: 2px; }
+  .transport-report .incident-fact dd { margin: 0; }
+}
+@container (max-width: 275px) {
+  .transport-report .incident-fact { display: block; }
+  .transport-report .incident-fact dd { margin-top: 3px; }
+}
 .trip-incidents { min-width: 0; border-top: 1px solid var(--app-line); padding-top: 12px; }
 .trip-incident-form { padding-top: 8px; }
 .trip-incident-form h4 { margin: 0 0 8px; font-size: .9375rem; }

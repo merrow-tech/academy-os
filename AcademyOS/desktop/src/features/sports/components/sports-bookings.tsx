@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
+
 import {useEffect,useState,type FormEvent} from 'react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
@@ -53,7 +55,7 @@ export function SportsBookings({workspaceId,readOnly=false,facilities=false}:{wo
   return <section id={sectionId} className="arts-assets" aria-labelledby={sectionId+'-title'}>
     <header className="arts-assets-heading">
       <div><h2 id={sectionId+'-title'}>{facilities?'Hall and room bookings':'Ground and court bookings'}</h2>
-        <p>{facilities?'Reserve campus spaces for events, meetings, and maintenance.':'See reservations and fixtures at registered venues.'}</p></div>
+        <p>{facilities?'Check when halls and rooms are reserved for events, meetings or maintenance.':'See reservations and fixtures at registered venues.'}</p></div>
       {!readOnly && !!data?.campuses.length && <div className="arts-asset-controls">
         <button type="button" className="button" onClick={()=>setEditor({action:'register_venue',id:crypto.randomUUID()})}>{facilities?'Register hall or room':'Register venue'}</button>
         <button type="button" className="button primary" disabled={!data.venues.length}
@@ -86,8 +88,11 @@ export function SportsBookings({workspaceId,readOnly=false,facilities=false}:{wo
           return <li key={slot.activity+slot.id} className="arts-asset-row">
           <div className="arts-asset-main">
             <h3>{slot.venue}</h3>
-            <p>{campusNames.get(slot.campusId)} · <span className="sports-time">{slot.startsAt}–{slot.endsAt}</span></p>
             {slot.title && <p>{slot.title}</p>}
+            <RecordFacts items={[
+              ['Date',<RecordDate key="date" day={data.day}/>],['Time',<SchoolHours key="time" from={slot.startsAt} to={slot.endsAt}/>],
+              ['Campus',campusNames.get(slot.campusId)],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             <Badge tone={slot.activity==='maintenance'?'sand':'neutral'}>

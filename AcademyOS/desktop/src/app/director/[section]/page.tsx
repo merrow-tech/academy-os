@@ -34,6 +34,7 @@ import {Card,EmptyState,PageHeader} from '@/shared/ui/workspace-surface';
 import {ArrowDown,ChevronRight,UsersRound} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {SummaryStrip} from '@/shared/ui/workspace-data';
+import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
 import {directorWorkspace} from '../workspace';
 
 type Props = {
@@ -44,21 +45,21 @@ type Props = {
 // One sentence under each title saying what the page is for.
 const descriptions:Record<string,string> = {
   'school-calendar':'Term dates, holidays, exams and events for every campus.',
-  'marks-windows':'When teachers can enter marks for each assessment, by class.',
+  'marks-windows':'Set deadlines and check how many marks each teacher has entered.',
   'report-cards':'Class reports waiting for your approval, and the ones already published.',
-  'assigned-work':'Work assigned to each teacher and where it stands.',
+  'assigned-work':'Select a teacher to see their tasks, deadlines and progress.',
   substitutions:'Cover arranged for absent teachers, period by period.',
-  'family-notices':'Announcements to families, including the ones waiting for your approval.',
-  certificates:'Certificate requests from families and how far each has got.',
-  'admissions-pipeline':'Enquiries and applications, from first contact to admission.',
-  'fee-collection':'Fees billed, collected and still due across the school.',
+  'family-notices':'Send notices to families or departments and see who read or acknowledged them.',
+  certificates:'Check how many certificate requests still need a decision.',
+  'admissions-pipeline':'See how many enquiries led to enrolment and which applications need follow-up.',
+  'fee-collection':'Compare collections with unpaid fees across the school.',
   sports:'Teams, bookings, fitness records, awards and house points.',
   facilities:'Maintenance, safety audits, assets and stores across campuses.',
   'transport-incidents':'Incidents reported on school transport and how they were handled.',
   'medical-room':'Medical room visits and follow-ups, without private health details.',
   'counselling-trends':'Anonymous counselling themes across the school, with no student names.',
-  'approvals-inbox':'Everything waiting for your decision in one place.',
-  'department-notices':'Notices sent to you by school departments.',
+  'approvals-inbox':'Choose a category to review requests or check previous decisions.',
+  'department-notices':'Read notices addressed to your department and confirm you have seen them.',
   'my-leave':'Your leave balance and the requests you have made.',
   'my-payslips':'Your payslips, available once payroll is approved.',
 };
@@ -95,7 +96,7 @@ export default async function Page({params,searchParams}:Props) {
   }
   const panels = {
     'approvals-inbox': <DirectorSections items={[
-      ['requests','Requests',<DirectorApprovals workspaceId={workspaceId}/>],
+      ['requests','Certificates, reports and offers',<DirectorApprovals workspaceId={workspaceId}/>],
       ['notices','Announcements',<FamilyNoticeApprovalPanel workspaceId={workspaceId} view="director"/>],
       ['leave','Staff leave',<StaffLeave workspaceId={workspaceId} view="director"/>],
       ['recruitment','Recruitment',<Recruitment workspaceId={workspaceId} approvals/>],
@@ -104,7 +105,7 @@ export default async function Page({params,searchParams}:Props) {
     'my-leave': <StaffLeave workspaceId={workspaceId}/>,
     'my-payslips': <StaffPayslips key={workspaceId} workspaceId={workspaceId} title="Approved payslips"/>,
     'admissions-pipeline': <DirectorSections items={[
-      ['conversion','Conversion',<AdmissionsConversion key={workspaceId} workspaceId={workspaceId} audience="director"/>],
+      ['conversion','Enquiries to enrolment',<AdmissionsConversion key={workspaceId} workspaceId={workspaceId} audience="director"/>],
       ['pipeline','Applications by stage',<AdmissionsOverview workspaceId={workspaceId}/>],
     ]}/>,
     'fee-collection': <DirectorFeeOverview workspaceId={workspaceId}/>,
@@ -153,7 +154,9 @@ export default async function Page({params,searchParams}:Props) {
             <span className="director-task-count">{teacher.tasks.length} {teacher.tasks.length===1?'task':'tasks'}</span>
           </summary>
           {teacher.tasks.length ? <ul>{teacher.tasks.map(task=><li key={task.id}>
-            <strong>{task.title}</strong><small>{task.status} · Due {task.dueDate}</small>{task.description&&<p>{task.description}</p>}
+            <strong>{task.title}</strong>
+            {task.description&&<p>{task.description}</p>}
+            <RecordFacts items={[['Status',task.status],['Due date',task.dueDate?<RecordDate key="due" day={task.dueDate}/>:'No due date']]}/>
           </li>)}</ul> : <p>No work assigned to this teacher.</p>}
         </details>)}
       </Card>

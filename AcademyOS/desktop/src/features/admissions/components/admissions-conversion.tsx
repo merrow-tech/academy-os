@@ -50,8 +50,8 @@ export function AdmissionsConversion({workspaceId,audience}:{workspaceId:string;
   }
 
   return <section className="staff-card admissions-conversion" id="admissions-conversion" aria-labelledby="admissions-conversion-title">
-    <h2 id="admissions-conversion-title">Admissions conversion</h2>
-    <p>Follow enquiries opened in the selected dates through the stages they have reached to date.</p>
+    <h2 id="admissions-conversion-title">From enquiry to enrolment</h2>
+    <p>Choose when families first contacted the school to see how far their applications have progressed.</p>
     {options && !data?.campusMissing && <ConversionFilters options={options} initial={filters ?? {
       from:data?.from ?? '',through:data?.through ?? '',grade:'',campus:'',
     }} allCampuses={allCampuses} canSeeUnassigned={canSeeUnassigned} loading={resource.loading} onApply={apply}/>}
@@ -92,10 +92,10 @@ export function AdmissionsConversion({workspaceId,audience}:{workspaceId:string;
       </div>}
       {data.unassignedRows!==null && <div className="conversion-breakdown">
         <h3>Unassigned enquiries</h3>
-        <p>{enquiryCount(unassigned)} {unassigned===1?'has':'have'} no campus recorded on an offer or enrolled section.</p>
+        <p>{unassigned===0?'Every enquiry in this selection has a campus.':enquiryCount(unassigned)+(unassigned===1?' has':' have')+' no campus on the offer or enrolment record.'}</p>
         {data.unassignedRows.length>0 && <ConversionTable rows={data.unassignedRows} label="Unassigned enquiries by grade"/>}
       </div>}
-      {data.totals.enquiries>0 && <p className="conversion-note">Rates use the enquiries in each group as the denominator. Campus comes from the enrolled section or the offer.</p>}
+      {data.totals.enquiries>0 && <p className="conversion-note">Each percentage shows how many of the original enquiries reached that stage. A student counts at the campus where they enrolled or received an offer.</p>}
     </>}
   </section>;
 }

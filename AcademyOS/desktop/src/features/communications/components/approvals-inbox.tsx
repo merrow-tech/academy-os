@@ -8,7 +8,8 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {SiblingPriorityBadge} from '@/features/admissions/components/sibling-priority-badge';
 import '@/features/communications/styles/approvals.css';
-import {dateFormat} from '@/shared/lib/dates';
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 
 const endpoint = '/api/staff/approvals';
 const savedMessages:Record<ApprovalAction,string> = {
@@ -40,7 +41,6 @@ export function ApprovalsInbox({workspaceId,view,pendingPage}:{
   const requested = useAcademicResource<ApprovalQueue>(shared?undefined:endpoint+'?'+query+'&'+new URLSearchParams({tab,page:String(page)}),true);
   const resource = shared??requested;
   const inbox = resource.data;
-  const date = dateFormat('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:inbox?.timezone});
   const isHistory = tab==='history';
 
   function change(nextTab:ApprovalTab,nextPage:number) {
@@ -73,7 +73,8 @@ export function ApprovalsInbox({workspaceId,view,pendingPage}:{
 
   return <section className="staff-card approvals-panel" id="approvals-inbox" aria-labelledby="approvals-inbox-title">
     <h2 id="approvals-inbox-title">{view==='director'?'Items for review':'Approvals inbox'}</h2>
-    {view!=='director'&&<p>Requests that need your decision. Overdue items have waited more than two days.</p>}
+    <p>{isHistory?'Past decisions and changes to who approves requests.':'Requests waiting more than two days are overdue.'}
+      {inbox?.timezone&&<> Times shown in {timeZoneName(inbox.timezone)}.</>}</p>
     <nav className="approvals-tabs" aria-label="Approval views">
       {(Object.keys(approvalTabs) as ApprovalTab[]).map(key=><button key={key} className="button" type="button" aria-pressed={key===tab}
         onClick={()=>change(key,0)}>
@@ -90,14 +91,18 @@ export function ApprovalsInbox({workspaceId,view,pendingPage}:{
           const key = item.workflow+':'+item.id;
           return <li key={key}>
             <div className="approval-row">
-              <div><h3>{item.title}</h3><p>{item.subject===item.campus?item.campus:item.subject+' · '+item.campus}</p>
-                <small>{isHistory?'Recorded':'Ready for review'} <time dateTime={item.at}>{date.format(new Date(item.at))}</time></small></div>
+              <h3>{item.title}</h3>
               {item.action ? <Badge tone="neutral">{approvalHistoryLabels[item.action]}</Badge>
-                : item.overdue ? <Badge tone="neutral">Overdue</Badge> : null}
+                : item.overdue ? <Badge tone="rose">Overdue</Badge> : <Badge tone="sand">Needs review</Badge>}
             </div>
             <SiblingPriorityBadge status={item.siblingPriority}/>
-            {item.actorRole && <p>{item.actorName ? item.actorName+' · ' : ''}{item.actorRole}</p>}
-            {item.note && <p className="approval-note">{item.note}</p>}
+            <RecordFacts items={[
+              [item.workflow==='report'?'Class':item.workflow==='certificate'?'Student':'Applicant',item.subject!==item.campus&&item.subject],
+              ['Campus',item.campus],
+              [isHistory?'Recorded':'Waiting since',<RecordTime key="at" at={item.at} timezone={inbox.timezone}/>],
+              ['Recorded by',item.actorName&&item.actorRole?item.actorName+' ('+item.actorRole+')':item.actorName||item.actorRole],
+            ]}/>
+            {item.note && <p className="approval-note"><strong>{isHistory?'Decision note':'Request note'}</strong>{' '}{item.note}</p>}
             {!isHistory && <div className="approval-actions">
               {item.workflow==='report' ? <>
                 <button type="button" className="button" aria-expanded={preview===key}
@@ -116,7 +121,7 @@ export function ApprovalsInbox({workspaceId,view,pendingPage}:{
           </li>;
         })}
       </ul> : <p>{inbox.campusMissing?'Ask School Admin to assign you to a campus.'
-        : tab==='overdue'?'No approvals have been waiting for two days.'
+        : tab==='overdue'?'No requests have been waiting more than two days.'
         : tab==='history'?'No decisions recorded yet. Approvals you complete are listed here.':'Nothing is waiting for your approval. New requests appear here as soon as they are sent to you.'}</p>}
       {(page>0||inbox.hasMore) && <div className="approval-actions">
         <button type="button" className="button" disabled={!page||resource.loading} onClick={()=>change(tab,page-1)}>Previous</button>
@@ -127,7 +132,11 @@ export function ApprovalsInbox({workspaceId,view,pendingPage}:{
     {editor && <Modal title={decisionLabel(editor.item,editor.action)} eyebrow="" onClose={()=>{if (!busy) setEditor(undefined)}} closeOnBackdrop={!busy}>
       <form className="modal-body approval-form" onSubmit={save}>
         <fieldset disabled={busy}>
-          <p><strong>{editor.item.title}</strong> · {editor.item.subject}</p>
+          <h3>{editor.item.title}</h3>
+          <RecordFacts items={[
+            ['For',editor.item.subject],['Campus',editor.item.campus],
+            ['Recorded',inbox&&<RecordTime key="at" at={editor.item.at} timezone={inbox.timezone}/>],
+          ]}/>
           <SiblingPriorityBadge status={editor.item.siblingPriority}/>
           {editor.action==='approve' && <p>{editor.item.workflow==='admission_offer'
             ? 'Admissions can issue the numbered offer letter after approval.'

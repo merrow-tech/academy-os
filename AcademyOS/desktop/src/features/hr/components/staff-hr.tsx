@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
+
 import { AppEmpty, AppError, AppLoading, AppSection, AppToast } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
@@ -66,7 +68,7 @@ export function HrRegister({workspaceId}:{workspaceId:string}) {
             <summary>Leave balances</summary>
             <p>{dateText(data.periodStart)} – {dateText(data.periodEnd)}</p>
             <ul>{staff.balances.map(balance=><li key={balance.kind}>
-              {leaveKinds[balance.kind]} · {available(balance)} available of {balance.entitled} · {balance.used} used · {balance.pending} pending{' '}
+              {leaveKinds[balance.kind]} · {available(balance)} available {balance.entitled} total · {balance.used} used · {balance.pending} awaiting approval{' '}
               <button type="button" className="text-button" aria-label={'Set '+leaveKinds[balance.kind].toLowerCase()+' entitlement for '+staff.name}
                 onClick={()=>setEditor({action:'balance',staff,balance,periodStart:data.periodStart!})}>Set entitlement</button>
             </li>)}</ul>
@@ -148,11 +150,14 @@ export function StaffLeave({workspaceId,view='mine'}:{workspaceId:string;view?:V
     {!!data?.records.length&&<ul className="arts-assets-list" aria-label={title}>
       {data.records.map(request=><li key={request.id} className="arts-asset-row">
         <div className="arts-asset-main">
-          <h3>{mine?leaveKinds[request.kind]:request.staffName+' · '+leaveKinds[request.kind]}</h3>
-          <p>{request.campus} · {dateText(request.startsOn)}{request.startsOn!==request.endsOn?' – '+dateText(request.endsOn):''}
-            {' · '+request.days+(request.days===1?' school day':' school days')}</p>
-          {request.reason&&<p>{request.reason}</p>}
-          {request.decisionNote&&<p><strong>Decision note</strong>{' '}{request.decisionNote}</p>}
+          <h3>{mine?leaveKinds[request.kind]:request.staffName+' requested '+leaveKinds[request.kind].toLowerCase()}</h3>
+          <RecordFacts items={[
+            ['Leave dates',<span key="dates"><RecordDate day={request.startsOn}/>{request.startsOn!==request.endsOn&&<> – <RecordDate day={request.endsOn}/></>}</span>],
+            ['Duration',request.days+(request.days===1?' school day':' school days')],
+            ['Campus',request.campus],
+            ['Reason',request.reason],
+            ['Decision note',request.decisionNote],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           <Badge tone={request.status==='approved'?'sage':request.status==='pending'?'sand':request.status==='declined'?'rose':'neutral'}>

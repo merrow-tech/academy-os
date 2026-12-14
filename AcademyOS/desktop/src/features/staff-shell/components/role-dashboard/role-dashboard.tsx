@@ -18,6 +18,7 @@ import {SchoolIt} from '@/features/it/components/school-it';
 import {ScienceLabs} from '@/features/labs/components/science-labs';
 import {SportsBoard} from '@/features/sports/components/sports-pe';
 import {StaffWorkspaceFrame} from '@/features/staff-shell/components/staff-workspace-frame';
+import {TransportIncidentInbox} from '@/features/transport/components/transport-incidents';
 import {TransportRegister} from '@/features/transport/components/transport-register';
 import {WorkspaceTimetable} from '@/features/academics/components/workspace-timetable';
 import {SampleAcademicContext} from '@/shared/hooks/use-academic-resource';
@@ -59,7 +60,8 @@ const facilities=register('facilities-orders','Maintenance work orders','buildin
 const departmentNotices=register('department-notices','Department notices','file',DepartmentNoticeInbox);
 
 const staffPreviews: Record<string,StaffPreview> = {
-  principal:{role:'Principal',description:'Review campus approvals, activity and student support.',registers:[approvals,visits,counselling,calendar]},
+  principal:{role:'Principal',description:'Review campus approvals, activity and student support.',registers:[approvals,visits,counselling,
+    register('transport-incident-inbox','Transport incidents','shield',({workspaceId})=><TransportIncidentInbox workspaceId={workspaceId} audience="principal"/>),calendar]},
   'school-office':{role:'Front office',description:'Manage visitors and campus services.',registers:[
     register('staff-visitors','Visitor log','people',OfficeVisitorLog),departmentNotices,calendar]},
   'academic-head':{role:'Academics',title:'Academic overview',description:'Review the timetable, datesheets and academic calendar.',registers:[workspaceTimetable,exams,calendar]},
@@ -139,7 +141,7 @@ function AssignedWork({items,done,onChange}:{items:string[][];done:string[];onCh
 export function RoleDashboard({screen}:{screen:DashboardScreen}) {
   const [sample]=useState(createSampleAcademicSource);
   const actions=<PreviewRolePicker current={screen.slug}/>;
-  if (screen.slug==='director') return <main className="role-director-preview"><ProductPreview previewActions={actions}/></main>;
+  if (screen.slug==='director') return <main className="role-director-preview"><ProductPreview previewActions={actions} sample={sample}/></main>;
   if (screen.slug==='access') return <AccessPreview actions={actions}/>;
   return <SampleAcademicContext.Provider value={sample}>
     {screen.slug==='school-admin'?<SchoolAdminPreview actions={actions}/>:

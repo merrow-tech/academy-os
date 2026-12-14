@@ -36,7 +36,8 @@ export function CertificateOverview({workspaceId}:{workspaceId:string}) {
     {resource.loading && <AppLoading label="Loading certificate counts…"/>}
     {resource.error && <AppError message={resource.error} onRetry={resource.reload}/>}
     {resource.data && (resource.data.pending
-      ? <p><strong>{resource.data.pending}</strong> pending {resource.data.pending===1?'request':'requests'} · <a href="/director/approvals-inbox">Open approvals inbox</a></p>
+      ? <><p><strong>{resource.data.pending}</strong> certificate {resource.data.pending===1?'request needs':'requests need'} a decision.</p>
+        <a className="director-view-link" href="/director/approvals-inbox#jump-requests">Review requests</a></>
       : <p>No certificate requests are waiting for review.</p>)}
   </section>;
 }

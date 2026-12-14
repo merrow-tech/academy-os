@@ -215,19 +215,19 @@ export function DirectorFacilities({workspaceId}:{workspaceId:string}) {
 
   return <section className="arts-assets facilities-orders" aria-labelledby="director-facilities-title">
     <header className="arts-assets-heading">
-      <div><h2 id="director-facilities-title">Maintenance by campus</h2><p>Open work, urgent issues, and repairs waiting for confirmation.</p></div>
+      <div><h2 id="director-facilities-title">Maintenance by campus</h2><p>Urgent and long-running repairs are included in open work.</p></div>
     </header>
     <FacilitiesError error={resource.error} onRetry={resource.reload}/>
     {resource.loading&&!data&&<AppLoading label="Loading maintenance totals…"/>}
     {data && (data.records.length?<ul className="arts-assets-list facilities-summary" aria-label="Campus maintenance totals">
       {data.records.map(row=><li className="arts-asset-row" key={row.campusId}>
         <div className="arts-asset-main"><h3>{campusNames.get(row.campusId)}</h3>
-          {row.oldest && <p>Oldest open since {dateLabel(row.oldest)} {row.oldest.slice(0,4)}</p>}
+          {row.oldest && <p>Oldest request still open since {dateLabel(row.oldest)} {row.oldest.slice(0,4)}</p>}
         </div>
         <dl>
-          <div><dt>Open</dt><dd>{row.open}</dd></div>
+          <div><dt>Open requests</dt><dd>{row.open}</dd></div>
           <div><dt>Urgent</dt><dd>{row.urgent}</dd></div>
-          <div><dt>7+ days open</dt><dd>{row.older}</dd></div>
+          <div><dt>Open for 7+ days</dt><dd>{row.older}</dd></div>
           <div><dt>Awaiting confirmation</dt><dd>{row.awaiting}</dd></div>
         </dl>
       </li>)}

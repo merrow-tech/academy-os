@@ -1,0 +1,37 @@
+.record-time, .school-hours { font-variant-numeric: tabular-nums; }
+.record-time span, .school-hours time { white-space: nowrap; }
+dl.record-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px clamp(18px, 2.4vw, 36px);
+  margin: 12px 0;
+  padding: 0;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+dl.record-facts > div { min-width: 0; max-width: 100%; }
+dl.record-facts dt {
+  margin: 0;
+  color: color-mix(in srgb, var(--app-muted) 78%, var(--app-text));
+  font: 480 13px/1.4 var(--mac-font);
+}
+dl.record-facts dd {
+  margin: 3px 0 0;
+  color: var(--app-text);
+  font: 570 14px/1.45 var(--mac-font);
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+}
+dl.record-facts dd :is(time,span) { color: inherit; font: inherit; }
+dl.record-facts:last-child { margin-bottom: 0; }
+@media (max-width: 600px) {
+  dl.record-facts { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; }
+  dl.record-facts > div { display: grid; grid-template-columns: minmax(76px,34%) minmax(0,1fr); gap: 10px; }
+  dl.record-facts dd { margin: 0; }
+}
+
+.purchase-history summary { cursor: pointer; font-weight: 580; }
+.purchase-history ol { list-style: none; padding: 0; }
+.purchase-history li { display: grid; padding: 4px 0 12px 14px; border-left: 2px solid var(--app-active); }
+.purchase-history li time { color: var(--app-muted); font-size: 13px; }

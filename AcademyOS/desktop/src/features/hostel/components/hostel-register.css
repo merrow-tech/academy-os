@@ -78,3 +78,10 @@
 @media (max-width: 850px) {
   .hostel-workspace .app-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.boarding-facts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 16px; }
+.boarding-facts .incident-facts { flex: 1 1 36rem; min-width: 0; margin-top: 0; }
+.boarding-facts .button { min-height: 40px; }
+@container (max-width: 460px) {
+  .boarding-facts .button { width: 100%; min-height: 44px; }
+}

@@ -26,7 +26,7 @@ export async function GET(request:NextRequest) {
     if (director) {
       const {data,error} = await scope.admin.rpc('academyos_fee_totals',{...filters,p_student:null});
       if (error) throw error;
-      return academicReply({totals:data?.[0]});
+      return academicReply({today,totals:data?.[0]});
     }
     if (studentId===null) return academicReply({today,students:scope.state.students.map(({id,name,admissionNo,grade})=>({id,name,admissionNo,grade}))});
     if (!scope.state.students.some(student=>student.id===studentId)) return academicReply({error:'This student is not on the school roster.'},404);

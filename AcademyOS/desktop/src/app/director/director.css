@@ -66,7 +66,7 @@ button.director-text-link { border: 0; padding: 0; background: transparent; curs
 .director-view-link svg { flex: none; }
 .director-periods li {
   display: grid;
-  grid-template-columns: 94px minmax(0,1fr) minmax(128px,.8fr);
+  grid-template-columns: max-content minmax(0,1fr) minmax(150px, .85fr);
   align-items: start;
   gap: 8px 14px;
   padding: 12px 0;
@@ -74,6 +74,11 @@ button.director-text-link { border: 0; padding: 0; background: transparent; curs
 .director-period-time { font-variant-numeric: tabular-nums; font-size: .8125rem; font-weight: 650; color: var(--app-muted); white-space: nowrap; }
 .director-period-detail, .director-period-status { min-width: 0; overflow-wrap: anywhere; }
 .director-period-status { justify-self: end; }
+.period-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; }
+.period-counts dt { color: var(--dashboard-ink, var(--app-muted)); font-size: 13px; text-transform: capitalize; }
+.period-counts dd { margin: 2px 0 0; font-size: 14px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.director-periods .director-period-detail small, .director-alerts .director-alert-link small,
+.director-page .director-table-note { font-size: 13px; line-height: 1.5; color: var(--dashboard-ink, var(--app-muted)); }
 .director-period-detail > .director-text-link { width: fit-content; }
 .director-page .surface-card-body > :is(.director-button,.director-view-link) { margin-block: 10px; }
 .director-filters { display: flex; flex-wrap: wrap; gap: 4px; }

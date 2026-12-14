@@ -13,21 +13,26 @@ import {AppEmpty,AppLoading,AppError,AppSection,AppToast,SummaryStrip} from '@/s
 const endpoint = '/api/staff/fees';
 type Edit = {action:'charge'|'receipt'|'reverse';id:string;charge?:FeeCharge;receipt?:FeeReceipt};
 
-function Totals({totals,overview}:{totals:FeeTotals;overview?:FeeOverview}) {
+function Totals({totals,overview,today}:{totals:FeeTotals;overview?:FeeOverview;today?:string}) {
+  const notes=overview?[
+    today?dateLabel(today,{day:'numeric',month:'short',year:'numeric'}):'Payments received today',
+    today?dateLabel(today,{month:'long',year:'numeric'}):'Payments this month',
+    'All unpaid fees, including overdue amounts','Unpaid fees past their due date',
+  ]:undefined;
   const metrics = overview ? [['Collected today',overview.collected_today],['Collected this month',overview.collected_month],
     ['Outstanding',overview.outstanding],['Overdue',overview.overdue]] as const
     : [['Charged',totals.charged],['Paid',totals.paid],['Outstanding',totals.outstanding],['Overdue',totals.overdue]] as const;
   return <div className="fee-summary"><SummaryStrip label={overview?'Collections and balances':'Statement totals'}
-    entries={metrics.map(([label,value])=>({label,value:feeAmount(value),
+    entries={metrics.map(([label,value],index)=>({label,value:feeAmount(value),note:notes?.[index],
       tone:label==='Overdue'&&Number(value)>0?'critical' as const:'neutral' as const}))}/></div>;
 }
 
 export function DirectorFeeOverview({workspaceId}:{workspaceId:string}) {
-  const resource = useAcademicResource<{totals:FeeOverview}>(endpoint+'?'+new URLSearchParams({workspaceId,view:'director'}));
+  const resource = useAcademicResource<{totals:FeeOverview;today?:string}>(endpoint+'?'+new URLSearchParams({workspaceId,view:'director'}));
   return <AppSection id="director-fees" className="fee-panel" title="Collections and balances">
     {resource.loading && <AppLoading label="Loading fee totals…"/>}
     {resource.error && <AppError message={resource.error} onRetry={resource.reload}/>}
-    {resource.data?.totals && <Totals totals={resource.data.totals} overview={resource.data.totals}/>}
+    {resource.data?.totals && <Totals totals={resource.data.totals} overview={resource.data.totals} today={resource.data.today}/>}
   </AppSection>;
 }
 

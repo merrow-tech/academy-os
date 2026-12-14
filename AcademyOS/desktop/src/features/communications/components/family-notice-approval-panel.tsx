@@ -7,7 +7,7 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/features/family-portal/components/family-portal.css';
 import '@/features/communications/styles/approvals.css';
-import { dateFormat } from '@/shared/lib/dates';
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 
 const endpoint='/api/staff/family-notices/approvals';
 const statusLabels={pending:'Pending review',published:'Published',declined:'Declined'} as const;
@@ -29,7 +29,7 @@ export function FamilyNoticeApprovalPanel({workspaceId,view}:{workspaceId:string
     endpoint+'?'+new URLSearchParams({workspaceId,view,tab,page:String(page)}),true,
   );
   const data=resource.data;
-  const date=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:data?.timezone});
+
   const office=view==='office';
   const decisionLabel=decision?.action==='decline'?'Decline notice':'Approve and publish';
 
@@ -89,15 +89,16 @@ export function FamilyNoticeApprovalPanel({workspaceId,view}:{workspaceId:string
       </nav>
       {data.requests.length>0?<ul className="approval-items">{data.requests.map(request=><li key={request.id}>
         <div className="approval-row">
-          <div>
-            <h3>{request.title}</h3>
-            <small>Submitted by {request.submitterName} · <time dateTime={request.submittedAt}>{date.format(new Date(request.submittedAt))}</time></small>
-          </div>
-          <Badge tone="neutral">{statusLabels[request.status]}</Badge>
+          <h3>{request.title}</h3>
+          <Badge tone={request.status==='pending'?'sand':'neutral'}>{statusLabels[request.status]}</Badge>
         </div>
-        {request.decidedAt&&<p>{request.reviewerName} · {request.reviewerRole} ·{' '}
-          <time dateTime={request.decidedAt}>{date.format(new Date(request.decidedAt))}</time></p>}
-        {request.decisionNote&&<p className="approval-note">{request.decisionNote}</p>}
+        <RecordFacts items={[
+          ['Submitted by',request.submitterName],
+          ['Submitted',<RecordTime key="sent" at={request.submittedAt} timezone={data.timezone}/>],
+          ['Reviewed by',request.decidedAt&&[request.reviewerName,request.reviewerRole].filter(Boolean).join(', ')],
+          ['Decision recorded',request.decidedAt&&<RecordTime key="decision" at={request.decidedAt} timezone={data.timezone}/>],
+        ]}/>
+        {request.decisionNote&&<p className="approval-note"><strong>Decision note</strong>{' '}{request.decisionNote}</p>}
         {request.canDecide?<div className="approval-actions">
           <button className="button primary" type="button" aria-haspopup="dialog" disabled={resource.loading}
             onClick={event=>review(event.currentTarget,request,'approve')}>Review and approve</button>

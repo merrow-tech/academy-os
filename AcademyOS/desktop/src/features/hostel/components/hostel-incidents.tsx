@@ -1,5 +1,8 @@
 'use client';
 
+import {BellRing,CalendarClock,Clock3,School} from 'lucide-react';
+import {RecordTime} from '@/shared/ui/record-facts';
+import {IncidentHeading,IncidentFact} from '@/shared/ui/incident-report';
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 
 import {useState,type FormEvent} from 'react';
@@ -59,7 +62,6 @@ export function HostelIncidents({workspaceId,campus}:{workspaceId:string;campus:
   const [editor,setEditor]=useState<Editor>();
   const {data,error,loading,reload}=useAcademicResource<HostelIncidentPage>(
     incidentUrl(workspaceId,campus,{view,page:String(page)}),true);
-  const dateTime=clock(data?.timezone??'UTC');
 
   function refreshList() {
     setPage(0);
@@ -69,7 +71,7 @@ export function HostelIncidents({workspaceId,campus}:{workspaceId:string;campus:
   return <section id="hostel-incidents" className="arts-assets" aria-labelledby="hostel-incidents-title">
     <header className="arts-assets-heading">
       <div><h2 id="hostel-incidents-title">Boarding incidents</h2>
-        <p>Injuries, illness and behaviour in the boarding house, with follow-up and parent contact.</p></div>
+        <p>Open an incident to see what happened, who was involved and which tasks are still open.</p></div>
       {!!data?.campuses.length && <button type="button" className="button primary"
         onClick={()=>setEditor({action:'report',id:crypto.randomUUID()})}>Log incident</button>}
     </header>
@@ -82,19 +84,26 @@ export function HostelIncidents({workspaceId,campus}:{workspaceId:string;campus:
     {loading && !data && <p role="status" className="arts-assets-message">Loading incidents…</p>}
     {error && <p role="alert" className="error">{error}{' '}
       <button type="button" className="text-button" onClick={reload}>Retry</button></p>}
-    {data && (data.records.length ? <ul className="arts-assets-list" aria-label={hostelIncidentViews[view]}>
+    {data && (data.records.length ? <ul className="incident-list boarding-reports" aria-label={hostelIncidentViews[view]}>
       {data.records.map(record=>{
         const campusName=data.campuses.find(item=>item.id===record.campusId)?.name;
-        return <li className="arts-asset-row" key={record.id}>
-          <div className="arts-asset-main">
-            <h3>{record.title}</h3>
-            <p>{campusName}{' · '}<time dateTime={record.occurredAt}>{dateTime.format(new Date(record.occurredAt))}</time></p>
-            {record.nextDue && <p>Next follow-up due <time dateTime={record.nextDue}>{dueLabel(record.nextDue)}</time></p>}
-          </div>
-          <div className="arts-asset-controls">
-            {record.openCount>0 && <Badge tone={record.overdueCount?'rose':'sand'}>
-              {record.overdueCount>0?record.overdueCount+' overdue':record.openCount+' open'}
-            </Badge>}
+        return <li key={record.id}>
+          <IncidentHeading title={record.title} icon={BellRing} urgent={record.overdueCount>0}>
+            {record.overdueCount>0?<Badge tone="rose">{record.overdueCount} overdue</Badge>
+              :record.openCount>0?<Badge tone="sand">Needs follow-up</Badge>:<Badge tone="neutral">No open tasks</Badge>}
+          </IncidentHeading>
+          <div className="boarding-facts">
+            <dl className="incident-facts">
+              <IncidentFact icon={Clock3} label="When it happened">
+                <RecordTime at={record.occurredAt} timezone={data.timezone}/>
+                <small>{timeZoneName(data.timezone)}</small>
+              </IncidentFact>
+              <IncidentFact icon={School} label="Campus">{campusName||'Not specified'}</IncidentFact>
+              <IncidentFact icon={CalendarClock} label="Follow-ups">
+                {record.openCount===1?'1 open task':record.openCount+' open tasks'}
+                {record.nextDue&&<small>Next due <time dateTime={record.nextDue}>{dueLabel(record.nextDue)}</time></small>}
+              </IncidentFact>
+            </dl>
             <button type="button" className="button" aria-label={'View incident '+record.title}
               onClick={()=>setEditor({action:'detail',incident:record})}>View incident</button>
           </div>
@@ -232,17 +241,22 @@ function IncidentDetails({workspaceId,editor,campusName,onClose,onSaved}:{
       {error && <p className="error" role="alert">{error}{' '}
         <button type="button" className="text-button" onClick={reload}>Retry</button></p>}
       {data && <>
-        <p className="arts-asset-context">{campusName}{campusName && ' · '}
-          <time dateTime={data.occurredAt}>{dateTime.format(new Date(data.occurredAt))}</time></p>
+        <section aria-label="Incident description">
+          <h3>What happened</h3>
+          <p className="hostel-incident-text">{data.details}</p>
+        </section>
+        <dl className="incident-facts">
+          <IncidentFact icon={Clock3} label="When it happened">
+            <RecordTime at={data.occurredAt} timezone={data.timezone}/>
+            <small>{timeZoneName(data.timezone)}</small>
+          </IncidentFact>
+          <IncidentFact icon={School} label="Campus">{campusName||'Not specified'}</IncidentFact>
+        </dl>
         <section aria-label="Boarders involved">
           <h3>Boarders involved</h3>
           <ul className="arts-assets-list hostel-incident-boarders">
             {data.boarders.map(item=><li key={item.id}>{item.name}{item.reference && ' · '+item.reference}</li>)}
           </ul>
-        </section>
-        <section aria-label="Incident description">
-          <h3>What happened</h3>
-          <p className="hostel-incident-text">{data.details}</p>
         </section>
         <section aria-label="Follow-ups">
           <header className="arts-assets-heading">

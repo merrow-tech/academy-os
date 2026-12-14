@@ -30,7 +30,7 @@
 .medical-visit-trend strong,.medical-vaccination-coverage strong { color: var(--app-text); font-variant-numeric: tabular-nums; }
 .medical-visit-trend-track { height: 44px; width: 70%; max-width: 40px; display: flex; align-items: end; border-bottom: 1px solid var(--app-line); }
 .medical-visit-trend-track span,.medical-vaccination-track span { display: block; background: var(--app-accent); border-radius: 3px; }
-.medical-visit-trend-track span { width: 100%; }
+.medical-visit-trend-track span { width: 100%; height: var(--visit-share); }
 .medical-vaccination-coverage { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 10px; align-items: baseline; }
 .medical-vaccination-coverage strong { font-size: 1.3rem; }
 .medical-vaccination-coverage > span { font-size: .8rem; color: var(--app-muted); }
@@ -43,4 +43,16 @@
   .medical-filters > * { flex: 1 1 100%; }
   .medical-room { --app-control: 44px; }
   .medical-room :is(.button, .field input, .field select, .medical-student .text-button) { min-height: 44px; }
+}
+
+.medical-visit-trend li > span { text-align: center; }
+.medical-visit-trend time { white-space: nowrap; }
+@media (max-width: 540px) {
+  .medical-visit-trend { grid-template-columns: minmax(0, 1fr); }
+  .medical-visit-trend li { grid-template-columns: 1fr auto; align-items: baseline; justify-items: start; font-size: 13px; }
+  .medical-visit-trend li > span { grid-column: 1; grid-row: 1; }
+  .medical-visit-trend li > strong { grid-column: 2; grid-row: 1; }
+  .medical-visit-trend .medical-trend-detail { position: static; width: auto; height: auto; clip-path: none; }
+  .medical-visit-trend-track { grid-row: 2; grid-column: 1/-1; width: 100%; max-width: none; height: 6px; background: var(--app-subtle); border: 0; border-radius: 3px; }
+  .medical-visit-trend-track span { width: var(--visit-share); height: 100%; }
 }

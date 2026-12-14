@@ -196,7 +196,7 @@
   color: white;
   background: var(--dashboard-feature);
 }
-.workspace-ui .app-content .director-page .fee-summary .app-summary-strip > div:first-child svg { color: white; }
+.workspace-ui .app-content .director-page .fee-summary .app-summary-strip > div:first-child :is(svg,.app-metric-note) { color: white; }
 
 @container workspace (max-width: 740px) {
   .workspace-ui .app-content .dashboard-heading :is(h1,h2) { font-size: 24px; }

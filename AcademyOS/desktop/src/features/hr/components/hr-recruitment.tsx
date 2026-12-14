@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
+
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {
@@ -107,7 +109,7 @@ function CandidateRow({candidate,approvals,vacancyOpen,onEdit}:{
   return <li className="arts-asset-row">
     <div className="arts-asset-main">
       <h3>{candidate.name}</h3>
-      <p>{approvals?candidate.vacancy+' · '+(candidate.campus??'Campus'):candidate.email}</p>
+      {approvals?<RecordFacts items={[['Position',candidate.vacancy],['Campus',candidate.campus||'Not recorded']]}/>:<p>{candidate.email}</p>}
       {candidate.interviewOn&&<p>Interview <time dateTime={candidate.interviewOn}>
         {dateLabel(candidate.interviewOn,{day:'numeric',month:'short',year:'numeric'})}
       </time></p>}
