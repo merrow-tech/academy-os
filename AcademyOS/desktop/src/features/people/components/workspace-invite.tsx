@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import {InvitePicker} from './invite-picker';
-import {id,roles,type Member} from '@/features/school-setup/lib/model';
-import {schoolClassName} from '@/features/school-setup/lib/classes';
+import {id,roles,type Member,type SchoolClass} from '@/features/school-setup/lib/model';
+import {memberName,schoolClassName} from '@/features/school-setup/lib/classes';
 import {assignInvitedTeacher,maxTeachingAssignments,type TeachingInvitation} from '@/features/people/lib/teaching-invitation';
 import {departmentInfo} from '@/features/school-setup/lib/workspace';
 import {invitationDepartment,normalizeDepartmentName,suggestedDepartmentPrefix} from '@/features/people/lib/invitation-department';
@@ -61,7 +61,23 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
  const email=draft.email.trim().toLowerCase();
  const existing=state.members.find(member=>member.email.toLowerCase()===email);
  const classes=state.classes??[];
- const classTeacherOptions=classes.filter(schoolClass=>!schoolClass.classTeacherId||schoolClass.classTeacherId===existing?.id);
+ const classTeacherOptions=classes.filter(group=>!teaching.campusId||!group.campusId||group.campusId===teaching.campusId);
+ const selectedClass=classTeacherOptions.find(group=>group.id===teaching.classTeacherOf);
+ const priorTeacherId=selectedClass?.classTeacherId;
+ const needsReplacement=!!priorTeacherId&&priorTeacherId!==existing?.id;
+ const replacementConfirmed=needsReplacement&&teaching.replaceClassTeacherId===priorTeacherId;
+ const teachingDetails=useRef<HTMLDetailsElement>(null);
+ const replaceControl=useRef<HTMLInputElement>(null);
+ function classLabel(group:SchoolClass,showCampus:boolean) {
+  const campus=state.campuses.find(item=>item.id===group.campusId);
+  const suffix=campus?(showCampus&&state.campuses.length>1?campus.name:''):'Any campus';
+  return schoolClassName(group)+(suffix?' · '+suffix:'');
+ }
+ function changeContact(field:'name'|'email',value:string){
+  setDraft({...draft,[field]:value});
+  if(teaching.replaceClassTeacherId)setTeaching({...teaching,replaceClassTeacherId:undefined});
+  setError('');
+ }
  const subjects=state.academic.subjects;
  function changeTeaching(next:TeachingDraft){
   setTeaching(next);
@@ -76,9 +92,21 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
    setError('This email is already in the school roster. Review its existing invitation in People & invitations.');
    return;
   }
+  if(teaching.classTeacherOf&&!selectedClass){
+   setError('This class is no longer available. Choose a class at the selected campus.');
+   if(teachingDetails.current)teachingDetails.current.open=true;
+   return;
+  }
+  if(needsReplacement&&!replacementConfirmed){
+   if(teachingDetails.current)teachingDetails.current.open=true;
+   replaceControl.current?.focus();
+   setError('Confirm the change of class teacher or choose another class.');
+   return;
+  }
   const scope=draft.role==='Teacher'?{
    campusId:teaching.campusId,
    classTeacherOf:teaching.classTeacherOf,
+   replaceClassTeacherId:replacementConfirmed?priorTeacherId:undefined,
    subjects:teaching.subjects.map(({classId,subject})=>({classId,subject})),
   }:undefined;
   setBusy(true);setError('');
@@ -129,8 +157,8 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
   </div><div className="invite-actions"><button className="invite-submit" type="button" onClick={onClose}>Done</button></div></>
   :<form className="invite-form" onSubmit={submit} aria-busy={busy}>
    <div className="invite-body"><fieldset><legend>Contact details</legend><div className="invite-field-grid">
-   <label className="invite-field"><span>Full name</span><div className="invite-control" data-input-frame><Icon name="people" size={17}/><input disabled={busy} aria-label="Teammate name" autoFocus autoComplete="name" required maxLength={70} placeholder="e.g. Priya Sharma" value={draft.name} onChange={e=>{setDraft({...draft,name:e.target.value});setError('')}}/></div></label>
-   <label className="invite-field"><span>Work email</span><div className="invite-control" data-input-frame><Icon name="mail" size={17}/><input disabled={busy} aria-label="Teammate email" required type="email" autoComplete="email" maxLength={254} placeholder="name@school.com" value={draft.email} onChange={e=>{setDraft({...draft,email:e.target.value});setError('')}}/></div></label>
+   <label className="invite-field"><span>Full name</span><div className="invite-control" data-input-frame><Icon name="people" size={17}/><input disabled={busy} aria-label="Teammate name" autoFocus autoComplete="name" required maxLength={70} placeholder="e.g. Priya Sharma" value={draft.name} onChange={e=>changeContact('name',e.target.value)}/></div></label>
+   <label className="invite-field"><span>Work email</span><div className="invite-control" data-input-frame><Icon name="mail" size={17}/><input disabled={busy} aria-label="Teammate email" required type="email" autoComplete="email" maxLength={254} placeholder="name@school.com" value={draft.email} onChange={e=>changeContact('email',e.target.value)}/></div></label>
    </div><div className="invite-photo-field">
     <div className="invite-photo-preview">{photoPreview?<img src={photoPreview} alt="Passport photo preview"/>:<Icon name="people" size={27}/>}</div>
     <div className="invite-photo-copy"><h3>Passport-size photo <span>Optional</span></h3><p>JPG or PNG, up to 5 MB. Cropped to passport proportions.</p>
@@ -152,25 +180,42 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
    {draft.role==='Director'&&<p className="invite-department-note">Directors can view teachers and their assigned work across the school.</p>}
    {draft.departmentId.startsWith(suggestedDepartmentPrefix)&&<p className="invite-department-note">This department will be added to your school with the invitation.</p>}
    </fieldset>
-   {draft.role==='Teacher'&&<details className="invite-teaching">
+   {draft.role==='Teacher'&&<details ref={teachingDetails} className="invite-teaching">
     <summary>Teaching assignments <span>Optional</span></summary>
     <div className="invite-teaching-fields">
      <div className="invite-field-grid">
       <label className="invite-field">
        <span>Campus</span>
-       <select disabled={busy} value={teaching.campusId} onChange={event=>changeTeaching({...teaching,campusId:event.target.value})}>
+       <select disabled={busy} value={teaching.campusId} onChange={event=>{
+        const campusId=event.target.value;
+        const keepClass=selectedClass&&(!campusId||!selectedClass.campusId||campusId===selectedClass.campusId);
+        changeTeaching({...teaching,campusId,classTeacherOf:keepClass?selectedClass.id:'',replaceClassTeacherId:undefined});
+       }}>
         <option value="">No campus selected</option>
         {state.campuses.map(campus=><option key={campus.id} value={campus.id}>{campus.name}</option>)}
        </select>
       </label>
       <label className="invite-field">
        <span>Class teacher of</span>
-       <select disabled={busy||!classTeacherOptions.length} value={teaching.classTeacherOf} onChange={event=>changeTeaching({...teaching,classTeacherOf:event.target.value})}>
-        <option value="">{classTeacherOptions.length?'No class selected':'No available classes'}</option>
-        {classTeacherOptions.map(schoolClass=><option key={schoolClass.id} value={schoolClass.id}>{schoolClassName(schoolClass)}</option>)}
+       <select disabled={busy||!classTeacherOptions.length} value={selectedClass?.id??''} onChange={event=>changeTeaching({...teaching,classTeacherOf:event.target.value,replaceClassTeacherId:undefined})}>
+        <option value="">{classTeacherOptions.length?'No class selected':'No classes here'}</option>
+        {classTeacherOptions.map(group=><option key={group.id} value={group.id}>
+         {classLabel(group,!teaching.campusId)}{group.classTeacherId?' — '+(memberName(state,group.classTeacherId)||'Assigned'):''}
+        </option>)}
        </select>
       </label>
      </div>
+     {!classTeacherOptions.length&&<p className="invite-department-note" role="status">
+      {classes.length?'No classes at this campus yet. Choose another campus or add a class in Classes & rosters.':'Create a class in People & invitations under Classes & rosters to assign a class teacher.'}
+     </p>}
+     {needsReplacement&&selectedClass&&<div className="invite-replacement">
+      <label>
+       <input ref={replaceControl} type="checkbox" disabled={busy} checked={replacementConfirmed}
+        onChange={event=>changeTeaching({...teaching,replaceClassTeacherId:event.target.checked?priorTeacherId:undefined})}/>
+       <span>Replace <strong>{memberName(state,priorTeacherId)||'the current teacher'}</strong> as class teacher for <strong>{schoolClassName(selectedClass)}</strong></span>
+      </label>
+      <p>The change takes effect when you {cloud?'send':'prepare'} the invitation, before the new teacher accepts. Subject assignments stay the same.</p>
+     </div>}
      {teaching.subjects.map((assignment,index)=><div key={assignment.key} className="invite-teaching-row">
       <label className="invite-field">
        <span>Class</span>
@@ -179,7 +224,7 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
         changeTeaching({...teaching,subjects:teaching.subjects.map(item=>item.key===assignment.key?{...item,classId}:item)});
        }}>
         <option value="">Choose a class</option>
-        {classes.map(schoolClass=><option key={schoolClass.id} value={schoolClass.id}>{schoolClassName(schoolClass)}</option>)}
+        {classes.map(group=><option key={group.id} value={group.id}>{classLabel(group,true)}</option>)}
        </select>
       </label>
       <label className="invite-field">
@@ -194,9 +239,9 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
       </label>
       <button className="invite-cancel invite-remove-assignment" type="button" aria-label={`Remove assignment ${index+1}`} disabled={busy} onClick={()=>changeTeaching({...teaching,subjects:teaching.subjects.filter(item=>item.key!==assignment.key)})}><Icon name="close" size={16}/></button>
      </div>)}
-     {classes.length>0&&subjects.length>0
+     {!classes.length?null:subjects.length>0
       ?<button className="invite-cancel invite-add-assignment" type="button" disabled={busy||teaching.subjects.length>=maxTeachingAssignments} onClick={()=>changeTeaching({...teaching,subjects:[...teaching.subjects,{key:id(),classId:'',subject:''}]})}><Icon name="plus" size={16}/>Add class and subject</button>
-      :<p className="invite-department-note">Set up classes and subjects to assign subject teaching.</p>}
+      :<p className="invite-department-note">Add subjects in Academic year to assign subject teaching.</p>}
     </div>
    </details>}
    {error&&<p className="invite-error" role="alert"><Icon name="warning" size={17}/>{error}</p>}

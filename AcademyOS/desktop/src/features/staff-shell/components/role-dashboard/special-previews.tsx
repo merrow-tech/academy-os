@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import {useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {useRef,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
+import {WorkspaceActivityPopup} from '@/features/people/components/workspace-activity-popup';
+import {useActivityUnread} from '@/features/people/hooks/use-activity-unread';
 import {AccountProfile} from '@/features/account/components/account-profile';
 import {AcademicsScreen} from '@/features/school-setup/components/academic-year';
 import {FamilyDayDate,FamilyDayOverview,FamilyStudentDetails} from '@/features/family-portal/components/family-portal';
@@ -138,8 +141,15 @@ function adminHref(href:string) {
 }
 
 export function SchoolAdminPreview({actions}:PreviewProps) {
+  return <SampleSetupProvider><SampleAdminWorkspace actions={actions}/></SampleSetupProvider>;
+}
+
+function SampleAdminWorkspace({actions}:PreviewProps) {
+  const {state}=useSetup();
+  const bell=useRef<HTMLButtonElement>(null);
+  const {hasUnread,seenIds,markSeen}=useActivityUnread('preview:'+sampleWorkspace+':admin',state.activity);
   const [page,query]=usePreviewHash().replace(/^#setup-/,'').split('?');
-  const [dialog,setDialog]=useState<'account'|'invite'|'search'>();
+  const [dialog,setDialog]=useState<'account'|'invite'|'search'|'activity'>();
   const [term,setTerm]=useState('');
   const active=workspacePages.find(item=>item.id===page&&adminPages.includes(item.id as typeof adminPages[number]))??workspacePages[0];
   const overview=active.id==='overview'||active.id==='operations';
@@ -159,12 +169,19 @@ export function SchoolAdminPreview({actions}:PreviewProps) {
     location.hash=link.hash;
   }
 
-  return <SampleSetupProvider><div onClickCapture={followPreviewLink}>
+  return <div onClickCapture={followPreviewLink}>
     <ApplicationShell className="owner-workspace sample-school-admin" label="School Admin workspace" institution={sampleSchool} session="2026–27"
       activeId={active.id} sections={sections} brandHref="/platform/try-now" status="Sample data" hideBreadcrumb={overview}
       search={<SearchTrigger commandKey aria-label="Search school workspace" aria-haspopup="dialog" aria-expanded={dialog==='search'} onClick={()=>{setTerm('');setDialog('search')}}>Search school workspace</SearchTrigger>}
-      actions={<button className="app-icon-button app-avatar" title="Account" aria-label="Your account" type="button" onClick={()=>setDialog('account')}>RS</button>}
+      actions={<>
+        <button className="app-icon-button" data-id="activity" type="button" title="Notifications" ref={bell}
+          aria-label="Workspace activity" aria-haspopup="dialog" aria-expanded={dialog==='activity'}
+          onClick={()=>setDialog('activity')}><Icon name="bell" size={18}/>{hasUnread&&<i/>}</button>
+        <button className="app-icon-button app-avatar" title="Account" aria-label="Your account" type="button" onClick={()=>setDialog('account')}>RS</button>
+      </>}
       overlays={<>
+        {dialog==='activity'&&seenIds&&<WorkspaceActivityPopup activity={state.activity} timezone={state.school.timezone}
+          seenIds={seenIds} markSeen={markSeen} anchor={bell} onClose={()=>setDialog(undefined)}/>}
         {dialog==='account'&&<Modal title="My profile" eyebrow="" className="account-profile-dialog" mobileSheet onClose={()=>setDialog(undefined)}>
           <AccountProfile name="Riya Shah" role="School Admin" school={sampleSchool} readOnly sessionActions={actions}/>
         </Modal>}
@@ -188,7 +205,7 @@ export function SchoolAdminPreview({actions}:PreviewProps) {
       {active.id==='timetable'&&<WorkspaceTimetable/>}
       <SetupToast/>
     </ApplicationShell>
-  </div></SampleSetupProvider>;
+  </div>;
 }
 
 function SetupToast() {

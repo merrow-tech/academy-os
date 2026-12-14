@@ -1,9 +1,10 @@
 'use client';
 import {GooeySearch} from '@/shared/ui/gooey-search';
-import {useState,type FormEvent} from 'react';
+import {useId,useMemo,useState,type FormEvent} from 'react';
+import {ChevronDown,DoorOpen,GraduationCap,MapPin,Pencil,Trash2,UsersRound} from 'lucide-react';
 import './workspace-classes.css';
 import {useSetup} from './setup-context';
-import {Badge,Empty,Field,Modal,SectionTitle} from '@/shared/ui/primitives';
+import {Empty,Field,Modal,SectionTitle} from '@/shared/ui/primitives';
 import {Icon} from '@/shared/ui/icons';
 import {id,type SchoolClass} from '@/features/school-setup/lib/model';
 import {assignableStudents,classSeats,maxClassSeats,memberName,removeClass,saveClass,schoolClassName} from '@/features/school-setup/lib/classes';
@@ -19,10 +20,33 @@ const emptyDraft=(grade=''):Draft=>({
  seatCapacity:'',rteReservedSeats:'',rteStudentIds:[],
 });
 
+function ClassRoster({ids,names}:{ids:string[];names:ReadonlyMap<string,string>}) {
+ const [showAll,setShowAll]=useState(false);
+ const rosterId=useId();
+ const visible=showAll?ids:ids.slice(0,4);
+ return <div className="wc-roster">
+  <div className="wc-roster-heading">
+   <h4>Students</h4>
+   {ids.length>4&&<button type="button" className="text-button" aria-expanded={showAll} aria-controls={rosterId}
+    onClick={()=>setShowAll(value=>!value)}>
+    {showAll?'Show fewer':'Show all '+ids.length}<ChevronDown size={14} aria-hidden="true"/>
+   </button>}
+  </div>
+  {ids.length?<ul id={rosterId} tabIndex={showAll?0:undefined} aria-label="Class roster">
+   {visible.map(id=>{
+    const name=names.get(id);
+    const initials=name?.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
+    return <li key={id}><span aria-hidden="true">{initials||'?'}</span>{name||'Student unavailable'}</li>;
+   })}
+  </ul>:<p>No students assigned yet.</p>}
+ </div>;
+}
+
 export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
  const {state,update,saving,storageError}=useSetup();
  const [selectedClass,setSelectedClass]=useState(initialClass);
  const classes=state.classes||[];
+ const studentNames=useMemo(()=>new Map(state.students.map(student=>[student.id,student.name])),[state.students]);
  const selected=classes.find(group=>group.id===selectedClass);
  const visibleClasses=selected?[selected]:classes;
  const [draft,setDraft]=useState<Draft|null>(null);
@@ -30,8 +54,9 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
  const [confirmDelete,setConfirmDelete]=useState('');
  const [studentQuery,setStudentQuery]=useState('');
 
- function openNew(){setError('');setStudentQuery('');setDraft(emptyDraft(state.academic.grades[0]||''))}
+ function openNew(){setConfirmDelete('');setError('');setStudentQuery('');setDraft(emptyDraft(state.academic.grades[0]||''))}
  function openEdit(schoolClass:SchoolClass){
+  setConfirmDelete('');
   setError('');
   setStudentQuery('');
   setDraft({
@@ -65,11 +90,12 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
   setConfirmDelete('');
  }
 
- const candidates=draft?assignableStudents(state,draft.id).filter(student=>(student.name+' '+student.admissionNo+' '+student.grade).toLowerCase().includes(studentQuery.toLowerCase())):[];
- const placedElsewhere=draft?state.students.length-candidates.length-(draft.id?(state.classes?.find(c=>c.id===draft.id)?.studentIds.length||0):0):0;
+ const eligible=draft?assignableStudents(state,draft.id):[];
+ const candidates=eligible.filter(student=>(student.name+' '+student.admissionNo+' '+student.grade).toLowerCase().includes(studentQuery.toLowerCase()));
+ const placedElsewhere=state.students.length-eligible.length;
 
  return <section className="wc-section" id="school-classes">
-  <SectionTitle title="Classes & rosters" description="Group your students into classes and assign the teachers who lead them. A student can belong to one class at a time.">
+  <SectionTitle title="Classes & rosters" description="Each student can belong to one class at a time.">
    <button type="button" className="button primary" onClick={openNew} disabled={saving||storageError}><Icon name="plus" size={16}/>New class</button>
   </SectionTitle>
   {selected&&<button type="button" className="text-button" onClick={()=>setSelectedClass(undefined)}>Show all classes</button>}
@@ -77,21 +103,47 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
    const teacherName=memberName(state,schoolClass.classTeacherId);
    const campus=state.campuses.find(item=>item.id===schoolClass.campusId);
    const seats=classSeats(schoolClass);
-   return <article className="wc-card" key={schoolClass.id}>
-    <div className="wc-card-head"><h3>{schoolClassName(schoolClass)}</h3><Badge>{schoolClass.studentIds.length} {schoolClass.studentIds.length===1?'student':'students'}</Badge></div>
-    <dl className="wc-meta">
-     <div><dt>Class teacher</dt><dd>{teacherName||'Not assigned'}</dd></div>
-     {campus&&<div><dt>Campus</dt><dd>{campus.name}</dd></div>}
-     {seats.capacity!==null&&<div><dt>Admission seats</dt><dd>{seats.full?'Full':seats.available+' available'} · {seats.capacity} total</dd></div>}
-     {seats.rteReserved>0&&<div><dt>RTE seats</dt><dd>{seats.rteAvailable} of {seats.rteReserved} available</dd></div>}
-     {schoolClass.room&&<div><dt>Room</dt><dd>{schoolClass.room}</dd></div>}
-     {!!schoolClass.subjectTeachers?.length&&<div><dt>Subject teachers</dt><dd>{schoolClass.subjectTeachers.map((teacher,index)=><div key={index}><strong>{teacher.subject}</strong> taught by {memberName(state,teacher.memberId)}</div>)}</dd></div>}
-    </dl>
-    {!!schoolClass.studentIds.length&&<p className="wc-roster">{schoolClass.studentIds.slice(0,4).map(studentId=>state.students.find(s=>s.id===studentId)?.name).filter(Boolean).join(', ')}{schoolClass.studentIds.length>4?` and ${schoolClass.studentIds.length-4} more`:''}</p>}
-    <div className="wc-card-actions">
-     <button type="button" className="text-button" onClick={()=>openEdit(schoolClass)}>Edit class</button>
-     <button type="button" className="text-button danger-text" onClick={()=>remove(schoolClass.id,schoolClassName(schoolClass))}>{confirmDelete===schoolClass.id?'Confirm delete':'Delete'}</button>
+   const name=schoolClassName(schoolClass);
+   const roster=schoolClass.studentIds??[];
+   const count=roster.length;
+   return <article className="wc-card" key={schoolClass.id} aria-label={name}>
+    <header className="wc-card-head">
+     <span className="wc-class-icon"><GraduationCap size={21} aria-hidden="true"/></span>
+     <div className="wc-class-title">
+      <h3>{name}</h3>
+      {(campus||schoolClass.room)&&<div className="wc-location">
+       {campus&&<span><MapPin size={13} aria-hidden="true"/>{campus.name}</span>}
+       {schoolClass.room&&<span><DoorOpen size={13} aria-hidden="true"/>{schoolClass.room}</span>}
+      </div>}
+     </div>
+     <span className="wc-class-count"><UsersRound size={14} aria-hidden="true"/>{count} {count===1?'student':'students'}</span>
+    </header>
+    <div className="wc-faculty">
+     <div className="wc-lead"><span>Class teacher</span><strong>{teacherName||'Not assigned'}</strong></div>
+     {!!schoolClass.subjectTeachers?.length&&<div className="wc-subjects">
+      <div className="wc-subject-head" aria-hidden="true"><span>Subject</span><span>Teacher</span></div>
+      <dl aria-label="Subject teachers">
+       {schoolClass.subjectTeachers.map((teacher,index)=><div key={index}>
+        <dt>{teacher.subject}</dt><dd>{memberName(state,teacher.memberId)||'Not assigned'}</dd>
+       </div>)}
+      </dl>
+     </div>}
     </div>
+    {seats.capacity!==null&&<dl className="wc-seat-summary">
+     <div><dt>Admission seats</dt><dd>{seats.full?'Full':seats.available+' available'} · {seats.capacity} total</dd></div>
+     {seats.rteReserved>0&&<div><dt>RTE seats</dt><dd>{seats.rteAvailable} of {seats.rteReserved} available</dd></div>}
+    </dl>}
+    <ClassRoster ids={roster} names={studentNames}/>
+    <footer className="wc-card-actions">
+     {confirmDelete===schoolClass.id?<div className="wc-delete-confirm">
+      <p role="alert">Delete {name}?{count>0?' Students will stay in the school but lose this class assignment.':''}</p>
+      <button type="button" className="button" onClick={()=>setConfirmDelete('')}>Cancel</button>
+      <button type="button" className="button danger" disabled={saving||storageError} onClick={()=>remove(schoolClass.id,name)}>Confirm delete</button>
+     </div>:<>
+      <button type="button" className="button wc-edit" disabled={saving||storageError} onClick={()=>openEdit(schoolClass)}><Pencil size={14} aria-hidden="true"/>Edit class</button>
+      <button type="button" className="text-button danger-text" disabled={saving||storageError} onClick={()=>remove(schoolClass.id,name)}><Trash2 size={15} aria-hidden="true"/>Delete</button>
+     </>}
+    </footer>
    </article>})}</div>
   :<Empty title="No classes yet" body="Create your first class to build a roster from your student records and assign its teachers."/>}
   {draft&&<Modal wide title={draft.id?`Edit ${schoolClassName(draft)}`:'Create a class'} onClose={()=>setDraft(null)}>
@@ -153,7 +205,7 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
         })}/> RTE seat
        </label>}
       </div>})}</div>
-     :<p className="muted small">{state.students.length?'No unassigned students match your search.':'There are no student records yet. Import students from People & invitations first.'}</p>}
+     :<p className="muted small">{state.students.length?'No available students match your search.':'There are no student records yet. Import students from People & invitations first.'}</p>}
      {placedElsewhere>0&&<p className="muted small">{placedElsewhere} {placedElsewhere===1?'student is':'students are'} already placed in another class and cannot be selected here.</p>}
     </div>
     {error&&<p className="error" role="alert">{error}</p>}

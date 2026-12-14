@@ -3,7 +3,7 @@ import {useEffect,useLayoutEffect,useRef,useId,cloneElement,isValidElement,type 
 import {dashboardDuration,dashboardEase} from '@/shared/lib/motion';
 import {Icon} from './icons';
 export function Modal({title,children,onClose,wide=false,className='',eyebrow='AcademyOS workspace',closeOnBackdrop=true,mobileSheet=false,returnFocus,anchor,dialogId,workspaceMotion=false}:{
- title:string;children:ReactNode;onClose:()=>void;wide?:boolean;className?:string;eyebrow?:string;closeOnBackdrop?:boolean;
+ title:ReactNode;children:ReactNode;onClose:()=>void;wide?:boolean;className?:string;eyebrow?:string;closeOnBackdrop?:boolean;
  mobileSheet?:boolean;returnFocus?:RefObject<HTMLElement|null>;
  anchor?:RefObject<HTMLElement|null>;dialogId?:string;workspaceMotion?:boolean;
 }){

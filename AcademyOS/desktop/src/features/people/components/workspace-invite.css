@@ -77,7 +77,17 @@ html .workspace-ui .invite-control input { width: 100%; min-width: 0; min-height
 .invite-teaching-fields button:disabled { opacity: .5; }
 .invite-remove-assignment { width: var(--app-control); padding: 0; }
 .invite-add-assignment { justify-self: start; padding-inline: 10px; }
-.invite-teaching-fields .invite-department-note { margin: 0; }
+.invite-teaching-fields .invite-department-note { margin: 0; line-height: 1.5; }
+.invite-replacement {
+  padding: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 9px;
+  background: var(--app-surface-raised);
+  overflow-wrap: anywhere;
+}
+.invite-replacement label { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.45; cursor: pointer; }
+.invite-replacement input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--app-accent); }
+.invite-replacement p { margin: 5px 0 0 25px; color: var(--app-muted); font-size: 12px; line-height: 1.5; }
 
 .invite-preview-note, .invite-error { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--app-subtle); color: var(--app-muted); font-size: 12px; line-height: 1.5; }
 .invite-preview-note svg, .invite-error svg { flex: none; margin-top: 1px; }

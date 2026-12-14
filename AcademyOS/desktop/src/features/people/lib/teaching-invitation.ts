@@ -6,6 +6,8 @@ export const maxTeachingAssignments = 25;
 export type TeachingInvitation = {
   campusId: string;
   classTeacherOf: string;
+  // Only the teacher explicitly confirmed in the invitation form may be replaced.
+  replaceClassTeacherId?: string;
   subjects: { classId: string; subject: string }[];
 };
 
@@ -14,6 +16,8 @@ function readTeachingInvitation(input: unknown): TeachingInvitation | undefined 
   const value = input as Partial<TeachingInvitation> | null;
   if (!value || typeof value !== 'object' ||
     typeof value.campusId !== 'string' || typeof value.classTeacherOf !== 'string' ||
+    (value.replaceClassTeacherId !== undefined && (!value.classTeacherOf ||
+      typeof value.replaceClassTeacherId !== 'string' || !value.replaceClassTeacherId.trim())) ||
     !Array.isArray(value.subjects) || value.subjects.length > maxTeachingAssignments ||
     !value.subjects.every(item => item && typeof item.classId === 'string' && typeof item.subject === 'string')) {
     throw new Error('Check the teaching assignments and try again.');
@@ -38,8 +42,14 @@ export function assignInvitedTeacher(state: State, member: Member, input: unknow
   if (scope.classTeacherOf) {
     const schoolClass = byId.get(scope.classTeacherOf);
     if (!schoolClass) throw new Error('Choose an available class for this class teacher.');
-    if (schoolClass.classTeacherId && schoolClass.classTeacherId !== member.id) {
-      throw new Error(schoolClassName(schoolClass) + ' already has a class teacher. Change that assignment under Classes & rosters.');
+    if (schoolClass.classTeacherId && schoolClass.classTeacherId !== member.id && !scope.replaceClassTeacherId) {
+      throw new Error(schoolClassName(schoolClass) + ' already has a class teacher. Confirm the replacement before inviting.');
+    }
+    if (scope.replaceClassTeacherId && scope.replaceClassTeacherId !== schoolClass.classTeacherId && schoolClass.classTeacherId !== member.id) {
+      throw new Error('The class teacher has changed. Review the current teacher and confirm again.');
+    }
+    if (scope.campusId && schoolClass.campusId && schoolClass.campusId !== scope.campusId) {
+      throw new Error('Choose a class at the selected campus.');
     }
     if (schoolClass.campusId) campusIds.add(schoolClass.campusId);
   }
@@ -69,7 +79,7 @@ export function assignInvitedTeacher(state: State, member: Member, input: unknow
       return {
         ...schoolClass,
         classTeacherId: isClassTeacher ? member.id : schoolClass.classTeacherId,
-        subjectTeachers: [...subjectTeachers, ...additions],
+        ...(additions.length ? { subjectTeachers: [...subjectTeachers, ...additions] } : {}),
       };
     }),
   };

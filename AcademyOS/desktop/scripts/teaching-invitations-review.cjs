@@ -1,6 +1,14 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const Module = require('node:module');
+const path = require('node:path');
 const ts = require('typescript');
+
+const resolve = Module._resolveFilename;
+Module._resolveFilename = function(request, ...rest) {
+  if (request.startsWith('@/')) request = path.join(__dirname, '..', 'src', request.slice(2));
+  return resolve.call(this, request, ...rest);
+};
 
 require.extensions['.ts'] = (module, filename) => {
   const source = fs.readFileSync(filename, 'utf8');
@@ -59,5 +67,40 @@ assert.deepEqual(classesForMember(saved, teacher.id).map(({schoolClass, role, su
   ['grade-6-a', 'Subject teacher', ['Science', 'Mathematics'], ['s1']],
 ]);
 assert.deepEqual(assignInvitedTeacher(saved, teacher, scope), assignments);
+
+const occupied = structuredClone(state);
+occupied.classes[1].subjectTeachers = [{memberId: 'existing-teacher', subject: 'English'}];
+const beforeReplacement = structuredClone(occupied);
+const replacement = {...empty, campusId: 'c2', classTeacherOf: 'grade-6-a', replaceClassTeacherId: 'existing-teacher'};
+const changed = assignInvitedTeacher(occupied, teacher, replacement);
+assert.deepEqual(changed.classes, [
+  occupied.classes[0],
+  {...occupied.classes[1], classTeacherId: teacher.id},
+  occupied.classes[2],
+]);
+assert.deepEqual(changed.campuses.map(campus => campus.staffIds), [undefined, [teacher.id]]);
+assert.deepEqual(occupied, beforeReplacement);
+
+for (const [reason, input] of [
+  ['unconfirmed replacement', {...empty, campusId: 'c2', classTeacherOf: 'grade-6-a'}],
+  ['stale teacher', {...replacement, replaceClassTeacherId: 'previous-teacher'}],
+  ['empty confirmation', {...replacement, replaceClassTeacherId: ''}],
+  ['wrong class', {...replacement, classTeacherOf: 'grade-6-b'}],
+  ['no class selected', {...replacement, classTeacherOf: ''}],
+  ['no assignment selected', {...empty, replaceClassTeacherId: 'existing-teacher'}],
+  ['replacement outside selected campus', {...replacement, campusId: 'c1'}],
+  ['vacant class outside selected campus', {...empty, campusId: 'c1', classTeacherOf: 'grade-6-b'}],
+]) {
+  assert.throws(() => assignInvitedTeacher(occupied, teacher, input), Error, reason);
+}
+assert.deepEqual(occupied, beforeReplacement);
+
+const shared = structuredClone(state);
+delete shared.classes[0].campusId;
+for (const campusId of ['c1', 'c2']) {
+  const assigned = assignInvitedTeacher(shared, teacher, {...empty, campusId, classTeacherOf: 'grade-3-a'});
+  assert.deepEqual(assigned.classes[0], {...shared.classes[0], classTeacherId: teacher.id});
+  assert.deepEqual(assigned.campuses.filter(campus => campus.staffIds?.includes(teacher.id)).map(campus => campus.id), [campusId]);
+}
 assert.deepEqual(state, original);
-console.log('PASS: optional scope, school boundaries, existing assignments, teacher class projection and safe retries.');
+console.log('PASS: optional scope, school and campus boundaries, confirmed teacher changes, subject assignments and safe retries.');
