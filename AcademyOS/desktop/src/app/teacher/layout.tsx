@@ -9,6 +9,7 @@ import {schoolLogoObjectPath} from '@/features/school-setup/lib/campuses';
 import {schoolFilesBucket} from '@/features/staff-shell/lib/staff-tasks';
 import {accountProfilePhoto,profileName} from '@/features/account/server/profile';
 import {TeacherShell} from '@/features/teacher/components/teacher-shell';
+import {SchoolTimeProvider} from '@/shared/ui/school-timestamp';
 import {ChangeFeedProvider} from '@/shared/hooks/change-feed-provider';
 import {TenantGate} from '@/features/admin/components/tenant-gate';
 import '../workspace/workspace.css';
@@ -44,5 +45,13 @@ export default async function TeacherLayout({children}:{children:React.ReactNode
   account={...teacher,schoolLogoUrl,member:{...teacher.member,name:profileName(user)||teacher.member.name,email:user.email||teacher.member.email},profile:{photoUrl}};
 
  }
- return <TenantGate workspaceId={account?.workspaceId} audience="staff"><TeacherProvider account={account}><ChangeFeedProvider workspaceId={account?.workspaceId}><TeacherShell>{children}</TeacherShell></ChangeFeedProvider></TeacherProvider></TenantGate>;
+ return <TenantGate workspaceId={account?.workspaceId} audience="staff">
+  <TeacherProvider account={account}>
+   <ChangeFeedProvider workspaceId={account?.workspaceId}>
+    <SchoolTimeProvider timezone={account?.timezone ?? 'UTC'}>
+     <TeacherShell>{children}</TeacherShell>
+    </SchoolTimeProvider>
+   </ChangeFeedProvider>
+  </TeacherProvider>
+ </TenantGate>;
 }

@@ -164,8 +164,10 @@ export function CustomDepartmentTeam({department,onClose}:{department:Department
               else next.delete(member.id);
               setSelected(next);
             }}/>
-            <span><strong>{member.name}</strong><small>{member.email}{member.status==='Invited'?' · Invitation pending':''}</small>
-              <small>{campuses.length?campuses.map(item=>item.name).join(', '):'No campus assigned'}{prior?' · Currently in '+prior:''}</small>
+            <span><strong>{member.name}</strong><small>{member.email}</small>
+            {member.status==='Invited'&&<small>Invitation pending</small>}
+            <small>{campuses.length?campuses.map(item=>item.name).join(', '):'No campus assigned'}</small>
+            {prior&&<small>Currently in {prior}. Selecting this person moves them to {department.name}.</small>}
             </span>
           </label>;
         })}

@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {ensembleKinds,type AssetCampus,type Ensemble,type EnsembleAction,type EnsembleMember,type EnsemblePage} from '@/features/arts/lib/performing-arts';
@@ -78,7 +79,7 @@ export function PerformingArtsEnsembles({workspaceId}:{workspaceId:string}) {
       {data.records.map(group=><li key={group.id} className="arts-asset-row">
         <div className="arts-asset-main">
           <h3>{group.name}</h3>
-          <p>{group.kind} · {campuses.get(group.campusId)} · {group.size} {group.size===1?'member':'members'}</p>
+          <RecordFacts items={[[ 'Group type',group.kind],['Campus',campuses.get(group.campusId)],['Members',group.size]]}/>
         </div>
         <div className="arts-asset-controls">
           {!group.active && <Badge tone="neutral">Archived</Badge>}

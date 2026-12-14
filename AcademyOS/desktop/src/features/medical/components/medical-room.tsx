@@ -1,12 +1,14 @@
 
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {
   medicalCallbacks,medicalViews,type GuardianMedicalPage,type MedicalCampus,type MedicalStudent,
   type MedicalSummary,type MedicalVisit,type StaffMedicalPage,type MedicalLeadershipSummary,type MedicalCampusMetrics,
 } from '@/features/medical/lib/medical-room';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {dateLabel} from '@/shared/lib/dates';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 import type {MedicalStudentHealthSummary} from '@/features/medical/lib/medical-health-profile';
 import {Badge,Field} from '@/shared/ui/primitives';
 import {StaffHealthProfiles} from './medical-health-profile';
@@ -26,9 +28,6 @@ function visitUrl(workspaceId:string,filters:Record<string,string>) {
   return endpoint+'?'+new URLSearchParams({workspaceId,...filters});
 }
 
-function dateTime(timezone:string,instant:string) {
-  return dateFormat('en-IN',{timeZone:timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(instant));
-}
 
 function MedicalCounts({data,studentHealth,leadership=false}:{data?:MedicalSummary;studentHealth?:MedicalStudentHealthSummary;leadership?:boolean}) {
   const percentage=studentHealth?.studentCount
@@ -76,10 +75,10 @@ function VisitNotes({visit,timezone}:{visit:MedicalVisit;timezone:string}) {
       <div><dt>Reason for visit</dt><dd>{visit.reason}</dd></div>
       <div><dt>Care given</dt><dd>{visit.careGiven}</dd></div>
     </dl>
-    {(visit.sentHome||visit.contactedAt)&&<p className="medical-visit-meta">
-      {visit.sentHome?'Sent home':''}{visit.sentHome&&visit.contactedAt?' · ':''}
-      {visit.contactedAt&&<>Parent contacted <time dateTime={visit.contactedAt}>{dateTime(timezone,visit.contactedAt)}</time></>}
-    </p>}
+    {(visit.sentHome||visit.contactedAt)&&<RecordFacts items={[
+      ['Outcome',visit.sentHome&&'Sent home'],
+      ['Parent contacted',visit.contactedAt&&<RecordTime at={visit.contactedAt} timezone={timezone}/>],
+    ]}/>}
   </>;
 }
 
@@ -133,7 +132,7 @@ export function MedicalRoom({workspaceId}:{workspaceId:string}) {
   </div>
   <section id="medical-room" className="arts-assets medical-room" aria-labelledby="medical-room-title" data-ph-no-capture data-ph-no-record>
     <header className="arts-assets-heading">
-      <div><h2 id="medical-room-title">Visit log</h2><p>Each visit records the reason, the care given and whether a parent has been called.</p></div>
+      <div><h2 id="medical-room-title">Visit log</h2><p>Review care given and check who still needs a parent call. {data&&<>Times shown in {timeZoneName(data.timezone)}.</>}</p></div>
       <button className="button" type="button" onClick={()=>{resource.reload();studentHealth.reload();}}
         disabled={resource.loading||studentHealth.loading||!!callback}>Refresh</button>
     </header>
@@ -164,10 +163,12 @@ export function MedicalRoom({workspaceId}:{workspaceId:string}) {
     {data&&data.records.length>0&&<ul className="arts-assets-list" aria-label={medicalViews[view]}>
       {data.records.map(visit=><li key={visit.id} className="medical-visit">
         <div className="medical-visit-header">
-          <div><h3>{visit.studentName}</h3><p className="medical-visit-meta">
-            <time dateTime={visit.visitedAt}>{dateTime(data.timezone,visit.visitedAt)}</time>
-            {' · '}{campuses.find(item=>item.id===visit.campusId)?.name}
-          </p></div>
+          <div><h3>{visit.studentName}</h3>
+            <RecordFacts items={[
+              ['Visited',<RecordTime at={visit.visitedAt} timezone={data.timezone}/>],
+              ['Campus',campuses.find(item=>item.id===visit.campusId)?.name],
+            ]}/>
+          </div>
           <Badge tone={visit.callback==='pending'?'sand':visit.callback==='contacted'?'sage':'neutral'}>{medicalCallbacks[visit.callback]}</Badge>
         </div>
         <VisitNotes visit={visit} timezone={data.timezone}/>
@@ -332,7 +333,7 @@ export function FamilyMedicalVisits({link}:{link:string}) {
       {resource.data&&!resource.data.records.length&&<p>No visits have been recorded.</p>}
       {!!resource.data?.records.length&&<ul className="arts-assets-list" aria-label="Your child’s visits">
         {resource.data.records.map(visit=><li key={visit.id} className="medical-visit">
-          <h3><time dateTime={visit.visitedAt}>{dateTime(resource.data!.timezone,visit.visitedAt)}</time></h3>
+          <h3>Visit on <RecordTime at={visit.visitedAt} timezone={resource.data!.timezone}/></h3>
           <VisitNotes visit={visit} timezone={resource.data!.timezone}/>
         </li>)}
       </ul>}

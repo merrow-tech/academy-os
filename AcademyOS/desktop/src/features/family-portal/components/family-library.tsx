@@ -50,7 +50,7 @@ function LibraryRecords({link,view}:{link:string;view:'loans'|'catalogue'}) {
       {data.records.map(book=><li className="family-library-row" key={book.id}>
         <div><h3>{book.title}</h3>{book.author && <small>{book.author}</small>}</div>
         {'dueOn' in book ? <div className="family-library-due">
-          <span>Due <time dateTime={book.dueOn}>{dateLabel(book.dueOn,{day:'numeric',month:'short',year:'numeric'})}</time></span>
+          <span>Return by <time dateTime={book.dueOn}>{dateLabel(book.dueOn,{day:'numeric',month:'short',year:'numeric'})}</time></span>
           {book.dueOn<=data.today && <Badge tone={book.dueOn<data.today?'rose':'sand'}>
             {book.dueOn<data.today?'Overdue':'Due today'}
           </Badge>}

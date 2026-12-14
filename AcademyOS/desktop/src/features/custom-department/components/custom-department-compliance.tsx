@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent,type RefObject} from 'react';
 import {complianceKinds,inspectionResults,type ComplianceHistory,type ComplianceKind,
   type CustomRecord,type InspectionResult} from '@/features/custom-department/lib/custom-department';
@@ -113,9 +114,12 @@ export function ComplianceHistoryDialog({workspaceId,editor,endpoint,returnFocus
       {data&&(data.events.length?<ul className="arts-assets-list custom-department-list">
         {data.events.map(event=><li key={event.id}><div>
           <h3>{event.result?inspectionResults[event.result]:'Renewed'}</h3>
-          <p><time dateTime={event.recordedOn}>{dateText(event.recordedOn)}</time> · Recorded by {event.recordedBy}</p>
-          {event.previousDueOn&&<p>Previous due date <time dateTime={event.previousDueOn}>{dateText(event.previousDueOn)}</time></p>}
-          {event.nextDueOn?<p>Next due date <time dateTime={event.nextDueOn}>{dateText(event.nextDueOn)}</time></p>:<p>No next inspection scheduled</p>}
+          <RecordFacts items={[
+            [event.result?'Inspection date':'Renewal date',<RecordDate key="when" day={event.recordedOn}/>],
+            ['Recorded by',event.recordedBy],
+            [event.result?'Previous due date':'Previous expiry',event.previousDueOn&&<RecordDate key="before" day={event.previousDueOn}/>],
+            [!event.result?'New expiry':event.result==='passed'?'Next inspection':'Follow-up due',event.nextDueOn?<RecordDate key="next" day={event.nextDueOn}/>:'Not scheduled'],
+          ]}/>
           {event.notes&&<p className="custom-department-notes">{event.notes}</p>}
         </div></li>)}
       </ul>:<p className="arts-assets-message">No activity recorded yet.</p>)}

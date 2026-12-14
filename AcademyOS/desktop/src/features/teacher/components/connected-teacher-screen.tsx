@@ -1,4 +1,7 @@
 'use client';
+import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
+import {validTaskDate} from '@/shared/lib/dates';
 import {Suspense,type ReactNode} from 'react';
 import {FacilitiesOrders} from '@/features/facilities/components/facilities';
 import {StaffLeave} from '@/features/hr/components/staff-hr';
@@ -33,7 +36,7 @@ const pageDescriptions:Partial<Record<ConnectedTeacherPageId,string>>={
  attendance:'Pick a period from your week to open its register.',
  lessons:'Plan lessons and track syllabus coverage for each class and subject.',
  assignments:'Set homework for a class and follow submissions.',
- assessments:'Enter marks while your school’s marks windows are open.',
+ assessments:'Check each deadline and submit marks for your classes.',
  inbox:'Notices sent to your department by school leaders.',
  work:'Tasks your school has assigned to you, with their due dates.',
  'school-calendar':'Term dates, holidays, exams and events for the year.',
@@ -57,7 +60,7 @@ export function ConnectedTeacherDay({account,beforeDetails,afterDetails}:{accoun
   <WorkspaceSummary role="Teacher" context={account.school+' · '+account.academicYear} title="My day" description={account.school+' · '+account.academicYear} action={<Link className="button primary" href="/teacher/attendance">Take attendance</Link>} stats={[
    {label:'Assigned classes',value:account.classes.length,note:classNote||'No classes yet',href:sample?'#sample-classes':'/teacher/classes'},
    {label:'Assigned campuses',value:account.campuses.length,note:campusNote||account.member.role},
-   {label:'Open work',value:open.length,note:'Tasks assigned to you',href:sample?'#sample-work':'/teacher/work',tone:open.length?'warning':undefined},
+   {label:'Open tasks',value:open.length,note:'Tasks assigned to you',href:sample?'#sample-work':'/teacher/work',tone:open.length?'warning':undefined},
   ]}/>
   <ConnectedAcademicTimetable workspaceId={account.workspaceId} todayOnly/>
   {beforeDetails}
@@ -69,13 +72,34 @@ export function ConnectedTeacherDay({account,beforeDetails,afterDetails}:{accoun
 function ConnectedTeacherTasks({tasks}:{tasks:DayAccount['tasks']}){
  const open=tasks.filter(task=>task.status!=='Completed');
  return <TeacherPanel title="Your assigned work" description="Work shared with you by your school" action={<TeacherBadge tone={open.length?'sand':'neutral'}>{open.length} open</TeacherBadge>}>
-  {tasks.length?<div className="tr-panel-body">{tasks.map(task=><article className="tr-connected-task" key={task.id}><div><h3>{task.title}</h3><p>{task.description}</p><small>Due {task.dueDate}</small></div><TeacherBadge tone={task.status==='Completed'?'sage':'sand'}>{task.status}</TeacherBadge></article>)}</div>:<TeacherEmpty icon="check" title="A clear start" description="No tasks assigned yet. Work from your school will appear here."/>}
+  {tasks.length?<div className="tr-panel-body">{tasks.map(task=><article className="tr-connected-task" key={task.id}>
+    <div>
+     <h3>{task.title}</h3>
+     {task.description&&<p>{task.description}</p>}
+     <RecordFacts items={[
+      ['Assigned',task.createdAt&&<SchoolTimestamp at={task.createdAt}/>],
+      ['Due date',validTaskDate(task.dueDate)?<RecordDate day={task.dueDate}/>:task.dueDate||'No due date'],
+      ['Last submission',task.lastSubmittedAt&&<SchoolTimestamp at={task.lastSubmittedAt}/>],
+      ['Completed',task.completedAt&&<SchoolTimestamp at={task.completedAt}/>],
+     ]}/>
+    </div>
+    <TeacherBadge tone={task.status==='Completed'?'sage':'sand'}>{task.status==='Submitted'?'Awaiting review':task.status}</TeacherBadge>
+  </article>)}</div>:<TeacherEmpty icon="check" title="No tasks assigned yet" description="Tasks from your school will appear here."/>}
  </TeacherPanel>;
 }
 
 export function ConnectedTeacherScreen({account,screen}:{account:TeacherAccount;screen:ConnectedTeacherPageId}){
  const current=connectedTeacherPages.find(page=>page.id===screen)!;
- const classesView=account.classes.length?<>{account.classes.map(cls=><TeacherPanel key={cls.id} title={cls.name} description={[cls.role,cls.subjects.length?'Teaches '+cls.subjects.join(', '):'',cls.room,cls.campus].filter(Boolean).join(' · ')} action={<TeacherBadge tone="neutral">{cls.students.length} {cls.students.length===1?'student':'students'}</TeacherBadge>}><div className="tr-panel-body">{cls.students.length?<ul className="tr-class-roster" aria-label={cls.name+' roster'}>{cls.students.map(student=><li key={student.id}><strong>{student.name}</strong><small>Admission no. {student.admissionNo} · {student.grade}</small></li>)}</ul>:<p className="tr-form-help">No students have been added to this class roster yet.</p>}</div></TeacherPanel>)}</>:<TeacherPanel title="My classes"><TeacherEmpty icon="people" title="No classes assigned yet" description="When your school creates a class and assigns you as its class teacher or a subject teacher, the class and its roster will appear here."/></TeacherPanel>;
+ const classesView=account.classes.length?<>{account.classes.map(cls=>
+  <TeacherPanel key={cls.id} title={cls.name} description={cls.role}
+    action={<TeacherBadge tone="neutral">{cls.students.length} {cls.students.length===1?'student':'students'}</TeacherBadge>}>
+    <div className="tr-panel-body">
+      <RecordFacts items={[['Subjects',cls.subjects.join(', ')],['Room',cls.room],['Campus',cls.campus]]}/>
+      {cls.students.length?<ul className="tr-class-roster" aria-label={cls.name+' roster'}>
+        {cls.students.map(student=><li key={student.id}><strong>{student.name}</strong><small>Admission no. {student.admissionNo} · {student.grade}</small></li>)}
+      </ul>:<p className="tr-form-help">No students have been added to this class yet.</p>}
+    </div>
+  </TeacherPanel>)}</>:<TeacherPanel title="My classes"><TeacherEmpty icon="people" title="No classes assigned yet" description="Your classes and students will appear here once the school assigns you a class or subject."/></TeacherPanel>;
  return <>{screen!=='today'&&<TeacherHeading eyebrow={current.group} title={current.label} description={pageDescriptions[screen]??[account.school,account.department&&account.department!=='Not assigned'?account.department:account.academicYear].join(' · ')}/>}
  {screen==='today'?<ConnectedTeacherDay account={account} beforeDetails={account.classes.some(item=>item.role==='Class teacher')&&<ParentTeacherMessageSummary workspaceId={account.workspaceId}>
    <Link className="button" href="/teacher/messages">Open parent messages</Link>

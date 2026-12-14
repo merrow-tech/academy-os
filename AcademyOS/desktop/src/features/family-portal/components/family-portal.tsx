@@ -1,5 +1,6 @@
 'use client';
 
+import {SchoolHours,RecordDate,RecordFacts} from '@/shared/ui/record-facts';
 import {DashboardHeading} from '@/shared/ui/dashboard-heading';
 
 import {useState,type FormEvent} from 'react';
@@ -37,6 +38,10 @@ import {AppEmpty,AppError,AppLoading,SummaryStrip} from '@/shared/ui/workspace-d
 const endpoint = '/api/family';
 const homeworkStatus = {not_received:'Not received',received:'Received',graded:'Graded'};
 
+export function FamilyStudentDetails({name,className,campus,school}:{name:string;className:string;campus:string;school:string}) {
+  return <RecordFacts items={[['Student',name],['Class',className],['Campus',campus],['School',school]]}/>;
+}
+
 export function FamilyPortal({account}:{account:{name:string;email:string;photoUrl?:string}}) {
   const access = useAcademicResource<{choices:FamilyChoice[]}>(endpoint,false,['family_links','workspaces']);
   const [selected,setSelected] = useState('');
@@ -50,7 +55,8 @@ export function FamilyPortal({account}:{account:{name:string;email:string;photoU
     <div className="family-heading">
       <DashboardHeading role={current?.role}>
         <h1>{current?.role==='student' ? 'My school day' : current ? 'Parent home' : 'Family portal'}</h1>
-        {current?.student && <p>{[current.student.name,current.student.className || current.student.grade,current.student.campus,current.school].filter(Boolean).join(' · ')}</p>}
+        {current?.student && <FamilyStudentDetails name={current.student.name} className={current.student.className || current.student.grade}
+          campus={current.student.campus} school={current.school}/>}
       </DashboardHeading>
       {active.length>1 && <label className="family-switch">Switch student
         <select value={current?.id ?? ''} onChange={event=>{setReview(undefined);setSelected(event.target.value)}}>
@@ -111,7 +117,7 @@ function AcceptAccess({choice,onAccepted}:{choice:FamilyChoice;onAccepted:()=>vo
 }
 
 function ratio(present:number,total:number) {
-  return total ? Math.round(100*present/total)+'%' : 'Not yet';
+  return total ? Math.round(100*present/total)+'%' : 'No data';
 }
 
 function StudentDay({link,guardian,child,review}:{link:string;guardian:boolean;child:string;review?:{camp:string;attempt:number}}) {
@@ -155,29 +161,32 @@ export function FamilyDayOverview({day,notices}:{day:FamilyDay;notices:React.Rea
     <section className="family-today" id="family-attendance" aria-labelledby="family-attendance-title">
       <h2 id="family-attendance-title" className="app-sr-only">Attendance</h2>
       <SummaryStrip entries={[
-        {label:'Attendance today',value:attendance.today ?? 'Awaiting register'},
-        {label:'Attendance this month',value:ratio(attendance.monthOnSite,attendance.monthRecorded),note:attendance.monthRecorded?`${attendance.monthOnSite} of ${attendance.monthRecorded} school days present`:'No registers finalized this month'},
-        ...(day.yearLabel?[{label:'Attendance this year',value:ratio(attendance.yearOnSite,attendance.yearRecorded),note:attendance.yearRecorded?`${day.yearLabel} · ${attendance.yearOnSite} of ${attendance.yearRecorded} days`:day.yearLabel+' · no registers yet'}]:[]),
-        {label:'Periods today',value:day.periods.length,note:day.periods.length?`${day.periods[0].startsAt} to ${day.periods[day.periods.length-1].endsAt}`:'No periods scheduled'},
-        {label:'Homework',value:day.homework.length,note:day.homework.length?'Open assignments from your class':'Nothing set right now'},
+        {label:'Attendance today',value:attendance.today ?? 'Pending',note:!attendance.today?'The school has yet to confirm attendance':undefined},
+        {label:'Attendance this month',value:ratio(attendance.monthOnSite,attendance.monthRecorded),note:attendance.monthRecorded?`${attendance.monthOnSite} of ${attendance.monthRecorded} school days present`:'No days counted yet this month'},
+        ...(day.yearLabel?[{label:'Attendance this year',value:ratio(attendance.yearOnSite,attendance.yearRecorded),note:attendance.yearRecorded?`${attendance.yearOnSite} of ${attendance.yearRecorded} days present in ${day.yearLabel}`:'No days counted yet in '+day.yearLabel}]:[]),
+        {label:'Periods today',value:day.periods.length,note:day.periods.length?<><SchoolHours from={day.periods[0].startsAt} to={day.periods[day.periods.length-1].endsAt}/> school time</>:'No periods scheduled'},
+        {label:'Homework',value:day.homework.length,note:day.homework.length?'Select a title for instructions':'Nothing set right now'},
       ]}/>
-      <p className="family-footnote">Attendance uses the latest finalized mark each day. Late counts as present and excused days are excluded from percentages.</p>
+      <p className="family-footnote">We count the last attendance entry the school confirms each day. Late arrivals count as present. Excused absences do not affect the percentage.</p>
     </section>
     <div className="family-day-grid">
       <section className="family-panel" id="family-timetable" aria-labelledby="family-timetable-title">
         <h2 id="family-timetable-title">Today’s timetable</h2>
         {day.periods.length ? <ul className="family-list">{day.periods.map(period=><li className="family-period" key={period.id}>
-          <time>{period.startsAt}–{period.endsAt}</time>
-          <div><strong>{period.subject}</strong><small>{[period.teacher,period.room].filter(Boolean).join(' · ')}</small></div>
-          {period.covered && <Badge tone="neutral">Cover</Badge>}
+          <SchoolHours from={period.startsAt} to={period.endsAt}/>
+          <div><strong>{period.subject}</strong>
+            {(period.teacher||period.covered)&&<small>{period.covered?'Substitute teacher':'Teacher'}{period.teacher&&' — '+period.teacher}</small>}
+            {period.room&&<small>Location — {period.room}</small>}
+          </div>
         </li>)}</ul> : <p>No periods scheduled today.</p>}
       </section>
       <section className="family-panel" id="family-homework" aria-labelledby="family-homework-title">
         <h2 id="family-homework-title">Homework</h2>
         {day.homework.length ? <ul className="family-list">{day.homework.map(item=><li key={item.id}>
-          <details><summary><span><strong>{item.title}</strong><small>{item.subject} · Due {dateLabel(item.dueDate)}</small></span>
+          <details><summary><span><strong>{item.title}</strong><small>{item.subject}</small><small>Due <RecordDate day={item.dueDate}/></small></span>
             <Badge tone="neutral">{item.status==='closed'?'Closed':homeworkStatus[item.progress]}</Badge></summary>
             <p className="family-long">{item.instructions}</p>
+            {item.status==='closed'&&<small>Teacher’s record — {homeworkStatus[item.progress]}</small>}
           </details>
         </li>)}</ul> : <p>No current homework from your class.</p>}
       </section>

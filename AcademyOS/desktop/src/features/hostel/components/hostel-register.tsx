@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {
@@ -100,7 +101,9 @@ export function HostelBoard({workspaceId}:{workspaceId:string}) {
           <h2 ref={heading} id="hostel-register-title" tabIndex={-1}>
             {room?.name??'Room and bed register'}
           </h2>
-          {room ? <p>{campuses?.find(item=>item.id===room.campusId)?.name} · {room.occupied} occupied · {room.free} free</p>
+          {room ? <RecordFacts items={[
+            ['Campus',campuses?.find(item=>item.id===room.campusId)?.name],['Occupied beds',room.occupied],['Free beds',room.free],
+          ]}/>
             : <p>Rooms, their beds and which boarder sleeps where.</p>}
         </div>
         {room ? (canManageRoom && <button type="button" className="button primary"
@@ -127,8 +130,9 @@ export function HostelBoard({workspaceId}:{workspaceId:string}) {
             return <li key={bed.id} className="arts-asset-row">
               <div className="arts-asset-main">
                 <h3>{bed.label}</h3>
-                {bed.assignmentId && <p>{bed.studentName??'Student no longer at this campus'}
-                  {bed.reference && <> · {bed.reference}</>}</p>}
+                {bed.assignmentId && <RecordFacts items={[
+                ['Boarder',bed.studentName??'Student no longer at this campus'],['Admission no.',bed.reference],
+                ]}/>}
               </div>
               <div className="arts-asset-controls">
                 <Badge tone={bed.assignmentId?'blue':'sage'}>{bed.assignmentId?'Occupied':'Free'}</Badge>
@@ -150,7 +154,7 @@ export function HostelBoard({workspaceId}:{workspaceId:string}) {
               <p>{campuses?.find(entry=>entry.id===item.campusId)?.name}</p>
             </div>
             <div className="hostel-room-occupancy">
-              <span>{item.occupied} occupied · {item.free} free</span>
+              <span>{item.occupied} of {item.total} beds occupied, {item.free} free</span>
               {item.total>0 && <meter aria-label={item.name+' occupancy'} value={item.occupied} max={item.total}/>}
             </div>
             <button type="button" className="button" aria-label={'View beds in '+item.name}

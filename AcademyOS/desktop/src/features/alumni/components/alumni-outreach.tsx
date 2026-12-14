@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import type {AlumniEvent,AlumniPerson,AlumniSnapshot,AlumniView} from '@/features/alumni/lib/alumni-outreach';
@@ -11,7 +12,7 @@ import '@/shared/styles/department-surface.css';
 import './alumni-outreach.css';
 
 const endpoint='/api/staff/alumni';
-const calendar=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
+
 const inputDate=new Intl.DateTimeFormat('en-CA',{
   timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
 });
@@ -93,7 +94,7 @@ export function AlumniOutreach({workspaceId}:{workspaceId:string}) {
     {data&&!selected&&<p className="arts-assets-message">Ask School Admin to assign you to a campus.</p>}
     <section id="alumni-upcoming" className="arts-assets" aria-labelledby="alumni-upcoming-heading" aria-busy={loading}>
       <header className="arts-assets-heading">
-        <div><h2 id="alumni-upcoming-heading">Upcoming events</h2><p>Times shown in IST</p></div>
+        <div><h2 id="alumni-upcoming-heading">Upcoming events</h2><p>Event times use India Standard Time (IST).</p></div>
         {selected&&<button type="button" className="button primary" disabled={!canEdit}
           onClick={event=>open(event.currentTarget,'events')}>Schedule event</button>}
       </header>
@@ -132,9 +133,10 @@ export function AlumniOutreach({workspaceId}:{workspaceId:string}) {
           <div className="alumni-row">
             <div>
               <h3>{person.name}</h3>
-              <p>Class of {person.batch}{person.city?' · '+person.city:''}</p>
-              {(person.occupation||person.organisation)&&<p>{[person.occupation,person.organisation].filter(Boolean).join(' · ')}</p>}
-              {(person.email||person.phone)&&<p>{[person.email,person.phone].filter(Boolean).join(' · ')}</p>}
+              <RecordFacts items={[
+                ['Class of',person.batch],['City',person.city],['Occupation',person.occupation],
+                ['Organisation',person.organisation],['Email',person.email],['Phone',person.phone],
+              ]}/>
             </div>
             <button type="button" className="button" disabled={!canEdit} aria-label={'Edit '+person.name}
               onClick={event=>open(event.currentTarget,'directory',person)}>Edit</button>
@@ -161,8 +163,10 @@ function EventRow({item,editable,onEdit}:{item:AlumniEvent;editable:boolean;onEd
     <div className="alumni-row">
       <div>
         <h3>{item.title}</h3>
-        <p><time dateTime={item.startsAt}>{calendar.formatRange(new Date(item.startsAt),new Date(item.endsAt))}</time></p>
-        <p>{item.venue}</p>
+        <RecordFacts items={[
+          ['Starts (IST)',<RecordTime key="start" at={item.startsAt} timezone="Asia/Kolkata"/>],
+          ['Ends (IST)',<RecordTime key="end" at={item.endsAt} timezone="Asia/Kolkata"/>],['Venue',item.venue],
+        ]}/>
         {item.description&&<p>{item.description}</p>}
         <Badge tone={item.status==='cancelled'?'rose':item.status==='completed'?'sage':'blue'}>{statuses[item.status]}</Badge>
       </div>

@@ -8,8 +8,8 @@ export type TeacherAccount=Omit<StaffAccount,'schoolLogo'|'schoolInitials'> & {s
 const storageKey='academyos.teacher-preview.v1';
 type Store={account:TeacherAccount|null;state:TeacherState;ready:boolean;online:boolean;storageError:string;toast:string;sample:boolean;update:(change:(state:TeacherState)=>TeacherState,message?:string)=>void;notify:(message:string)=>void};
 const Context=createContext<Store|null>(null);
-export function TeacherProvider({children,account=null,sample=false}:{children:ReactNode;account?:TeacherAccount|null;sample?:boolean}){
- const [state,setState]=useState(createTeacherState),[ready,setReady]=useState(sample),[online,setOnline]=useState(true),[storageError,setStorageError]=useState(''),[toast,notify]=useState('');
+export function TeacherProvider({children,account=null,sample=false,referenceDate}:{children:ReactNode;account?:TeacherAccount|null;sample?:boolean;referenceDate?:string}){
+ const [state,setState]=useState(()=>createTeacherState(referenceDate)),[ready,setReady]=useState(sample),[online,setOnline]=useState(true),[storageError,setStorageError]=useState(''),[toast,notify]=useState('');
  useEffect(()=>{
   if(account||sample){setReady(true);return}
   try{const raw=localStorage.getItem(storageKey);if(raw){const saved=JSON.parse(raw);if(validTeacherState(saved))setState(removeLegacyTeacherIdentity(saved));else notify('An older teacher preview could not be restored. A fresh sample workspace is ready.')}}catch{setStorageError('Device storage is unavailable. Changes will last for this tab only.')}

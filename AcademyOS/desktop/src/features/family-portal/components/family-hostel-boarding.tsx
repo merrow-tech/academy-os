@@ -1,12 +1,13 @@
 'use client';
 
+import {RecordTime} from '@/shared/ui/record-facts';
 import type {FamilyHostelBoarding,FamilyHostelLeave,FamilyHostelRollCall} from '@/features/hostel/lib/family-hostel';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {dateLabel} from '@/shared/lib/dates';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
 
 const leaveLabels:Record<FamilyHostelLeave['status'],string>={
-  pending:'Awaiting approval',approved:'Approved',declined:'Declined',expired:'Leave window passed',
+  pending:'Awaiting approval',approved:'Approved',declined:'Declined',expired:'Leave dates have passed',
   on_leave:'Out on approved leave',overdue:'Return overdue',returned:'Returned to hostel',
 };
 const rollCallLabels:Record<FamilyHostelRollCall['status'],string>={
@@ -29,8 +30,8 @@ export function FamilyHostelBoarding({link}:{link:string}) {
     {error && <p role="alert" className="error">{error}</p>}
     {data && (assignment?<dl className="family-boarding-summary" aria-live="polite">
       <div>
-        <dt>Room and bed</dt>
-        <dd><strong>{assignment.roomName} · {assignment.bedLabel}</strong>
+        <dt>Room</dt>
+        <dd><strong>{assignment.roomName}</strong><p>Bed — {assignment.bedLabel}</p>
           <p>{assignment.campusName}</p>
         </dd>
       </div>
@@ -53,15 +54,14 @@ export function FamilyHostelBoarding({link}:{link:string}) {
 
 function LeaveStatus({leave,timezone}:{leave:FamilyHostelLeave|null;timezone:string}) {
   if (!leave) return <strong>No leave recorded</strong>;
-  const clock=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:timezone});
-  const time=(value:string)=><time dateTime={value}>{clock.format(new Date(value))}</time>;
+  const time=(value:string)=><RecordTime at={value} timezone={timezone}/>;
   const scheduled=leave.status==='approved' || leave.status==='pending';
 
   return <>
     <strong>{leaveLabels[leave.status]}</strong>
     {scheduled && <p>Starts {time(leave.startsAt)}</p>}
     {(scheduled || leave.status==='on_leave' || leave.status==='overdue') && <p>Expected return {time(leave.expectedReturnAt)}</p>}
-    {leave.returnedAt && <p>{time(leave.returnedAt)}</p>}
+    {leave.returnedAt && <p>Returned {time(leave.returnedAt)}</p>}
     {(leave.status==='expired' || leave.status==='declined') && <p>Requested start {time(leave.startsAt)}</p>}
   </>;
 }

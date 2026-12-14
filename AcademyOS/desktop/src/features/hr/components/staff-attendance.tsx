@@ -36,7 +36,7 @@ export function StaffAttendance({workspaceId,view}:{workspaceId:string;view:View
   return <section id="staff-attendance" className="arts-assets" aria-labelledby="staff-attendance-title">
     <header className="arts-assets-heading">
       <div><h2 id="staff-attendance-title">Staff attendance</h2>
-        <p>Mark daily attendance. Approved leave appears automatically.</p></div>
+        <p>Mark each person present or absent for the selected date. Approved leave appears automatically.</p></div>
       <button type="button" className="button" disabled={resource.loading} onClick={resource.reload}>Refresh</button>
     </header>
     <div className="arts-assets-filters">
@@ -75,8 +75,8 @@ export function StaffAttendance({workspaceId,view}:{workspaceId:string;view:View
         <div className="arts-asset-controls">
           <Badge tone={tones[row.status]}>{staffAttendanceStatuses[row.status]}</Badge>
           {row.editable&&row.status!=='on_leave'&&<button className="button" type="button" disabled={resource.loading}
-            aria-label={'Mark attendance for '+row.name} onClick={()=>setEditing(row)}>
-            {row.status==='unmarked'?'Mark attendance':'Edit mark'}
+            aria-label={(row.status==='unmarked'?'Mark':'Edit')+' attendance for '+row.name} onClick={()=>setEditing(row)}>
+            {row.status==='unmarked'?'Mark attendance':'Edit attendance'}
           </button>}
         </div>
       </li>)}

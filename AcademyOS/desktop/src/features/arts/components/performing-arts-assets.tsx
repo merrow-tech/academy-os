@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useEffect,useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {artsReservationChangeEvent} from '@/features/arts/lib/arts-performances';
@@ -114,13 +115,17 @@ export function DepartmentAssets({workspaceId,department='arts'}:{workspaceId:st
         <div className="arts-asset-main">
           <h3>{record.name} <small>{record.code}</small></h3>
           {'category' in record ? <>
-            <p>{[record.category,campusNames.get(record.campusId),record.location].filter(Boolean).join(' · ')}</p>
-            {record.nextReservedOn && <p>{record.nextReservedOn===data.today?'Reserved today':'Reserved '+dateLabel(record.nextReservedOn)}</p>}
-            {record.conditionNote && <p>{record.conditionNote}</p>}
+            <RecordFacts items={[
+              ['Category',record.category],['Campus',campusNames.get(record.campusId)],['Location',record.location],
+              ['Next reservation',record.nextReservedOn&&(record.nextReservedOn===data.today?'Today':<RecordDate day={record.nextReservedOn}/>)],
+              ['Condition notes',record.conditionNote],
+            ]}/>
           </> : <>
-            <p>{record.borrowerName} · {record.borrowerKind==='student'?'Student':'Staff'} · {campusNames.get(record.campusId)}</p>
-            <p>Issued {dateLabel(record.issuedOn)} · Due {dateLabel(record.dueOn)}{record.returnedOn && ' · Returned '+dateLabel(record.returnedOn)}</p>
-            {record.returnNote && <p>{record.returnNote}</p>}
+            <RecordFacts items={[
+              [record.borrowerKind==='student'?'Student':'Staff member',record.borrowerName],['Campus',campusNames.get(record.campusId)],
+              ['Issued',<RecordDate day={record.issuedOn}/>],['Due back',<RecordDate day={record.dueOn}/>],
+              ['Returned',record.returnedOn&&<RecordDate day={record.returnedOn}/>],['Return notes',record.returnNote],
+            ]}/>
           </>}
         </div>
         <div className="arts-asset-controls">
@@ -189,7 +194,9 @@ function AssetEditor({editor,config,workspaceId,campuses,campus,today,busy,error
   return <Modal title={title} eyebrow="" className="arts-asset-editor" onClose={onClose} closeOnBackdrop={!busy}>
     <form className="modal-body" onSubmit={onSave}>
       <fieldset disabled={busy}>
-        {!assetForm && <p className="arts-asset-context"><strong>{asset?.name ?? loan?.name}</strong> · {asset?.code ?? loan?.code}{loan && ' · '+loan.borrowerName}</p>}
+        {!assetForm && <RecordFacts items={[
+          ['Item',asset?.name??loan?.name],['Item code',asset?.code??loan?.code],['Borrower',loan?.borrowerName],
+        ]}/>}
         {assetForm && <>
           <Field label="Asset name"><input name="name" required maxLength={100} defaultValue={asset?.name} placeholder={config.example}/></Field>
           <div className="arts-asset-fields">

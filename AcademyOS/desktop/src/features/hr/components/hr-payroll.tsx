@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
@@ -157,12 +158,12 @@ export function HrPayroll({workspaceId}:{workspaceId:string}) {
       <p>{data.workdays} school workdays through {dateLabel(data.through,{day:'numeric',month:'short',year:'numeric'})}.
         {' '}{locked?'Attendance and amounts were saved at submission.':'Attendance uses the current school calendar. Pay adjustments are entered manually.'}</p>
       {data.status==='approved'&&<p>Approved amounts are locked. Record each payout after you make the payment.</p>}
-      {data.payoutCounts&&<p>
-        <strong>{data.payoutCounts.unpaid}</strong> unpaid · <strong>{data.payoutCounts.paid}</strong> paid
-        {data.payoutCounts.notDue>0&&<> · {data.payoutCounts.notDue} with no payout due</>}
-      </p>}
+      {data.payoutCounts&&<RecordFacts items={[
+        ['Staff still unpaid',data.payoutCounts.unpaid],['Staff paid',data.payoutCounts.paid],
+        ['No payout due',data.payoutCounts.notDue>0&&data.payoutCounts.notDue],
+      ]}/>}
       {data.status==='submitted'&&<p>The Director can approve this payroll or return it to HR for changes.</p>}
-      {data.status==='returned'&&<p data-ph-no-capture><strong>Director feedback</strong> · {data.decisionNote}</p>}
+      {data.status==='returned'&&<p data-ph-no-capture><strong>Director feedback</strong><br/>{data.decisionNote}</p>}
       {!data.calendarReady&&<p>Ask School Admin to set the working week so attendance days can be counted.</p>}
     </div>}
     {data?.hasDraft&&!data.records.length&&<p className="arts-assets-message">
@@ -173,12 +174,12 @@ export function HrPayroll({workspaceId}:{workspaceId:string}) {
     {!!data?.records.length&&<ul className="arts-assets-list" aria-label="Monthly payroll register">
       {data.records.map(staff=><li key={staff.id} className="arts-asset-row hr-payroll-row">
         <div className="arts-asset-main"><h3>{staff.name}</h3><p>{staff.role}</p>
-          {staff.historical&&<p>Historical campus record</p>}
+          {staff.historical&&<p>This is a past staff record for this campus.</p>}
           {staff.sharedCampus&&<p>Shared campus staff. Review the other campus attendance before setting amounts.</p>}
         </div>
         <AttendanceCounts staff={staff}/>
         <div className="arts-asset-controls hr-payroll-actions">
-          {staff.grossPaise===null?<span>Amounts pending</span>:<strong>{money(staff.grossPaise+staff.extrasPaise-staff.deductionsPaise)}</strong>}
+          {staff.grossPaise===null?<span>Pay amounts missing</span>:<strong>Net pay {money(staff.grossPaise+staff.extrasPaise-staff.deductionsPaise)}</strong>}
           <button type="button" className="button" disabled={loading||creating||submitting}
             aria-label={(locked?'View':'Edit')+' payroll amounts for '+staff.name}
             onClick={()=>setEditing(staff)}>{locked?'View amounts':staff.grossPaise===null?'Enter amounts':'Edit amounts'}</button>

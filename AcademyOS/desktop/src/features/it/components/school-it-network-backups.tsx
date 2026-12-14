@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useEffect,useState,type FormEvent} from 'react';
 import {
   backupOutcomes,outageFilters,type BackupCampus,type BackupJob,type ItNetworkBackupPage,type NetworkOutage,type OutageFilter,
@@ -9,7 +10,7 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {Metrics} from '@/shared/ui/workspace-data';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
-import {dateFormat} from '@/shared/lib/dates';
+
 
 const endpoint='/api/staff/it/network-backups';
 type View='outages'|'backups'|'runs';
@@ -39,7 +40,7 @@ export function SchoolItNetworkBackups({workspaceId,campusId}:{workspaceId:strin
   if (view==='runs' && job) params.set('job',job.id);
   const {data,error,loading,reload}=useAcademicResource<ItNetworkBackupPage>(endpoint+'?'+params,true);
   const counts=data?.counts;
-  const clock=data?dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:data.timezone}):null;
+
 
   useEffect(()=>{
     function refreshVisible() {if (!document.hidden) reload()}
@@ -59,9 +60,7 @@ export function SchoolItNetworkBackups({workspaceId,campusId}:{workspaceId:strin
     return data?.campuses.find(campus=>campus.id===id)?.name;
   }
 
-  function time(value:string) {
-    return <time dateTime={value}>{clock?.format(new Date(value))}</time>;
-  }
+
 
   function openCreate() {
     if (view==='runs' && job) setEditor({kind:'record_run',id:crypto.randomUUID(),job});
@@ -95,7 +94,7 @@ export function SchoolItNetworkBackups({workspaceId,campusId}:{workspaceId:strin
     <Metrics entries={[
       {label:'Open outages',value:counts?.openOutages??'—',note:'Reported and not yet resolved'},
       {label:'Failed backups',value:counts?.failedBackups??'—',note:'Jobs whose latest run failed'},
-      {label:'Overdue backups',value:counts?.overdueBackups??'—',note:'Past the next due time'},
+      {label:'Overdue backups',value:counts?.overdueBackups??'—',note:'Jobs past their scheduled backup time'},
     ]}/>
     <nav className="arts-assets-tabs" aria-label="Network and backup views">
       <button type="button" className="button" aria-pressed={view==='outages'} onClick={()=>chooseView('outages')}>Network outages</button>
@@ -109,7 +108,7 @@ export function SchoolItNetworkBackups({workspaceId,campusId}:{workspaceId:strin
       </select>
     </div>}
     {view==='runs' && job && <header className="arts-assets-heading">
-      <h3>{job.name} · Run history</h3>
+      <h3>Run history for {job.name}</h3>
       <button type="button" className="button" onClick={()=>chooseView('backups')}>Back to backup jobs</button>
     </header>}
     {notice && <p role="status" className="arts-assets-message">{notice}</p>}
@@ -121,19 +120,25 @@ export function SchoolItNetworkBackups({workspaceId,campusId}:{workspaceId:strin
       {data.records.map(record=><li className="arts-asset-row school-it-row" key={record.id}>
         {'service' in record?<><div className="arts-asset-main">
           <h3>{record.service}</h3>
-          <p>{campusName(record.campusId)} · Started {time(record.startedAt)}</p>
           <p className="school-it-note">{record.summary}</p>
-          {record.restoredAt && <p className="school-it-note">Restored {time(record.restoredAt)} · {record.resolution}</p>}
+          <RecordFacts items={[
+            ['Campus',campusName(record.campusId)],
+            ['Outage started',<RecordTime key="start" at={record.startedAt} timezone={data.timezone}/>],
+            ['Service restored',record.restoredAt&&<RecordTime key="end" at={record.restoredAt} timezone={data.timezone}/>],
+            ['Resolution',record.restoredAt&&record.resolution],
+          ]}/>
         </div><div className="arts-asset-controls">
           <Badge tone={record.restoredAt?'sage':'rose'}>{record.restoredAt?'Restored':'Open outage'}</Badge>
           {!record.restoredAt && <button type="button" className="button" aria-label={'Mark restored '+record.service}
             onClick={()=>setEditor({kind:'restore',id:record.id,outage:record})}>Mark restored</button>}
         </div></>:'intervalHours' in record?<><div className="arts-asset-main">
           <h3>{record.name}</h3>
-          <p>{campusName(record.campusId)} · Every {record.intervalHours} {record.intervalHours===1?'hour':'hours'}</p>
-          <p>Last successful backup {record.lastSuccessAt?time(record.lastSuccessAt):'· No success recorded'}</p>
-          <p>Next due {time(record.nextDueAt)}</p>
-          {record.lastRunAt && record.lastOutcome==='failed' && <p>Last failure {time(record.lastRunAt)}</p>}
+          <RecordFacts items={[
+            ['Campus',campusName(record.campusId)],['Schedule',record.intervalHours===1?'Every hour':'Every '+record.intervalHours+' hours'],
+            ['Last successful backup',record.lastSuccessAt?<RecordTime key="success" at={record.lastSuccessAt} timezone={data.timezone}/>:'None recorded'],
+            ['Latest failure',record.lastRunAt&&record.lastOutcome==='failed'&&<RecordTime key="failed" at={record.lastRunAt} timezone={data.timezone}/>],
+            [record.overdue?'Overdue since':'Next backup due',<RecordTime key="due" at={record.nextDueAt} timezone={data.timezone}/>],
+          ]}/>
         </div><div className="arts-asset-controls">
           {record.lastOutcome==='failed' && <Badge tone="rose">Failed</Badge>}
           {record.overdue && <Badge tone="sand">Overdue</Badge>}
@@ -146,7 +151,7 @@ export function SchoolItNetworkBackups({workspaceId,campusId}:{workspaceId:strin
           <button type="button" className="button" aria-label={'Edit backup job '+record.name}
             onClick={()=>setEditor({kind:'edit_job',id:record.id,job:record})}>Edit</button>
         </div></>:<><div className="arts-asset-main">
-          <h3>{time(record.finishedAt)}</h3>
+          <h3>Run finished <RecordTime at={record.finishedAt} timezone={data.timezone}/></h3>
           {record.note && <p className="school-it-note">{record.note}</p>}
         </div><Badge tone={record.outcome==='failed'?'rose':'sage'}>{backupOutcomes[record.outcome]}</Badge></>}
       </li>)}

@@ -1,17 +1,21 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useId,useRef,useState,type FormEvent} from 'react';
 import {
   careerGuidanceEndpoint as endpoint,careerGuidanceParticipantLimit,
   type CareerGuidanceClass,type CareerGuidancePage,type CareerGuidanceSession,type CareerGuidanceStudent,
 } from '@/features/counselling/lib/counselling';
-import {CounsellingError,CounsellingPages,counsellingDateLabel,counsellingUrl,saveCounselling} from './counselling-controls';
+import {CounsellingError,CounsellingPages,counsellingUrl,saveCounselling} from './counselling-controls';
 import {Modal} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
 
-function sessionTime(session: CareerGuidanceSession) {
-  return counsellingDateLabel(session.sessionOn)+' at '+session.startsAt;
+function SessionInfo({session}:{session:CareerGuidanceSession}) {
+  return <RecordFacts items={[
+    ['Class',session.className],['Campus',session.campusName],
+    ['Session',<><RecordDate day={session.sessionOn}/> at <SchoolHours from={session.startsAt}/></>],
+  ]}/>;
 }
 
 export function CounsellingCareerGuidance({workspaceId}:{workspaceId:string}) {
@@ -45,8 +49,7 @@ export function CounsellingCareerGuidance({workspaceId}:{workspaceId:string}) {
     {!!resource.data?.records.length&&<ul className="counselling-rows" aria-label="Upcoming career guidance sessions">
       {resource.data.records.map(session=><li className="counselling-row" key={session.id}>
         <div><h3>{session.topic}</h3>
-          <p><time dateTime={session.sessionOn+'T'+session.startsAt}>{sessionTime(session)}</time></p>
-          <p>{session.className}{session.campusName&&' · '+session.campusName}</p>
+          <SessionInfo session={session}/>
         </div>
         <div className="counselling-actions">
           <span className="counselling-status">{session.participants} {session.participants===1?'student':'students'}</span>
@@ -167,7 +170,7 @@ function CareerGuidanceParticipants({workspaceId,session,onCancelled}:{workspace
     <CounsellingError error={students.error} retry={students.reload}/>
     {students.loading&&<AppLoading label="Opening the private participant list…"/>}
     {students.data&&<>
-      <div><h3 className="counselling-header">{session.topic}</h3><p>{session.className} · {sessionTime(session)}</p></div>
+      <div><h3 className="counselling-header">{session.topic}</h3><SessionInfo session={session}/></div>
       <ul className="counselling-rows" aria-label="Students scheduled for this session">
         {students.data.records.map(student=><li className="counselling-row" key={student.id}>
           <span>{student.name}{student.reference?' ('+student.reference+')':''}</span>

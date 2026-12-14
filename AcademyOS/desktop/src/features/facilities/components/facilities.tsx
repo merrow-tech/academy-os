@@ -1,11 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {facilitiesFilters,facilitiesPhotoLimit,facilitiesPriorities,facilitiesStatuses,
   type FacilitiesAction,type FacilitiesCampus,type FacilitiesFilter,type FacilitiesOrder,
   type FacilitiesPage,type FacilitiesSummary,type FacilitiesView,
 } from '@/features/facilities/lib/facilities';
-import {dateLabel} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {AppError,AppLoading,AppToast} from '@/shared/ui/workspace-data';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -83,19 +84,22 @@ export function FacilitiesOrders({workspaceId,view}:{workspaceId:string;view:Exc
       {data.records.map(order=><li className="arts-asset-row facilities-order" key={order.id}>
         <div className="arts-asset-main">
           <h3>{order.title}</h3>
-          <p>{campusNames.get(order.campusId)} · {order.location} · {dateLabel(order.date)} {order.date.slice(0,4)}</p>
-          {!teacher && order.reporter && <p>Reported by {order.reporter}</p>}
           <p className="facilities-note">{order.description}</p>
-          {order.assignedTo && <p>Assigned to {order.assignee??'a former staff member'}</p>}
-          {order.resolution && <p className="facilities-note"><strong>Resolution</strong> {order.resolution}</p>}
+          <RecordFacts items={[
+            ['Campus',campusNames.get(order.campusId)],['Location',order.location],
+            ['Reported on',<RecordDate key="reported" day={order.date}/>],['Reported by',!teacher&&order.reporter],
+            ['Assigned to',order.assignedTo?order.assignee??'Former staff member':order.status==='reported'?'Not assigned':null],
+            ['Resolution',order.resolution],
+          ]}/>
           {order.hasPhoto && <p><a className="text-button" href={facilitiesUrl(workspaceId,view,{photo:order.id})}
             target="_blank" rel="noreferrer">Open completion photo</a></p>}
-          {order.history.length>1 && <details>
+          {order.history.length>0 && <details className="purchase-history">
             <summary>Recent activity</summary>
-            <ul>{order.history.map(event=><li key={event.action+event.at}>
-              {eventNames[event.action]} · {new Date(event.at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}
-              {event.detail && <> · {event.detail}</>}
-            </li>)}</ul>
+            <ol>{[...order.history].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map(event=><li key={event.action+event.at}>
+              <strong>{eventNames[event.action]}</strong>
+              <SchoolTimestamp at={event.at}/>
+              {event.detail&&<p>{event.detail}</p>}
+            </li>)}</ol>
           </details>}
         </div>
         <div className="arts-asset-controls">
@@ -173,7 +177,9 @@ function FacilitiesEditor({workspaceId,editor,data,campusId,onClose,onSaved}:{
   return <Modal title={titles[action]} eyebrow="" className="arts-asset-editor" closeOnBackdrop={!busy} onClose={()=>{if(!busy)onClose()}}>
     <form className="modal-body" onSubmit={submit}>
       <fieldset disabled={busy}>
-        {order && <p className="arts-asset-context"><strong>{order.title}</strong> · {order.location}</p>}
+        {order && <RecordFacts items={[
+          ['Request',order.title],['Location',order.location],['Reported on',<RecordDate key="date" day={order.date}/>],
+        ]}/>}
         {action==='report' && <>
           <Field label="Campus"><select name="campusId" required defaultValue={campusId??(data.campuses.length===1?data.campuses[0].id:'')}>
             <option value="">Choose a campus</option>
@@ -222,7 +228,7 @@ export function DirectorFacilities({workspaceId}:{workspaceId:string}) {
     {data && (data.records.length?<ul className="arts-assets-list facilities-summary" aria-label="Campus maintenance totals">
       {data.records.map(row=><li className="arts-asset-row" key={row.campusId}>
         <div className="arts-asset-main"><h3>{campusNames.get(row.campusId)}</h3>
-          {row.oldest && <p>Oldest request still open since {dateLabel(row.oldest)} {row.oldest.slice(0,4)}</p>}
+          {row.oldest && <p>Oldest request still open since <RecordDate day={row.oldest}/></p>}
         </div>
         <dl>
           <div><dt>Open requests</dt><dd>{row.open}</dd></div>

@@ -1,3 +1,4 @@
+import {RecordTime} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {
@@ -6,7 +7,7 @@ import {
 import {familyRoleLabels,type FamilyRole} from '@/features/family-portal/lib/family-portals';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
-import { dateFormat } from '@/shared/lib/dates';
+
 
 export function AdmissionsFamilyOnboarding({workspaceId,admissionId}:{workspaceId:string;admissionId:string}) {
   const [open,setOpen] = useState(false);
@@ -109,9 +110,7 @@ function FamilyInvites({workspaceId,admissionId}:{workspaceId:string;admissionId
           return <li key={link.id}>
             <div><strong>{link.email}</strong><span>{familyRoleLabels[link.role]}</span>
               <Badge tone={link.status==='accepted'?'sage':'neutral'}>{admissionFamilyInviteStatuses[link.status]}</Badge>
-              {link.consentAt && <small>Guardian consent recorded {dateFormat('en-IN',{
-                dateStyle:'medium',timeZone:data.timezone,
-              }).format(new Date(link.consentAt))}</small>}
+              {link.consentAt && <small>Guardian consent recorded <RecordTime at={link.consentAt} timezone={data.timezone}/></small>}
             </div>
             {pending && link.managed && <div className="admissions-actions">
               {eligible && link.status!=='awaiting_consent' && <button type="button" className="button" disabled={busy}

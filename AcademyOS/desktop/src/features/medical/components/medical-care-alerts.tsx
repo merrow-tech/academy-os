@@ -198,7 +198,7 @@ export function TeacherCareAlerts({workspaceId,classes}:{workspaceId:string;clas
     {!classes.length&&<p>No classes are assigned to you yet.</p>}
     {resource.data&&!resource.data.records.length&&<p>No active care alerts for {classId?'this class':'your assigned classes'}.</p>}
     {!!resource.data?.records.length&&<AlertList records={resource.data.records} student={alert=>
-      <p className="care-alert-student"><strong>{alert.studentName}</strong>{alert.className&&<> · {alert.className}</>}</p>}/>}
+      <p className="care-alert-student"><strong>{alert.studentName}</strong>{alert.className&&<> ({alert.className})</>}</p>}/>}
     <AlertPages page={page} hasMore={resource.data?.hasMore} disabled={resource.loading} onChange={setPage}/>
   </div>;
 }

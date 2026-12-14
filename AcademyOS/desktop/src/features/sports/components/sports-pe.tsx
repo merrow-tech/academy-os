@@ -1,8 +1,8 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useId,useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
-import {dateLabel} from '@/shared/lib/dates';
 import {sportsCalendarChanged,type SportsAction,type SportsBookingAction,type SportsCalendar,
   type SportsCampusSummary,type SportsFixture,type SportsPage,type SportsRosterMember,type SportsStudent,type SportsTeam,
 } from '@/features/sports/lib/sports-pe';
@@ -111,9 +111,10 @@ export function SportsBoard({workspaceId}:{workspaceId:string}) {
         {'opponent' in record ? <>
           <div className="arts-asset-main">
             <h3>{record.teamName} vs {record.opponent}</h3>
-            <p>{record.sport} · {campusNames.get(record.campusId)} · {record.venue}</p>
-            <p>{dateLabel(record.date)} · <span className="sports-time">{record.startsAt}–{record.endsAt}</span></p>
-            {record.result && <p><strong>Result</strong> {record.result}</p>}
+            <RecordFacts items={[
+              ['Date',<RecordDate day={record.date}/>],['Time',<SchoolHours from={record.startsAt} to={record.endsAt}/>],
+              ['Sport',record.sport],['Campus',campusNames.get(record.campusId)],['Venue',record.venue],['Result',record.result],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             <Badge tone={record.status==='completed'?'sage':record.date<data.today && record.status==='scheduled'?'sand':'neutral'}>
@@ -129,7 +130,7 @@ export function SportsBoard({workspaceId}:{workspaceId:string}) {
         </> : <>
           <div className="arts-asset-main">
             <h3>{record.name}</h3>
-            <p>{record.sport} · {campusNames.get(record.campusId)} · {record.size} {record.size===1?'student':'students'}</p>
+            <RecordFacts items={[[ 'Sport',record.sport],['Campus',campusNames.get(record.campusId)],['Students',record.size]]}/>
           </div>
           <div className="arts-asset-controls">
             <button type="button" className="text-button" onClick={()=>setEditor({action:'edit_team',id:record.id,team:record})}>Edit</button>

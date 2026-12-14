@@ -81,12 +81,12 @@ export function StudentLeaveRequests(viewer: Viewer) {
         {resource.data.requests.map(item => <li key={item.id}>
           <div className="student-leave-details">
             <strong>{guardian ? leaveDates(item.startsOn, item.endsOn) : item.studentName}</strong>
-            {!guardian && <p>{leaveDates(item.startsOn, item.endsOn)}</p>}
-            <p className="student-leave-reason">{item.reason}</p>
+            {!guardian && <p>Leave dates — {leaveDates(item.startsOn, item.endsOn)}</p>}
+            <p className="student-leave-reason"><strong>Reason</strong> {item.reason}</p>
             {item.decisionNote && <p className="student-leave-reason"><strong>Teacher’s note</strong> {item.decisionNote}</p>}
           </div>
           <div className="student-leave-actions">
-            <Badge tone={states[item.status].tone}>{states[item.status].label}</Badge>
+            <Badge tone={states[item.status].tone}>{guardian&&item.status==='pending'?'Awaiting class teacher':states[item.status].label}</Badge>
             {!guardian && item.status === 'pending' && <button type="button" className="button"
               aria-label={'Review leave request for ' + item.studentName} disabled={resource.loading} onClick={event => {
                 returnFocus.current = event.currentTarget;
@@ -156,7 +156,7 @@ function LeaveForm({ endpoint, identity, child, review, returnFocus, onClose, on
     <form className="modal-body student-leave-form" onSubmit={save}>
       {review ? <div>
         <strong>{leaveDates(review.startsOn, review.endsOn)}</strong>
-        <p className="student-leave-reason">{review.reason}</p>
+        <p className="student-leave-reason"><strong>Reason</strong> {review.reason}</p>
       </div> : <div className="student-leave-dates">
         <Field label="First day of leave"><input type="date" required value={startsOn} min={earliestLeaveDate} max={latestLeaveDate}
           disabled={busy} onChange={event => setStartsOn(event.target.value)}/></Field>

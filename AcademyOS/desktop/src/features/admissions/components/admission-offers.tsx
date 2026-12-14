@@ -1,9 +1,10 @@
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import type {FormEvent} from 'react';
 import {admissionOfferNumber,admissionOffersPath,type AdmissionOfferRegister as OfferRegister} from '@/features/admissions/lib/admission-offers';
 import type {Admission,AdmissionBoard} from '@/features/admissions/lib/admissions';
 import {SiblingPriorityBadge} from './sibling-priority-badge';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Field,Modal} from '@/shared/ui/primitives';
 
 export type OfferEdit = {action:'issue_offer'|'request_offer_exception';record:Admission};
@@ -27,9 +28,11 @@ export function AdmissionOfferRegister({workspaceId,open,onOpen,register,page,on
     {data && (data.records.length ? <ul className="admissions-appointment-list">
       {data.records.map(offer=><li key={offer.admission_id}>
         <div>
-          <strong>{admissionOfferNumber(offer.serial)} · {offer.student}</strong>
-          <span>{offer.grade} · {offer.campus}</span>
-          <span>{dateLabel(offer.issued_on,{day:'numeric',month:'short',year:'numeric'})} · {offer.issuer}</span>
+          <strong>{offer.student}</strong>
+          <RecordFacts items={[
+            ['Offer number',admissionOfferNumber(offer.serial)],['Grade',offer.grade],['Campus',offer.campus],
+            ['Issued on',<RecordDate key="issued" day={offer.issued_on}/>],['Issued by',offer.issuer],
+          ]}/>
         </div>
         <OfferPdfLink workspaceId={workspaceId} admission={offer.admission_id} serial={offer.serial}/>
       </li>)}
@@ -53,13 +56,14 @@ export function AdmissionOfferForm({edit,campuses,busy,error,save,close,reload}:
   const title = request?'Request offer exception approval':'Issue offer letter';
   return <Modal title={title} eyebrow="" onClose={close} closeOnBackdrop={!busy}>
     <form className="modal-body admissions-form" onSubmit={save}>
-      <p><strong>{record.student_name}</strong> · {record.grade}</p>
+      <RecordFacts items={[
+        ['Student',record.student_name],['Grade',record.grade],
+        ['Approved campus',approved&&(campus?.name ?? 'Campus unavailable')],
+      ]}/>
       {record.siblingPriority && <div><SiblingPriorityBadge status={record.siblingPriority}/>
         <p>Review sibling priority alongside the school’s offer criteria.</p></div>}
       <fieldset disabled={busy}>
-        {approved
-          ? <p>Approved campus · {campus?.name ?? 'Campus unavailable'}</p>
-          : <Field label="Offer campus"><select name="campusId" defaultValue={campus?.id ?? (campuses.length===1?campuses[0].id:'')} required>
+        {!approved && <Field label="Offer campus"><select name="campusId" defaultValue={campus?.id ?? (campuses.length===1?campuses[0].id:'')} required>
             <option value="">Choose a campus</option>
             {campuses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
           </select></Field>}

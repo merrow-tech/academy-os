@@ -66,7 +66,7 @@ export async function PATCH(request: NextRequest) {
       ...state,
       roleAssignments:setWorkspaceRoles(state,member.id,userId,roles,now),
       setupActivity:[
-        {id:crypto.randomUUID(),text:'Additional roles updated for '+member.name+'.'},
+        {id:crypto.randomUUID(),recordedAt:now,text:'Additional roles updated for '+member.name+'.'},
         ...(state.setupActivity??[]),
       ].slice(0,20),
     };

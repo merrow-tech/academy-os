@@ -1,6 +1,6 @@
 'use client';
 
-import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 
 import { AppEmpty, AppError, AppLoading, AppSection, AppToast } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
@@ -62,13 +62,21 @@ export function HrRegister({workspaceId}:{workspaceId:string}) {
       {data.records.map(staff=><li className="arts-asset-row" key={staff.id}>
         <div className="arts-asset-main">
           <h3>{staff.name}</h3>
-          <p>{staff.role}{staff.designation&&staff.designation!==staff.role?' · '+staff.designation:''} · {staff.campuses.join(', ')}</p>
-          <p>{[staff.email,staff.department,staff.workPhone,staff.joinedOn&&'Joined '+dateText(staff.joinedOn)].filter(Boolean).join(' · ')}</p>
+          <RecordFacts items={[
+            ['Role',staff.role],['Designation',staff.designation!==staff.role&&staff.designation],
+            ['Department',staff.department],['Campus',staff.campuses.join(', ')],
+            ['Email',staff.email],['Work phone',staff.workPhone],
+            ['Joined on',staff.joinedOn&&<RecordDate key="joined" day={staff.joinedOn}/>],
+          ]}/>
           {data.periodStart&&data.periodEnd&&<details className="transport-details">
             <summary>Leave balances</summary>
             <p>{dateText(data.periodStart)} – {dateText(data.periodEnd)}</p>
             <ul>{staff.balances.map(balance=><li key={balance.kind}>
-              {leaveKinds[balance.kind]} · {available(balance)} available {balance.entitled} total · {balance.used} used · {balance.pending} awaiting approval{' '}
+              <strong>{leaveKinds[balance.kind]}</strong>
+              <RecordFacts items={[
+                ['Days available',available(balance)],['Days allowed',balance.entitled],
+                ['Days used',balance.used],['Awaiting approval',balance.pending],
+              ]}/>
               <button type="button" className="text-button" aria-label={'Set '+leaveKinds[balance.kind].toLowerCase()+' entitlement for '+staff.name}
                 onClick={()=>setEditor({action:'balance',staff,balance,periodStart:data.periodStart!})}>Set entitlement</button>
             </li>)}</ul>
@@ -135,7 +143,7 @@ export function StaffLeave({workspaceId,view='mine'}:{workspaceId:string;view?:V
         {data.balances.map(balance=><div key={balance.kind}>
           <dt>{leaveKinds[balance.kind]}</dt>
           <dd>{available(balance)} <span>{available(balance)===1?'day':'days'} left</span></dd>
-          <dd><small>of {balance.entitled} · {balance.used} used · {balance.pending} pending</small></dd>
+          <dd><small>{balance.entitled} allowed, {balance.used} used, {balance.pending} awaiting approval</small></dd>
         </div>)}
       </dl>}
       {data.periodStart&&data.periodEnd&&data.campuses.length>0&&!balances.length&&
@@ -213,10 +221,12 @@ function HrEditor({workspaceId,editor,onClose,onSaved}:{workspaceId:string;edito
           <Field label="Joining date"><input name="joinedOn" type="date" defaultValue={editor.staff.joinedOn??''}/></Field>
         </>}
         {editor.action==='balance'&&<>
-          <p className="arts-asset-context">{editor.staff.name} · {leaveKinds[editor.balance.kind]}</p>
+          <RecordFacts items={[
+            ['Staff member',editor.staff.name],['Leave type',leaveKinds[editor.balance.kind]],
+            ['Days approved',editor.balance.used],['Days awaiting approval',editor.balance.pending],
+          ]}/>
           <Field label="Entitlement in days"><input name="entitled" type="number" required step="1" max={366}
             min={editor.balance.used+editor.balance.pending} defaultValue={editor.balance.entitled}/></Field>
-          <p className="arts-asset-context">{editor.balance.used} approved · {editor.balance.pending} pending</p>
         </>}
         {editor.action==='request'&&<>
           <Field label="Campus"><select name="campus" defaultValue={editor.campuses.length===1?editor.campuses[0].id:''} required>
@@ -234,8 +244,12 @@ function HrEditor({workspaceId,editor,onClose,onSaved}:{workspaceId:string;edito
           <Field label="Reason"><input name="reason" required maxLength={500}/></Field>
         </>}
         {'request' in editor&&<>
-          <p className="arts-asset-context">{editor.request.staffName} · {leaveKinds[editor.request.kind]} · {editor.request.days}
-            {editor.request.days===1?' school day':' school days'}</p>
+          <RecordFacts items={[
+            ['Staff member',editor.request.staffName],['Leave type',leaveKinds[editor.request.kind]],
+            ['First day',<RecordDate key="first" day={editor.request.startsOn}/>],
+            ['Last day',<RecordDate key="last" day={editor.request.endsOn}/>],
+            ['School days',editor.request.days],['Campus',editor.request.campus],
+          ]}/>
           {editor.action==='withdraw'?<p>Withdrawing will release the days reserved for this request.</p>:
             <Field label={editor.action==='decline'?'Reason for declining':'Decision note (optional)'}>
               <input name="note" maxLength={300} required={editor.action==='decline'}/>

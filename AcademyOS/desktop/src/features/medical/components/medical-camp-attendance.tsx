@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useEffect,useId,useRef,useState,type FormEvent} from 'react';
 import {
   consentLabels,type ConsentStatus,medicalAttendanceStatuses,type MedicalAttendancePage,type MedicalAttendanceRecord,type MedicalAttendanceStatus,type MedicalCamp,
@@ -87,10 +88,10 @@ export function MedicalCampAttendance({workspaceId,camp,id}:{workspaceId:string;
       {data.records.map(record=><li key={record.id} className="arts-asset-row">
         <div className="arts-asset-main">
           <h5>{record.name}</h5>
-          {record.reference&&<p>Admission no. {record.reference}</p>}
-          {record.status==='vaccinated'&&(record.vaccine||record.batch)&&<p>
-            {[record.vaccine,record.batch&&'Batch '+record.batch].filter(Boolean).join(' · ')}
-          </p>}
+          <RecordFacts items={[
+            ['Admission no.',record.reference],['Vaccine',record.status==='vaccinated'&&record.vaccine],
+            ['Batch',record.status==='vaccinated'&&record.batch],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           <Badge tone={record.status==='vaccinated'?'sage':'neutral'}>{medicalAttendanceStatuses[record.status]}</Badge>

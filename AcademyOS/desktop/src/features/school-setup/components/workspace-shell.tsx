@@ -161,7 +161,7 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
     </AnimatedBackground>}
     overlays={<>
       <div className={'toast ws-toast ' + (showToast ? 'show' : '')} role="status" aria-live="polite">{showToast && <><Icon name="check" size={17}/>{toast}</>}</div>
-      {panel === 'activity' && seenIds && <WorkspaceActivityPopup key={activityScope} activity={state.activity}
+      {panel === 'activity' && seenIds && <WorkspaceActivityPopup key={activityScope} activity={state.activity} timezone={state.school.timezone}
         seenIds={seenIds} markSeen={markSeen} anchor={activityButton} onClose={close}/>}
       {panel === 'invite' && <WorkspaceInvite onClose={close} dialogId="workspace-invite-panel" returnFocus={inviteTrigger}
         anchor={inviteTrigger.current === topInviteButton.current ? topInviteButton : undefined}/>}

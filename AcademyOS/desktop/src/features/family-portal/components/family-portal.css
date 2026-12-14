@@ -52,7 +52,8 @@
 .family-list li { padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
 .family-list small { display: block; margin-top: 3px; }
 .family-period, .family-link-row, .family-notice-row { align-items: center; display: grid; gap: 10px; }
-.family-period { grid-template-columns: auto minmax(0,1fr) auto; }
+.family-period { grid-template-columns: minmax(0,1fr); gap: 4px; }
+.family-period .school-hours { color: var(--app-text); font-weight: 600; }
 .family-period time { font-variant-numeric: tabular-nums; font-size: .875rem; }
 .family-list summary { cursor: pointer; list-style-position: inside; }
 .family-list summary > span:first-child { display: inline-block; vertical-align: top; margin-inline: 4px 8px; }

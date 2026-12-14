@@ -1,11 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {
   deviceStatuses,ticketPriorities,ticketStatuses,type ItCampus,type ItDashboard,type ItDevice,type ItTicket,type ItView,
 } from '@/features/it/lib/school-it';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {SchoolItLicences} from './school-it-licences';
 import {SchoolItNetworkBackups} from './school-it-network-backups';
 import {ScienceLabs} from '@/features/labs/components/science-labs';
@@ -129,7 +130,9 @@ function TicketRow({record,campus,onEdit}:{record:ItTicket;campus?:string;onEdit
   return <>
     <div className="arts-asset-main">
       <h3>{record.title}</h3>
-      <p>{campus} · {record.assigneeName??(record.assigneeId?'Technician unavailable':'Unassigned')}</p>
+      <RecordFacts items={[
+        ['Campus',campus],['Assigned to',record.assigneeName??(record.assigneeId?'Technician unavailable':'Not assigned')],
+      ]}/>
       <p className="school-it-note">{record.description}</p>
       {record.resolution && <p className="school-it-note"><strong>Resolution</strong> {record.resolution}</p>}
     </div>
@@ -144,10 +147,12 @@ function TicketRow({record,campus,onEdit}:{record:ItTicket;campus?:string;onEdit
 function DeviceRow({record,campus,onEdit}:{record:ItDevice;campus?:string;onEdit:()=>void}) {
   return <>
     <div className="arts-asset-main">
-      <h3>{record.name} <small>{record.assetTag}</small></h3>
-      <p>{record.deviceType} · {campus} · {record.location}</p>
-      {record.serialNumber && <p>Serial {record.serialNumber}</p>}
-      {record.warrantyUntil && <p>Warranty ends {dateLabel(record.warrantyUntil,{day:'numeric',month:'short',year:'numeric'})}</p>}
+      <h3>{record.name}</h3>
+      <RecordFacts items={[
+        ['Asset ID',record.assetTag],['Device type',record.deviceType],['Campus',campus],
+        ['Location',record.location],['Serial number',record.serialNumber],
+        ['Warranty ends',record.warrantyUntil&&<RecordDate key="warranty" day={record.warrantyUntil}/>],
+      ]}/>
     </div>
     <div className="arts-asset-controls">
       <Badge tone={record.status==='in_service'?'sage':record.status==='retired'?'neutral':'sand'}>{deviceStatuses[record.status]}</Badge>

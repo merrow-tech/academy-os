@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {feeAmount,feeMethods,type FeeCharge,type FeeMethod,type FeeOverview,type FeeReceipt,type FeeStatement,type FeeTotals} from '@/features/finance/lib/fees';
 import {dateLabel} from '@/shared/lib/dates';
@@ -104,9 +105,14 @@ function StudentStatement({url,finance,guardianLink}:{
       {statement.testCheckout && <p className="fee-test-note">Test mode. UPI payments here are simulated.</p>}
       {finance && <button type="button" className="button primary" onClick={()=>open({action:'charge',id:crypto.randomUUID()})}>Issue charge</button>}
       {statement.charges.length>0 ? <ul className="fee-charges">{statement.charges.map(charge=><li key={charge.id}>
-        <div className="fee-row"><div><strong>{charge.title}</strong><small>Due {dateLabel(charge.dueOn,{day:'numeric',month:'short',year:'numeric'})} · {feeAmount(charge.amount)} charged</small></div>
+        <div className="fee-row">
+          <strong>{charge.title}</strong>
           <strong>{charge.paid===charge.amount?'Paid':feeAmount(charge.amount-charge.paid)+' due'}</strong>
         </div>
+        <RecordFacts items={[
+          ['Due date',<RecordDate key="due" day={charge.dueOn}/>],
+          ['Amount charged',feeAmount(charge.amount)],['Amount paid',feeAmount(charge.paid)],
+        ]}/>
         {finance && charge.paid<charge.amount && <button type="button" className="button" onClick={()=>open({action:'receipt',id:crypto.randomUUID(),charge})}>Record payment</button>}
         {guardianLink && statement.testCheckout && !charge.testPaymentReview && charge.amount-charge.paid>=100 &&
           <RazorpayTestButton link={guardianLink} chargeId={charge.id} refresh={resource.reload}/>}
@@ -122,10 +128,13 @@ function StudentStatement({url,finance,guardianLink}:{
         {charge.receipts.length>0 && <details className="fee-receipts"><summary>Receipts ({charge.receiptCount})</summary>
           {charge.receiptCount>charge.receipts.length && <p>Showing the latest {charge.receipts.length} receipts for this charge.</p>}
           <ul>{charge.receipts.map(receipt=><li key={receipt.id} className="fee-row">
-            <div><strong>{feeAmount(receipt.amount)} · {receipt.method==='upi_test'?'UPI test payment':feeMethods[receipt.method]}{receipt.reversed?' · Reversed':''}</strong>
-              <small>{dateLabel(receipt.date,{day:'numeric',month:'short',year:'numeric'})} · Receipt {receipt.id}</small>
-              {receipt.reference && <small>Payment reference {receipt.reference}</small>}
-              {receipt.reason && <small>{receipt.reason}</small>}
+            <div><strong>{feeAmount(receipt.amount)} {receipt.reversed?'reversed':'received'}</strong>
+            <RecordFacts items={[
+              ['Payment date',<RecordDate key="paid" day={receipt.date}/>],
+              ['Method',receipt.method==='upi_test'?'UPI test payment':feeMethods[receipt.method]],
+              ['Receipt ID',receipt.id],['Payment reference',receipt.reference],
+              ['Reversal reason',receipt.reason],
+            ]}/>
             </div>
             {finance && !receipt.reversed && <button type="button" className="text-button" onClick={()=>open({action:'reverse',id:receipt.id,charge,receipt})}>Reverse receipt</button>}
           </li>)}</ul>
@@ -152,7 +161,13 @@ function FeeEditor({edit,today,busy,error,save,close}:{
   return <Modal title={title} eyebrow="" onClose={close} closeOnBackdrop={!busy}>
     <form className="modal-body fee-form" onSubmit={save}>
       <fieldset disabled={busy}>
-        {edit.charge && <p><strong>{edit.charge.title}</strong>{edit.receipt?' · '+feeAmount(edit.receipt.amount):' · '+feeAmount(edit.charge.amount-edit.charge.paid)+' outstanding'}</p>}
+        {edit.charge && <RecordFacts items={[
+          ['Charge',edit.charge.title],
+          [edit.receipt?'Amount to reverse':'Outstanding balance',feeAmount(edit.receipt?.amount??(edit.charge.amount-edit.charge.paid))],
+          ['Receipt ID',edit.receipt?.id],
+          ['Payment date',edit.receipt&&<RecordDate key="paid" day={edit.receipt.date}/>],
+          ['Payment reference',edit.receipt?.reference],
+        ]}/>}
         {charging && <Field label="Charge description"><input name="title" required minLength={3} maxLength={120}/></Field>}
         {!reversing && <Field label="Amount in rupees"><input name="amount" type="number" min="0.01" max={edit.charge?(edit.charge.amount-edit.charge.paid)/100:1000000} step="0.01" required/></Field>}
         {charging && <Field label="Due date"><input name="dueOn" type="date" defaultValue={today} required/></Field>}

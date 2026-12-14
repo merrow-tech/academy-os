@@ -3,7 +3,7 @@
 .transport-details summary { cursor: pointer; }
 .transport-details :is(ol,ul) { margin: 6px 0 0; padding-inline-start: 22px; }
 .transport-details li + li { margin-top: 6px; }
-.transport-details li span { display: block; }
+.transport-details li > span { display: block; }
 .transport-document-fields { display: grid; gap: 12px; padding-top: 10px; }
 .transport-stop-list { display: grid; gap: 12px; }
 .transport-stop-list h3 { margin: 0; font-size: 1rem; }

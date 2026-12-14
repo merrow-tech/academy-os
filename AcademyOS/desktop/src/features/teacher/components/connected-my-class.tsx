@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordDate} from '@/shared/ui/record-facts';
 import { useState } from 'react';
 import { shiftSchoolDate } from '@/features/academics/lib/academic-timetable';
 import type { ClassTeacherOverview, DailyClassMark } from '@/features/teacher/lib/class-teacher';
@@ -116,9 +117,9 @@ function ClassRoster({ data, onMonthChange }: { data: ClassTeacherOverview; onMo
       </label>
     </div>
     <dl className="my-class-counts" aria-label="Attendance summary">
-      {Object.entries(counts).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}
+      {Object.entries(counts).map(([label, count]) => <div key={label}><dt>{label==='No mark'?'Not recorded':label}</dt><dd>{count}</dd></div>)}
     </dl>
-    <p className="my-class-help">Daily status comes from the latest finalized mark for each student. On site includes late arrivals.</p>
+    <p className="my-class-help">Attendance for <RecordDate day={date}/> uses each student’s last confirmed entry. On site includes late arrivals.</p>
     <div className="my-class-roster-heading">
       <h3>Roster <span>{rows.length}</span></h3>
       {rows.length > 0 && <label className="tr-field">
@@ -131,21 +132,21 @@ function ClassRoster({ data, onMonthChange }: { data: ClassTeacherOverview; onMo
         <details>
           <summary>
             <Icon name="chevron" size={16}/>
-            <span className="my-class-name"><strong>{student.name}</strong><small>{student.admissionNo}</small></span>
+            <span className="my-class-name"><strong>{student.name}</strong><small>Admission no. {student.admissionNo}</small></span>
             <span className="my-class-marks">
-              {student.absences > 0 && <small>{student.absences} {student.absences === 1 ? 'absence' : 'absences'} this month</small>}
-              <TeacherBadge tone={tone[student.daily]}>{student.daily}</TeacherBadge>
+              {student.absences > 0 && <small>{student.absences} {student.absences === 1 ? 'absence' : 'absences'} in {monthLabel.format(new Date(data.from + 'T00:00:00Z'))}</small>}
+              <TeacherBadge tone={tone[student.daily]}>{student.daily==='No mark'?'Not recorded':student.daily}</TeacherBadge>
             </span>
           </summary>
           <div className="my-class-student">
             <section>
-              <h4>Monthly attendance</h4>
+              <h4>Attendance in {monthLabel.format(new Date(data.from + 'T00:00:00Z'))}</h4>
               {student.marks.length > 0 ? <ul className="my-class-history">
                 {student.marks.map(mark => <li key={mark.date}>
                   <time dateTime={mark.date}>{dayLabel.format(new Date(mark.date + 'T00:00:00Z'))}</time>
                   <TeacherBadge tone={tone[mark.status]}>{mark.status}</TeacherBadge>
                 </li>)}
-              </ul> : <p>No finalized marks this month.</p>}
+              </ul> : <p>No attendance confirmed for this month.</p>}
             </section>
             <section>
               <h4>Guardian contacts</h4>

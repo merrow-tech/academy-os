@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {markKinds,validMarkScore,type MarkEntry,type MarksSheet,type TeacherMarks} from '@/features/academics/lib/gradebook';
 import {marksDateRange} from '@/features/teacher/lib/model';
@@ -18,21 +19,26 @@ export function ConnectedGradebook({workspaceId}:{workspaceId:string}) {
   const list = useAcademicResource<TeacherMarks>(id ? undefined : endpoint+'?'+new URLSearchParams({workspaceId,page:String(page)}));
   const detail = useAcademicResource<MarksSheet>(id ? endpoint+'?'+new URLSearchParams({workspaceId,id}) : undefined);
   const resource = id ? detail : list;
-  return <TeacherPanel className="gradebook-panel" title={id ? detail.data?.window.title ?? 'Marks sheet' : 'Marks windows'}>
+  return <TeacherPanel className="gradebook-panel" title={id ? detail.data?.window.title ?? 'Marks sheet' : 'Marks entry'}>
     <div className="gradebook-body">
-      {id && <button className="text-button gradebook-back" type="button" onClick={()=>{setId('');setMessage('');list.reload()}}>Back to marks windows</button>}
+      {id && <button className="text-button gradebook-back" type="button" onClick={()=>{setId('');setMessage('');list.reload()}}>Back to assessments</button>}
       {message && <p role="status">{message}</p>}
       {resource.loading && <AppLoading label="Loading marks…"/>}
       {resource.error && <p role="alert" className="tr-error">{resource.error} <button className="text-button" type="button" onClick={resource.reload}>Retry</button></p>}
       {!id && list.data && <>
         {list.data.windows.length ? <ul className="gradebook-list">{list.data.windows.map(window=><li key={window.id}>
-          <div><h3>{window.title}</h3><p>{window.className} · {window.subject}</p>
-            <small>{marksDateRange(window.opensOn,window.closesOn)} · {window.maxScore} marks</small>
+        <div><h3>{window.title}</h3>
+          <RecordFacts items={[
+            ['Class',window.className],['Subject',window.subject],
+            ['Entry opens',<RecordDate key="opens" day={window.opensOn}/>],
+            ['Deadline',<RecordDate key="closes" day={window.closesOn}/>],
+            ['Maximum marks',window.maxScore],
+          ]}/>
           </div>
           <TeacherBadge tone={window.status==='Open' || window.status==='Submitted' ? 'sage' : 'neutral'}>{window.status}</TeacherBadge>
           <button className="button" type="button" aria-label={'Open marks sheet for '+window.title} onClick={()=>{setId(window.id);detail.reload()}}>Open sheet</button>
-        </li>)}</ul> : <TeacherEmpty icon="chart" title="No marks windows" description="When your school assigns you a marks window, it will appear here."/>}
-        {(page>0 || list.data.hasMore) && <div className="gradebook-actions" aria-label="Marks window pages">
+        </li>)}</ul> : <TeacherEmpty icon="chart" title="No assessments assigned" description="Your school will share dates for entering marks here."/>}
+        {(page>0 || list.data.hasMore) && <div className="gradebook-actions" aria-label="Assessment pages">
           <button className="button" type="button" onClick={()=>setPage(page-1)} disabled={!page}>Previous</button>
           <span>Page {page+1}</span>
           <button className="button" type="button" onClick={()=>setPage(page+1)} disabled={!list.data.hasMore}>Next</button>
@@ -106,20 +112,23 @@ function MarksEditor({sheet,workspaceId,onSaved,onEdit,onReload}:{
   const total = students.length;
   return <div className="gradebook-editor">
     <div className="gradebook-actions">
-      <span>{window.className} · {window.subject} · {window.maxScore} marks</span>
+      <RecordFacts items={[
+        ['Class',window.className],['Subject',window.subject],['Maximum marks',window.maxScore],
+        ['Dates for entering marks (school time)',marksDateRange(window.opensOn,window.closesOn)],
+      ]}/>
       <TeacherBadge tone={editable || window.status==='Submitted' ? 'sage' : 'neutral'}>{window.status}</TeacherBadge>
     </div>
-    <p>{window.status==='Submitted'?'Submitted marks are locked.':window.status==='Closed'?'This entry window is closed.'
-      : 'Entry window '+marksDateRange(window.opensOn,window.closesOn) + ' (school time).'}</p>
+    {window.status==='Submitted'&&<p>Submitted marks are locked.</p>}
+    {window.status==='Closed'&&<p>This assessment is closed for marks entry.</p>}
     {total ? <>
       <div className="gradebook-tools">
-        <p role="status"><strong>{entries.length} of {total}</strong> recorded{invalid.size ? ' · '+invalid.size+' invalid' : ''}</p>
-        {total>4 && <label className="tr-field">Find a student<input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>}
+        <p role="status"><strong>{entries.length} of {total}</strong> entries recorded{invalid.size ? '. Check '+invalid.size+(invalid.size===1?' invalid score.':' invalid scores.') : ''}</p>
+        {total>4 && <label className="tr-field">Find a student<input type="search" placeholder="Name or admission number" value={query} onChange={event=>setQuery(event.target.value)}/></label>}
       </div>
       {visible.length ? <ul className="gradebook-list">{visible.map(({id,name,admissionNo})=>{
         const entry = draft.get(id)!;
         return <li className={'gradebook-student'+(editable?' is-editable':'')} key={id}>
-          <div><h3>{name}</h3><small>{admissionNo}</small></div>
+          <div><h3>{name}</h3><small>Admission no. {admissionNo}</small></div>
           {editable ? <>
             <label className="tr-field">Entry type<select aria-label={'Entry type for '+name} value={entry.kind} disabled={pending}
               onChange={event=>change(id,{kind:event.target.value as MarkEntry['kind']})}>
@@ -146,7 +155,10 @@ function MarksEditor({sheet,workspaceId,onSaved,onEdit,onReload}:{
     {review && <Modal title="Submit marks?" eyebrow="" className="teacher-dialog" closeOnBackdrop={!pending}
       onClose={()=>{if(!pending)setReview(false)}}>
       <form className="modal-body" onSubmit={(event: FormEvent<HTMLFormElement>)=>{event.preventDefault();void save(true)}}>
-        <p>Submit {entries.length} entries for {window.className} · {window.subject}. Submitting locks this sheet for school review.</p>
+        <RecordFacts items={[
+          ['Assessment',window.title],['Subject',window.subject],['Class',window.className],['Entries',entries.length],
+        ]}/>
+        <p>Submitting locks this sheet for school review.</p>
         {error && <p role="alert" className="tr-error">{error}</p>}
         <div className="form-actions">
           <button className="button" type="button" disabled={pending} onClick={()=>setReview(false)}>Keep reviewing</button>

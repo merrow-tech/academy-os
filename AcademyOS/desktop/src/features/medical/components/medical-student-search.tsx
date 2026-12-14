@@ -20,12 +20,13 @@ export function MedicalStudentSearch({workspaceId,campus,inputRef,onSelect,viewP
   return <div>
     <Field label="Find a student"><input ref={inputRef} type="search" disabled={!campus} value={query} autoComplete="off"
       placeholder="Name or admission number" maxLength={100} onChange={event=>setQuery(event.target.value)}/></Field>
+    {campus&&query.trim().length===1&&<p role="status">Enter at least two characters to search.</p>}
     {results.error&&<p className="error" role="alert">{results.error}{' '}
       <button type="button" className="text-button" onClick={results.reload}>Retry</button></p>}
     {results.loading&&<AppLoading label="Finding students…"/>}
     {results.data&&search===query.trim()&&(results.data.records.length
       ?<ul className="medical-student-results" aria-label="Matching students">{results.data.records.map(item=>{
-        const label=item.name+(item.reference?' · '+item.reference:'');
+        const label=item.name+(item.reference?' · Admission no. '+item.reference:'');
         return <li key={item.id}><button type="button" className="button" onClick={()=>onSelect(item)}
           aria-label={viewProfile?'View health profile for '+label:undefined}>{label}</button></li>;
       })}</ul>:<p>{campId?'No students available to add. If a student already has an entry, search the register.'

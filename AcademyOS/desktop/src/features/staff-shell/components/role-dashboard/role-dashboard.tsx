@@ -22,11 +22,14 @@ import {TransportIncidentInbox} from '@/features/transport/components/transport-
 import {TransportRegister} from '@/features/transport/components/transport-register';
 import {WorkspaceTimetable} from '@/features/academics/components/workspace-timetable';
 import {SampleAcademicContext} from '@/shared/hooks/use-academic-resource';
-import {AppSection,InsetList,InsetRow} from '@/shared/ui/workspace-data';
+import {AssignedWork} from '../assigned-work';
+import {addDays} from '@/features/teacher/lib/model';
+import {AppSection} from '@/shared/ui/workspace-data';
 import {type DashboardScreen,previewHref} from './model';
 import {PreviewRolePicker} from './preview-navigation';
 import {createSampleAcademicSource,type SampleRegisters} from './sample-registers';
-import {sampleCampuses,sampleSchool,sampleWorkspace} from './sample-school';
+import {SchoolTimeProvider} from '@/shared/ui/school-timestamp';
+import {sampleCampuses,sampleSchool,sampleWorkspace,sampleZone,sampleDate} from './sample-school';
 import {AccessPreview,FamilyPreview,SampleSetupProvider,SchoolAdminPreview,TeacherPreview} from './special-previews';
 import {WorkspaceSummary} from './workspace-summary';
 import {departmentHeadings,readableNote} from '../../lib/department-metrics';
@@ -62,7 +65,7 @@ const departmentNotices=register('department-notices','Department notices','file
 const staffPreviews: Record<string,StaffPreview> = {
   principal:{role:'Principal',description:'Review campus approvals, activity and student support.',registers:[approvals,visits,counselling,
     register('transport-incident-inbox','Transport incidents','shield',({workspaceId})=><TransportIncidentInbox workspaceId={workspaceId} audience="principal"/>),calendar]},
-  'school-office':{role:'Front office',description:'Manage visitors and campus services.',registers:[
+  'school-office':{role:'Front office',description:'Check who is on campus, issue gate passes and record when visitors leave.',registers:[
     register('staff-visitors','Visitor log','people',OfficeVisitorLog),departmentNotices,calendar]},
   'academic-head':{role:'Academics',title:'Academic overview',description:'Review the timetable, datesheets and academic calendar.',registers:[workspaceTimetable,exams,calendar]},
   'operations-head':{role:'Operations',title:'Campus operations',description:'Review maintenance across campuses and follow up on assigned work.',registers:[
@@ -93,14 +96,29 @@ const staffPreviews: Record<string,StaffPreview> = {
     register('it-network-backups','Network and backups','shield',()=>null),
     register('it-computer-labs','Computer-lab bookings','calendar',()=>null),
     register('it-password-reset-requests','Password reset requests','shield',()=>null)]},
-  board:{role:'Board',title:'Institutional overview',description:'Explore the aggregate school reports available in leadership workspaces.',leadership:true,registers:[
+  board:{role:'Board',title:'Institutional overview',description:'See admissions, medical visits and counselling trends across campuses.',leadership:true,registers:[
     register('sample-admissions-overview','Admissions pipeline','chart',({workspaceId})=><div id="sample-admissions-overview"><AdmissionsOverview workspaceId={workspaceId}/></div>),visits,counselling]},
 };
 
 function StaffRolePreview({screen,config,actions,sample}:{screen:DashboardScreen;config:StaffPreview;actions:ReactNode;sample:SampleRegisters}) {
   useSyncExternalStore(sample.subscribe,sample.version,sample.version);
   const [done,setDone]=useState<string[]>([]);
-  const openTasks=screen.attention.items.filter(([title])=>!done.includes(title)).length;
+  const tasks=screen.attention.items.map(([title,description],i)=>{
+    const completed=done.includes(title);
+    return {id:title,title,description,status:completed?'Completed':'Assigned',
+      createdAt:addDays(sampleDate,-2)+'T04:00:00Z',dueDate:addDays(sampleDate,i-1),
+      completedAt:completed?sampleDate+'T05:00:00Z':undefined,
+      control:<label className="preview-task-check">
+        <input type="checkbox" checked={completed} aria-label={'Complete '+title}
+          onChange={event=>{
+            const checked=event.currentTarget.checked;
+            setDone(current=>checked?[...current,title]:current.filter(item=>item!==title));
+          }}/>
+        <span>{completed?'Complete':'Open'}</span>
+      </label>};
+  });
+  const openTasks=tasks.filter(task=>task.status!=='Completed');
+  const overdue=openTasks.filter(task=>task.dueDate<sampleDate).length;
   const anchors=config.registers.map(({id,label,icon})=>({id,label,icon,href:'#'+id}));
   const metrics=sample.overview(screen.slug)?.map(stat=>({...stat,
     note:readableNote(stat.note),href:anchors.some(anchor=>anchor.href===stat.href)?stat.href:undefined,
@@ -113,29 +131,18 @@ function StaffRolePreview({screen,config,actions,sample}:{screen:DashboardScreen
       action={<a className="button" href={anchors[0].href}>{anchors[0].label}</a>} stats={metrics??(config.leadership?
         [{label:'Campuses',value:2,note:'School-wide reporting'},{label:'Academic year',value:'2026–27',note:'Term 2'}]:
         [{label:'Assigned campuses',value:sampleCampuses.length,note:sampleCampuses.map(campus=>campus.name).join(', ')},
-          {label:'Assigned classes',value:0,note:config.role},{label:'Open tasks',value:openTasks,note:'Work awaiting completion',href:assignedWork?'#sample-assigned-work':undefined}])}/>}
+          {label:'Open tasks',value:openTasks.length,note:'Assigned or waiting for review',href:assignedWork?'#sample-assigned-work':undefined},
+          {label:'Overdue tasks',value:overdue,note:'Still open after the due date',href:assignedWork?'#sample-assigned-work':undefined,tone:overdue?'warning':'neutral'}])}/>}
     {metrics&&<div className="preview-assignments">
-      <span>{sampleCampuses.length} assigned campuses · {sampleCampuses.map(campus=>campus.name).join(', ')}</span>
-      <span>0 assigned classes</span>
-      {assignedWork?<a href="#sample-assigned-work">{openTasks} open {openTasks===1?'task':'tasks'}</a>:<span>0 open tasks</span>}
+      <span>Assigned to {sampleCampuses.map(campus=>campus.name).join(' and ')}</span>
+      {assignedWork?<a href="#sample-assigned-work">{openTasks.length} open {openTasks.length===1?'task':'tasks'}</a>:<span>0 open tasks</span>}
     </div>}
     {config.registers.map(({id,Panel})=><Panel key={id} workspaceId={sampleWorkspace}/>)}
-    {assignedWork&&<AssignedWork items={screen.attention.items} done={done} onChange={(title,checked)=>
-      setDone(current=>checked?[...current,title]:current.filter(item=>item!==title))}/>}
+    {assignedWork&&<AssignedWork id="sample-assigned-work" today={sampleDate} tasks={tasks}/>}
     {config.leadership&&<AppSection title="Explore the leadership workspace">
       <Link className="button" href={previewHref('director')}>Open the Director dashboard preview</Link>
     </AppSection>}
   </StaffWorkspaceFrame>;
-}
-
-function AssignedWork({items,done,onChange}:{items:string[][];done:string[];onChange:(title:string,checked:boolean)=>void}) {
-  return <AppSection id="sample-assigned-work" title="Assigned work">
-    <InsetList label="Sample assigned work">{items.map(([title,note])=>
-      <InsetRow key={title} title={title} detail={note} value={<label className="preview-task-check">
-        <input type="checkbox" checked={done.includes(title)} aria-label={'Complete '+title}
-          onChange={event=>onChange(title,event.target.checked)}/><span>{done.includes(title)?'Complete':'Open'}</span>
-      </label>}/>)}</InsetList>
-  </AppSection>;
 }
 
 export function RoleDashboard({screen}:{screen:DashboardScreen}) {
@@ -143,10 +150,10 @@ export function RoleDashboard({screen}:{screen:DashboardScreen}) {
   const actions=<PreviewRolePicker current={screen.slug}/>;
   if (screen.slug==='director') return <main className="role-director-preview"><ProductPreview previewActions={actions} sample={sample}/></main>;
   if (screen.slug==='access') return <AccessPreview actions={actions}/>;
-  return <SampleAcademicContext.Provider value={sample}>
+  return <SampleAcademicContext.Provider value={sample}><SchoolTimeProvider timezone={sampleZone}>
     {screen.slug==='school-admin'?<SchoolAdminPreview actions={actions}/>:
       screen.slug==='student'||screen.slug==='guardian'?<FamilyPreview actions={actions} student={screen.slug==='student'}/>:
       screen.slug==='class-teacher'||screen.slug==='subject-teacher'?<TeacherPreview actions={actions} classTeacher={screen.slug==='class-teacher'}/>:
       <StaffRolePreview screen={screen} config={staffPreviews[screen.slug]} actions={actions} sample={sample}/>}
-  </SampleAcademicContext.Provider>;
+  </SchoolTimeProvider></SampleAcademicContext.Provider>;
 }

@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {consentLabels,type ConsentDecision,type GuardianConsentCamp} from '@/features/medical/lib/medical-camps';
-import {dateLabel} from '@/shared/lib/dates';
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {Badge} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
@@ -29,7 +29,7 @@ export function FamilyConsentReminders({link,child,onReview}:{link:string;child:
     <h2>Vaccination consent for {child}</h2>
     <ul className="arts-assets-list">{pending.map(camp=><li className="medical-visit" key={camp.id}>
       <div className="arts-assets-heading"><div><h3>{camp.title}</h3>
-        <p>{camp.revision>1?'Camp rescheduled':'Camp scheduled'} · {dateLabel(camp.date)} · {camp.startsAt}</p></div>
+        <p>{camp.revision>1?'Rescheduled for':'Scheduled for'} <RecordDate day={camp.date}/> at <SchoolHours from={camp.startsAt}/></p></div>
         <button type="button" className="button primary" onClick={()=>onReview(camp.id)}
           aria-label={'Review consent for '+child+' at '+camp.title}>Review consent</button>
       </div>
@@ -79,7 +79,11 @@ export function FamilyCampConsent({link,child,target}:{link:string;child:string;
     {!camps.error&&!!camps.data?.records.length&&<ul className="arts-assets-list">{camps.data.records.map(camp=>
       <li className="medical-visit" key={camp.id}>
         <h3 tabIndex={-1} id={'consent-camp-'+camp.id}>{camp.title}</h3>
-        <p>{dateLabel(camp.date,{day:'numeric',month:'short',year:'numeric'})} · {camp.startsAt}–{camp.endsAt} · {camp.venue}</p>
+        <RecordFacts items={[
+          ['Camp date',<RecordDate key="date" day={camp.date}/>],
+          ['Time',<SchoolHours key="time" from={camp.startsAt} to={camp.endsAt}/>],
+          ['Venue',camp.venue],
+        ]}/>
         <p>Your response for {child} <Badge tone={camp.decision==='approved'?'sage':'neutral'}>{consentLabels[camp.decision]}</Badge></p>
         {camp.recorded?<p>Vaccination recorded. Responses are closed.</p>:
           <div className="arts-asset-form-actions" role="group" aria-label={'Vaccination consent for '+child+' at '+camp.title}>

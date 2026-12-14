@@ -1,11 +1,11 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {
   staffExitChecklist,staffExitStatuses,type StaffExitAction,type StaffExitPage,type StaffExitRecord,type StaffExitStatus,
 } from '@/features/hr/lib/hr-staff-exits';
-import {dateLabel} from '@/shared/lib/dates';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -13,7 +13,6 @@ import '@/shared/styles/department-surface.css';
 import './hr-staff-exits.css';
 
 const endpoint='/api/staff/hr/exits';
-const dateText=(date:string)=>dateLabel(date,{day:'numeric',month:'short',year:'numeric'});
 const checklistKeys=Object.keys(staffExitChecklist) as (keyof typeof staffExitChecklist)[];
 const messages={save:'Exit checklist saved.',clear:'Exit clearance completed.',cancel:'Staff exit cancelled.'};
 type StaffSelection={id:string;name:string};
@@ -68,8 +67,10 @@ export function HrStaffExits({workspaceId,staff,onClearSelection}:{
         return <li className="arts-asset-row" key={record.id}>
           <div className="arts-asset-main">
             <h3>{record.staffName}</h3>
-            <p>{record.campus} · Last working day <time dateTime={record.lastWorkingOn}>{dateText(record.lastWorkingOn)}</time></p>
-            {record.closedOn&&<p>{staffExitStatuses[record.status]} <time dateTime={record.closedOn}>{dateText(record.closedOn)}</time></p>}
+            <RecordFacts items={[
+              ['Campus',record.campus],['Last working day',<RecordDate key="last" day={record.lastWorkingOn}/>],
+              [record.status==='cancelled'?'Cancelled on':'Cleared on',record.closedOn&&<RecordDate key="closed" day={record.closedOn}/>],
+            ]}/>
             {record.status==='open'&&ready&&record.lastWorkingOn>data.today&&<p>Clearance can close on the last working day.</p>}
           </div>
           <div className="arts-asset-controls">
@@ -140,17 +141,20 @@ function StaffExitEditor({workspaceId,editor,onClose,onSaved,onReload,onCancelEx
   return <Modal title={editorTitles[editor.kind]} className="arts-asset-editor hr-exit-editor" onClose={dismiss} closeOnBackdrop={!busy}>
     <form className="modal-body" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context"><strong>{name}</strong>{record&&' · '+record.campus}</p>
+        <RecordFacts items={[
+          ['Staff member',name],['Campus',record?.campus],
+          ['Last working day',!editing&&record&&<RecordDate key="last" day={record.lastWorkingOn}/>],
+          [record?.status==='cancelled'?'Cancelled on':'Cleared on',record?.closedOn&&<RecordDate key="closed" day={record.closedOn}/>],
+        ]}/>
         {editor.kind==='create'&&<Field label="Campus"><select name="campus" required defaultValue={
           editor.campuses.length===1?editor.campuses[0].id:''
         }>
           <option value="" disabled>Choose a campus</option>
           {editor.campuses.map(campus=><option key={campus.id} value={campus.id}>{campus.name}</option>)}
         </select></Field>}
-        {editing?<Field label="Last working day">
+        {editing&&<Field label="Last working day">
           <input type="date" name="lastWorkingOn" required defaultValue={record?.lastWorkingOn}/>
-        </Field>:record&&<p className="arts-asset-context">Last working day <time dateTime={record.lastWorkingOn}>
-          {dateText(record.lastWorkingOn)}</time></p>}
+        </Field>}
         {editor.kind==='cancel'?<p>Cancel this exit if the departure is no longer going ahead.</p>:<>
           {checklistKeys.map(key=><label key={key} className="hr-exit-checklist-item">
             <input type="checkbox" name={key} disabled={!editing} defaultChecked={record?.[key]}/>

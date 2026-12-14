@@ -1,11 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useRef,useState,type FormEvent,type MouseEvent} from 'react';
 import type {CustomRequestApproval,CustomRequestApprovalSnapshot} from '@/features/custom-department/lib/custom-department';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './custom-department-request-approvals.css';
-import {dateFormat} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 
 const endpoint='/api/staff/custom-department/approvals';
 const approvalViews={pending:'Pending',history:'Decision history'} as const;
@@ -27,9 +28,9 @@ export function CustomDepartmentRequestApprovals({workspaceId,campusId,readOnly,
   const params=new URLSearchParams({workspaceId,campus:campusId,tab,page:String(page)});
   const inbox=useAcademicResource<CustomRequestApprovalSnapshot>(endpoint+'?'+params,true);
   const data=inbox.data;
-  const dateLabel=dateFormat('en-IN',{
-    dateStyle:'medium',timeStyle:'short',timeZone:data?.timezone??'UTC',
-  });
+  function timestamp(at:string) {
+    return data?.timezone?<RecordTime at={at} timezone={data.timezone}/>:<SchoolTimestamp at={at}/>;
+  }
   const blocked=readOnly||inbox.loading||!!inbox.error;
 
   function switchView(next:ApprovalView){
@@ -107,10 +108,7 @@ export function CustomDepartmentRequestApprovals({workspaceId,campusId,readOnly,
           <div className="custom-approval-heading">
             <div>
               <h3>{request.title}</h3>
-              <p className="custom-approval-meta">
-                <span>Requested by {request.requestedBy}</span>
-                <time dateTime={request.submittedAt}>{dateLabel.format(new Date(request.submittedAt))}</time>
-              </p>
+
             </div>
             {data.canReview&&request.canDecide?<button type="button" className="button" disabled={blocked}
               onClick={event=>open(event,{action:'decide',request})}
@@ -119,11 +117,11 @@ export function CustomDepartmentRequestApprovals({workspaceId,campusId,readOnly,
             </div>}
           </div>
           {request.details&&<p className="custom-approval-description">{request.details}</p>}
-          {request.decidedAt&&<p className="custom-approval-meta">
-            {request.decisionBy&&<span>Decision by {request.decisionBy}</span>}
-            <time dateTime={request.decidedAt}>{dateLabel.format(new Date(request.decidedAt))}</time>
-          </p>}
-          {request.comment&&<p className="custom-approval-comment">{request.comment}</p>}
+          <RecordFacts items={[
+            ['Requested by',request.requestedBy],['Submitted on',timestamp(request.submittedAt)],
+            ['Decision by',request.decisionBy],['Decision made',request.decidedAt&&timestamp(request.decidedAt)],
+          ]}/>
+          {request.comment&&<p className="custom-approval-comment"><strong>Decision note</strong> {request.comment}</p>}
         </li>)}
       </ul>:<p className="arts-assets-message">{page>0?'No requests on this page.':
         tab==='pending'?'No pending requests at this campus.':'No decisions recorded at this campus.'}</p>}
@@ -147,6 +145,7 @@ export function CustomDepartmentRequestApprovals({workspaceId,campusId,readOnly,
             <Field label="Details (optional)"><textarea name="details" rows={4} maxLength={1200}/></Field>
           </>:<>
             <p><strong>{editor.request.title}</strong></p>
+            <RecordFacts items={[['Requested by',editor.request.requestedBy],['Submitted on',timestamp(editor.request.submittedAt)]]}/>
             {editor.request.details&&<p className="custom-approval-description">{editor.request.details}</p>}
             <Field label="Decision"><select name="decision" defaultValue="" required>
               <option value="" disabled>Choose a decision</option>

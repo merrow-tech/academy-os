@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useRef,useState,type FormEvent,type RefObject} from 'react';
 import {
   permissionLabels,permissionSlipLimit,permissionTones,
@@ -77,7 +78,7 @@ export function CalendarPermissionSlipDialog({workspaceId,event,title,returnFocu
     <div className="modal-body permission-slip-body" data-ph-no-capture data-ph-no-record>
       <div className="permission-slip-summary">
         <h3>{data?.title??title}</h3>
-        {data&&<p>{dateLabel(data.date,dateFormat)}</p>}
+        {data&&<p>Event on <RecordDate day={data.date}/></p>}
       </div>
       {resource.loading&&!data&&<p role="status">Loading permission slip…</p>}
       {resource.error&&<p role="alert" className="error">{resource.error} <button className="text-button" type="button"
@@ -167,7 +168,7 @@ export function FamilyPermissionSlips({link,child}:{link:string;child:string}) {
     {data&&(data.records.length?<ul className="permission-slip-list">
       {data.records.map(slip=><li key={slip.id}>
         <div className="permission-slip-heading">
-          <div><h3>{slip.title}</h3><p>{dateLabel(slip.date,dateFormat)}</p></div>
+          <div><h3>{slip.title}</h3><p>Event on <RecordDate day={slip.date}/></p></div>
           <ResponseBadge status={slip.status}/>
         </div>
         <div className="permission-slip-heading">
@@ -183,8 +184,11 @@ export function FamilyPermissionSlips({link,child}:{link:string;child:string}) {
       onClose={()=>{if(!busy){setSelected(undefined);if(error)resource.reload()}}}>
       <div className="modal-body permission-slip-body" data-ph-no-capture data-ph-no-record>
         <div className="permission-slip-summary">
-          <p>{[dateLabel(selected.date,dateFormat),selected.startsAt,selected.location].filter(Boolean).join(' · ')}</p>
-          <p>Permission for <strong>{child}</strong></p>
+          <RecordFacts items={[
+            ['Student',child],['Event date',<RecordDate key="date" day={selected.date}/>],
+            ['Start time',selected.startsAt&&<SchoolHours key="time" from={selected.startsAt}/>],
+            ['Location',selected.location],
+          ]}/>
         </div>
         <p className="permission-slip-instructions">{selected.instructions}</p>
         <div className="permission-slip-heading">

@@ -1,11 +1,11 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useEffect,useState} from 'react';
 import {
   transportComplianceFilters,transportDocumentNames,
   type TransportComplianceFilter,type TransportCompliancePage,type TransportExpiry,
 } from '@/features/transport/lib/transport';
-import {dateLabel} from '@/shared/lib/dates';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -88,9 +88,12 @@ export function TransportCompliance({workspaceId,active,refresh,onReview,onOpenR
       {list.data&&list.data.records.length>0&&<ul className="arts-assets-list" aria-label="Transport expiry reminders">
         {list.data.records.map(record=><li key={record.register+':'+record.id+':'+record.document} className="arts-asset-row">
           <div className="arts-asset-main">
-            <h3>{transportDocumentNames[record.document]} <small>· {record.label}</small></h3>
-            <p>{list.data?.campuses.find(option=>option.id===record.campusId)?.name} ·{' '}
-              <time dateTime={record.expiresOn}>{dateLabel(record.expiresOn,{day:'numeric',month:'short',year:'numeric'})}</time></p>
+            <h3>{transportDocumentNames[record.document]}</h3>
+            <RecordFacts items={[
+              [record.register==='vehicles'?'Vehicle':'Driver',record.label],
+              ['Campus',list.data?.campuses.find(option=>option.id===record.campusId)?.name],
+              [record.daysLeft<0?'Expired on':'Expires on',<RecordDate day={record.expiresOn}/>],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             <Badge tone={record.daysLeft<0?'rose':'sand'}>{expiryStatus(record.daysLeft)}</Badge>

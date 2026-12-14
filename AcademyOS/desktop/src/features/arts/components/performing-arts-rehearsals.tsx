@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
 import type {Rehearsal,RehearsalAction,RehearsalWeek} from '@/features/arts/lib/performing-arts';
@@ -115,10 +116,12 @@ export function PerformingArtsRehearsals({workspaceId}:{workspaceId:string}) {
           {records.map(record=>{
             const room=rooms.get(record.roomId);
             return <li className="arts-asset-row arts-rehearsal-row" key={record.id}>
-              <span className="arts-rehearsal-time">{record.startsAt}–{record.endsAt}</span>
               <div className="arts-asset-main">
                 <h4>{record.title}</h4>
-                <p>{[record.group,room?.name,room&&campuses.get(room.campusId)].filter(Boolean).join(' · ')}</p>
+                <RecordFacts items={[
+                  ['Time',<SchoolHours from={record.startsAt} to={record.endsAt}/>],['Group',record.group],
+                  ['Room',room?.name],['Campus',room&&campuses.get(room.campusId)],
+                ]}/>
               </div>
               <div className="arts-asset-controls">
                 {record.cancelled ? <Badge tone="neutral">Cancelled</Badge> : record.date>=week.today && <>
@@ -166,7 +169,10 @@ function RehearsalEditor({workspaceId,editor,week,date,campus,busy,error,onSave,
             {week.campuses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
           </select></Field>
         </> : action==='cancel' && record ? <>
-          <p className="arts-asset-context"><strong>{record.title}</strong> · {roomName} · {dayLabel(record.date)} · {record.startsAt}–{record.endsAt}</p>
+          <RecordFacts items={[
+            ['Rehearsal',record.title],['Room',roomName],['Date',<RecordDate day={record.date}/>],
+            ['Time',<SchoolHours from={record.startsAt} to={record.endsAt}/>],
+          ]}/>
           <p className="arts-asset-context">Cancelling releases this room for another booking.</p>
         </> : <>
           <Field label="Rehearsal title"><input name="title" required maxLength={120} defaultValue={record?.title} placeholder="e.g. Annual day rehearsal"/></Field>

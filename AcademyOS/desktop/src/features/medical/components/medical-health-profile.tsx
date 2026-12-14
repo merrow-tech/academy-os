@@ -15,7 +15,7 @@ import '@/shared/styles/department-surface.css';
 import './medical-room.css';
 import './medical-health-profile.css';
 import {AppLoading} from '@/shared/ui/workspace-data';
-import {dateFormat} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 
 const familyEndpoint='/api/family/medical-room/profile';
 const staffEndpoint='/api/staff/medical-room/profile';
@@ -28,7 +28,6 @@ function ProfileError({error,onRetry}:{error?:string;onRetry:()=>void}) {
 }
 
 function ProfileDetails({profile,onVerify,saving}:{profile:HealthProfile;onVerify?:(contact:number,verified:boolean)=>void;saving?:boolean}) {
-  const timestamp=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(profile.updatedAt));
   return <div className="health-profile-details">
     <dl className="medical-visit-notes health-profile-notes">
       <div><dt>Blood group</dt><dd>{profile.bloodGroup||'Not provided'}</dd></div>
@@ -39,7 +38,9 @@ function ProfileDetails({profile,onVerify,saving}:{profile:HealthProfile;onVerif
     {onVerify&&profile.contacts.length>0&&<p className="medical-visit-meta">Mark a contact verified after reaching them at the listed number.</p>}
     {profile.contacts.length?<ul className="health-profile-contacts">
       {profile.contacts.map((contact,index)=><li key={index}>
-        <div><strong>{contact.name}</strong><small>{contact.relationship}</small></div>
+        <div><strong>{contact.name}</strong><small>{contact.relationship}</small>
+          {contact.verifiedAt&&<small>Verified <SchoolTimestamp at={contact.verifiedAt}/></small>}
+        </div>
         <div className="health-contact-actions">
           <a className="text-button" href={'tel:'+contact.phone.replace(/[^+0-9]/g,'')}>{contact.phone}</a>
           <Badge tone={contact.verifiedAt?'sage':'neutral'}>{contact.verifiedAt?'Verified':'Unverified'}</Badge>
@@ -51,7 +52,7 @@ function ProfileDetails({profile,onVerify,saving}:{profile:HealthProfile;onVerif
         </div>
       </li>)}
     </ul>:<p>No emergency contacts provided.</p>}
-    <p className="medical-visit-meta">Updated <time dateTime={profile.updatedAt}>{timestamp}</time></p>
+    <p className="medical-visit-meta">Profile updated <SchoolTimestamp at={profile.updatedAt}/></p>
   </div>;
 }
 

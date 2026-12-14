@@ -1,9 +1,10 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useState,type FormEvent} from 'react';
 import {hrDocumentKinds,hrDocumentViews,type HrDocument,type HrDocumentPage,type HrDocumentView} from '@/features/hr/lib/hr';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -86,8 +87,10 @@ export function HrDocuments({workspaceId,staff,onClearSelection}:{
       {data.records.map(record=><li key={record.id} className="arts-asset-row">
         <div className="arts-asset-main">
           <h3>{record.title}</h3>
-          <p>{[hrDocumentKinds[record.kind],!staff&&record.staffName,...record.campuses].filter(Boolean).join(' · ')}</p>
-          <p>Expires <time dateTime={record.expiresOn}>{dateLabel(record.expiresOn,{day:'numeric',month:'short',year:'numeric'})}</time></p>
+          <RecordFacts items={[
+            ['Staff member',!staff&&record.staffName],['Document',hrDocumentKinds[record.kind]],['Campus',record.campuses.join(', ')],
+            ['Expiry date',<RecordDate key="expiry" day={record.expiresOn}/>],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           <Badge tone={record.archived?'neutral':record.daysLeft<0?'rose':record.daysLeft<=30?'sand':'sage'}>{statusText(record)}</Badge>

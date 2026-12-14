@@ -1,12 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {BookOpen,CheckCircle2,Inbox,Search} from 'lucide-react';
 import {AppEmpty,AppError,AppLoading,AppToast} from '@/shared/ui/workspace-data';
 import {shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
 import {libraryTabs,type LibraryAction,type LibraryCopy,type LibraryLoan,type LibraryPage,type LibraryStudent,type LibraryTab,type LibraryTitle} from '@/features/library/lib/library';
-import {dateLabel} from '@/shared/lib/dates';
 import {Field,Modal} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './library-circulation.css';
@@ -105,7 +105,7 @@ export function LibraryCirculation({workspaceId}:{workspaceId:string}) {
           <div className="library-row">
             <div className="library-row-main">
               <h3>{record.title}</h3>
-              {(record.author||record.isbn) && <p>{[record.author,record.isbn?'ISBN '+record.isbn:''].filter(Boolean).join(' · ')}</p>}
+              {(record.author||record.isbn)&&<RecordFacts items={[[ 'Author',record.author],['ISBN',record.isbn]]}/>}
             </div>
             <span className="library-availability" data-none={record.copies-record.onLoan<=0 || undefined}>
               <strong>{record.copies-record.onLoan}</strong> of {record.copies} available
@@ -129,7 +129,7 @@ export function LibraryCirculation({workspaceId}:{workspaceId:string}) {
             {copies.data && <>
               {copies.data.records.length ? <ul className="library-copy-list">
                 {copies.data.records.map(copy=><li key={copy.id}>
-                  <div><strong>{copy.code}</strong>{copy.dueOn && <small>Due back {dateLabel(copy.dueOn)}</small>}</div>
+                  <div><strong>{copy.code}</strong>{copy.dueOn && <small>Due back <RecordDate day={copy.dueOn}/></small>}</div>
                   {copy.dueOn ? <span className="library-copy-state">On loan</span> : <button type="button" className="button"
                     onClick={()=>open('checkout',{book:record,copy})}>Check out copy</button>}
                 </li>)}
@@ -142,11 +142,13 @@ export function LibraryCirculation({workspaceId}:{workspaceId:string}) {
           <div className="library-row" data-overdue={record.overdue || undefined}>
             <div className="library-row-main">
               <h3>{record.title}</h3>
-              <p>{record.code} · {record.studentName}{record.admissionNumber?' · '+record.admissionNumber:''}</p>
+              <RecordFacts items={[
+                ['Borrower',record.studentName],['Admission no.',record.admissionNumber],['Copy code',record.code],
+                ['Checked out',<RecordDate day={record.issuedOn}/>],['Due back',<RecordDate day={record.dueOn}/>],
+              ]}/>
             </div>
             <span className="library-due">
-              {record.returnedOn ? <>Returned {dateLabel(record.returnedOn)}</> : record.overdue ? <><strong>Overdue</strong> · due {dateLabel(record.dueOn)}</> : <>Due {dateLabel(record.dueOn)}</>}
-              <small>Checked out {dateLabel(record.issuedOn)}{record.returnedOn && ' · due '+dateLabel(record.dueOn)}</small>
+              {record.returnedOn ? <>Returned <RecordDate day={record.returnedOn}/></> : record.overdue ? <strong>Overdue</strong> : 'On loan'}
             </span>
             {!record.returnedOn && <div className="library-actions"><button type="button" className={'button'+(overdueView?' primary':'')}
               onClick={()=>open('return',{loan:record})}>Return copy</button></div>}
@@ -221,10 +223,12 @@ function LibraryEditor({editor,workspaceId,today,busy,error,onSave,onClose}:{
           </Field>
         </>}
         {action==='checkout' && <>
-          <p>{book?.title} · {copy?.code}</p>
+          <RecordFacts items={[[ 'Book',book?.title],['Copy code',copy?.code]]}/>
           <BorrowerFields workspaceId={workspaceId} today={today}/>
         </>}
-        {action==='return' && <p>{loan?.title} · {loan?.code}{loan?.studentName?' · '+loan.studentName:''}</p>}
+        {action==='return' && <RecordFacts items={[
+          ['Book',loan?.title],['Copy code',loan?.code],['Borrower',loan?.studentName],
+        ]}/>}
       </fieldset>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="form-actions">

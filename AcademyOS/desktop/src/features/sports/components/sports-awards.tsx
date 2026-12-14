@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {awardKinds,type AwardFixture,type AwardKind,type AwardPage,type AwardRecipient,
@@ -66,9 +67,11 @@ export function SportsAwards({workspaceId}:{workspaceId:string}) {
       {data.records.map(award=><li key={award.id} className="arts-asset-row">
         <div className="arts-asset-main">
           <h3>{award.title}</h3>
-          <p>{award.recipient} · {award.recipientKind==='team'?'Team':'Student'} · {campusNames.get(award.campusId)}</p>
-          <p>{award.sport} · {award.event} · {dateLabel(award.date)}</p>
-          {award.fixture && <p>Fixture vs {award.fixture.opponent} · {dateLabel(award.fixture.date)}</p>}
+          <RecordFacts items={[
+            [award.recipientKind==='team'?'Team':'Student',award.recipient],['Campus',campusNames.get(award.campusId)],
+            ['Sport',award.sport],['Event',award.event],['Award date',<RecordDate day={award.date}/>],
+            ['Fixture',award.fixture&&<>Against {award.fixture.opponent} on <RecordDate day={award.fixture.date}/></>],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           <Badge tone={award.kind==='gold'?'sand':'neutral'}>{awardKinds[award.kind]}</Badge>
@@ -168,7 +171,7 @@ function AwardEditor({editor,workspaceId,data,campusId,onSaved,onClose}:{
           </Field>}
           <SportsError error={fixtures.error} reload={fixtures.reload}/>
         </>}
-        {award && <p className="arts-asset-context"><strong>{award.recipient}</strong> · {award.event}</p>}
+        {award && <RecordFacts items={[[ 'Recipient',award.recipient],['Event',award.event],['Award date',<RecordDate day={award.date}/>]]}/>}
         {voiding?<p>Void {award?.title}? It will be removed from the register and medal tally.</p>:<>
           <Field label="Award title"><input required name="title" maxLength={100} defaultValue={award?.title} placeholder="e.g. District runners-up"/></Field>
           <Field label="Event"><input required name="event" maxLength={100} defaultValue={award?.event}/></Field>

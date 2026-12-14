@@ -4,6 +4,8 @@ import {useRef,useState,type FormEvent} from 'react';
 import {CalendarClock,Plus} from 'lucide-react';
 import {parseMeetingSlot,type MeetingSlot,type MeetingSlotInput,type MeetingSlots,type TeacherMeetingSlots} from '@/features/communications/lib/parent-teacher-meetings';
 import {lastCalendarMonth} from '@/features/academics/lib/school-calendar';
+import {RecordFacts,SchoolHours} from '@/shared/ui/record-facts';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {dateLabel} from '@/shared/lib/dates';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -84,23 +86,23 @@ export function ParentTeacherMeetings({workspaceId,link,onChanged}:MeetingProps)
     </p>}
     {resource.loading&&<AppLoading label="Loading meeting slots…"/>}
     {data&&(data.slots.length>0?<>
-      <p className="ptm-timezone">Times shown in {data.timezone.replaceAll('_',' ')}.</p>
+      <p className="ptm-timezone">Times shown in {timeZoneName(data.timezone)}.</p>
       <ul className="ptm-slots">{data.slots.map(slot=>{
         const action=link?(slot.booked?'cancel':'book'):'close';
         const label=action==='book'?'Book':slot.booked?'Cancel meeting':'Close slot';
         return <li key={slot.id}>
           <div className="ptm-time">
             <time dateTime={slot.date}>{dateLabel(slot.date,dateFormat)}</time>
-            <span>{slot.startsAt}–{slot.endsAt}</span>
+            <SchoolHours from={slot.startsAt} to={slot.endsAt}/>
           </div>
           <div>
             <div className="ptm-slot-heading">
               <strong>{slot.className}</strong>
               <Badge tone="neutral">{slot.booked?'Booked':'Available'}</Badge>
             </div>
-            {slot.studentName&&<p>{slot.studentName}</p>}
-            {slot.teacherName&&<p>{slot.teacherName}</p>}
-            {slot.location&&<p>{slot.location}</p>}
+            <RecordFacts items={[
+              ['Student',slot.studentName],['Teacher',slot.teacherName],['Location',slot.location||'Not specified'],
+            ]}/>
           </div>
           <button className={'button'+(action==='book'?' primary':'')} type="button" aria-haspopup="dialog"
             aria-label={label+' on '+dateLabel(slot.date,dateFormat)+' at '+slot.startsAt}
@@ -145,8 +147,12 @@ export function ParentTeacherMeetings({workspaceId,link,onChanged}:MeetingProps)
       closeOnBackdrop={!saving} returnFocus={trigger} onClose={close}>
       <div className="modal-body">
         <h3>{decision.slot.className}</h3>
-        <p>{dateLabel(decision.slot.date,dateFormat)} · {decision.slot.startsAt}–{decision.slot.endsAt}</p>
-        {decision.slot.location&&<p>{decision.slot.location}</p>}
+        <RecordFacts items={[
+          ['Date',dateLabel(decision.slot.date,dateFormat)],
+          ['School time',<SchoolHours from={decision.slot.startsAt} to={decision.slot.endsAt}/>],
+          ['Teacher',decision.slot.teacherName],['Student',decision.slot.studentName],
+          ['Location',decision.slot.location||'Not specified'],
+        ]}/>
         <p>{decision.action==='book'?'Your meeting will appear on your calendar and the teacher’s calendar.':
           decision.action==='cancel'?'This slot will become available for booking again.':
           decision.slot.booked?'The meeting will be removed from both calendars.':'Parents will no longer be able to book this slot.'}</p>

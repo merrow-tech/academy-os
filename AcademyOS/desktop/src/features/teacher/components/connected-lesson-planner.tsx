@@ -3,7 +3,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {ChevronRight} from 'lucide-react';
 import {lessonStatuses,type LessonAction,type LessonDraft,type LessonPlan,type LessonPlanner,type SyllabusTopic} from '@/features/academics/lib/lesson-planner';
-import {dateLabel} from '@/shared/lib/dates';
+import {RecordDate} from '@/shared/ui/record-facts';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {TeacherBadge,TeacherEmpty,TeacherPanel} from './teacher-ui';
 import './connected-lesson-planner.css';
@@ -204,7 +204,7 @@ function Planner({workspaceId,data,page,setPage,reload,loading,onScopeChange}:{
             <details>
               <summary>
                 <ChevronRight className="lesson-plan-disclosure" size={16} aria-hidden="true"/>
-                <span className="lesson-plan-title"><strong>{plan.title}</strong><small>{dateLabel(plan.date)} · {topicTitles.get(plan.topicId)}</small></span>
+                <span className="lesson-plan-title"><strong>{plan.title}</strong><small>Planned for <RecordDate day={plan.date}/></small><small>Topic — {topicTitles.get(plan.topicId)}</small></span>
                 <TeacherBadge tone={plan.status==='taught'?'sage':plan.status==='ready'?'neutral':'sand'}>{lessonStatuses[plan.status]}</TeacherBadge>
               </summary>
               <dl className="lesson-plan-details">

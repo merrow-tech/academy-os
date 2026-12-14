@@ -1,5 +1,6 @@
 'use client';
 
+import {SchoolHours} from '@/shared/ui/record-facts';
 import {useState} from 'react';
 import {TeacherTabLink as Link} from './teacher-tab-link';
 import {shiftSchoolDate,type Timetable} from '@/features/academics/lib/academic-timetable';
@@ -38,12 +39,12 @@ export function ConnectedAcademicTimetable({workspaceId,attendance=false,todayOn
     {week&&!todayOnly&&<p className="academic-week-range">{dateLabel(week.from)} – {dateLabel(week.through,{day:'numeric',month:'short',year:'numeric'})}</p>}
     {week&&!days.size&&<TeacherEmpty icon="calendar" title={todayOnly?'No periods today':'No periods this week'} description="Your assigned periods will appear here when your school adds them."/>}
     {[...days].map(([day,periods])=><section className="academic-period-day" key={day}>
-      <h3>{dateLabel(day,{weekday:'long',day:'numeric',month:'long'})}{day===week?.today?' · Today':''}</h3>
+      <h3>{dateLabel(day,{weekday:'long',day:'numeric',month:'long'})}{day===week?.today?' (today)':''}</h3>
       <ul className="academic-period-list">{periods.map(period=><li key={period.id}>
-        <span className="academic-period-time">{period.startsAt}–{period.endsAt}</span>
+        <span className="academic-period-time"><SchoolHours from={period.startsAt} to={period.endsAt}/></span>
         <div className="academic-period-info"><strong>{period.className} · {period.subject}</strong>
           {period.cover&&<small>Covering for {period.teacherName}</small>}
-          {period.room&&<small>{period.room}</small>}
+          {period.room&&<small>Location — {period.room}</small>}
         </div>
         <Link className="button" href={'/teacher/attendance?'+new URLSearchParams({period:period.id})}>
           {period.date>(week?.today??'')?'View period':'Open register'}

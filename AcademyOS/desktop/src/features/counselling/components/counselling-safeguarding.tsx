@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useId,useRef,useState,type FormEvent} from 'react';
 import type {CounsellingCase,CounsellingPage} from '@/features/counselling/lib/counselling';
 import {
@@ -10,10 +11,9 @@ import {CounsellingError,CounsellingPages,counsellingUrl,saveCounselling} from '
 import {Modal} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
-import {dateFormat} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 
 const reference = (id:string) => id.slice(-8).toUpperCase();
-const sentAt = (iso:string) => dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(iso));
 
 export function CounsellingSafeguarding({workspaceId,audience}:{workspaceId:string;audience:SafeguardingAudience}) {
   const [page,setPage] = useState(0);
@@ -49,7 +49,7 @@ export function CounsellingSafeguarding({workspaceId,audience}:{workspaceId:stri
     {!!inbox.data?.records.length&&<ul className="counselling-rows" aria-label="Escalations">
       {inbox.data.records.map(record=><li className="counselling-row" key={record.id}>
         <div><h3>{record.studentName??'Escalation '+reference(record.id)}</h3>
-          <p>{record.leadName&&record.leadName+' · '}<time dateTime={record.createdAt}>{sentAt(record.createdAt)}</time></p></div>
+          <RecordFacts items={[[ 'Assigned to',record.leadName],['Raised',<SchoolTimestamp at={record.createdAt}/>]]}/></div>
         <div className="counselling-actions">
           <span className={record.urgency==='urgent'?'safeguarding-urgent':'counselling-status'}>{safeguardingUrgencies[record.urgency]}</span>
           <span className="counselling-status">{safeguardingStatuses[record.status]}</span>
@@ -146,9 +146,10 @@ function EscalationForm({workspaceId,id,onSent}:{workspaceId:string;id:string;on
 function EscalationDetails({record}:{record:SafeguardingDetails}) {
   return <div>
     <h3 className="counselling-header">{record.studentName??'Assigned student'}</h3>
-    <p>{safeguardingUrgencies[record.urgency]} · {safeguardingStatuses[record.status]}</p>
-    {record.counsellorName&&<p>Raised by {record.counsellorName}</p>}
-    {record.leadName&&<p>Assigned to {record.leadName}</p>}
+    <RecordFacts items={[
+      ['Urgency',safeguardingUrgencies[record.urgency]],['Status',safeguardingStatuses[record.status]],
+      ['Raised by',record.counsellorName],['Raised',<SchoolTimestamp at={record.createdAt}/>],['Assigned to',record.leadName],
+    ]}/>
     <strong>Case details</strong>
     <p className="counselling-note">{record.details}</p>
   </div>;
@@ -206,8 +207,8 @@ function LeadEscalation({workspaceId,record,onStatus}:{workspaceId:string;record
           onClick={()=>void advance('resolve')}>Resolve escalation</button>}
       </div>
     </>:<form className="counselling-form" autoComplete="off" onSubmit={open}>
-      <p className="counselling-message">{safeguardingUrgencies[record.urgency]} · {safeguardingStatuses[record.status]}</p>
-      <p className="counselling-message">Break-glass access opens this private escalation once. The audit log records your identity, time and reason.</p>
+      <RecordFacts items={[[ 'Urgency',safeguardingUrgencies[record.urgency]],['Status',safeguardingStatuses[record.status]]]}/>
+      <p className="counselling-message">You can view these private details once. We record who opened them, when and why.</p>
       <label>Reason for access<textarea required minLength={breakGlassLimits.min} maxLength={breakGlassLimits.max}
         value={reason} onChange={event=>setReason(event.target.value)} disabled={busy}/></label>
       <div><button className="button primary" disabled={busy||reason.trim().length<breakGlassLimits.min}>

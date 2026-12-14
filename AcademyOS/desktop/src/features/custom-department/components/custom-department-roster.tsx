@@ -121,11 +121,11 @@ export function GroupRosterDialog({workspaceId,campus,groupId,endpoint,returnFoc
       </p>}
       {data&&(data.students.length?<ul className="arts-assets-list custom-department-list" aria-label={adding?'Available students':'Group members'}>
         {data.students.map(student=><li key={student.id}>
-          <div><strong>{student.name}</strong>{student.reference&&<p>Admission no. {student.reference}</p>}</div>
+          <div><strong>{student.name}</strong>{student.reference&&<p>Admission number {student.reference}</p>}</div>
           <button type="button" className="button" disabled={!!busy}
             aria-label={adding?'Add '+student.name:'Remove '+student.name}
             onClick={()=>void changeStudent(student)}>
-            {busy===student.id?(adding?'Adding…':'Removing…'):adding?'Add':'Remove'}
+            {busy===student.id?(adding?'Adding…':'Removing…'):adding?'Add to group':'Remove from group'}
           </button>
         </li>)}
       </ul>:<p className="arts-assets-message">{query?'No students match this search.':page>0?'No students on this page.':

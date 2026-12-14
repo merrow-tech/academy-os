@@ -1,11 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {
   safetyChecks,safetyKinds,safetyOutcomes,safetyViews,
   type SafetyAction,type SafetyAudit,type SafetyFinding,type SafetyPage,type SafetySummary,
 } from '@/features/facilities/lib/facilities-safety';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {FacilitiesError} from './facilities';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
@@ -28,7 +29,7 @@ const feedback:Record<SafetyAction,string>={
   schedule:'Audit scheduled.',reschedule:'Audit rescheduled.',cancel:'Audit cancelled.',complete:'Audit results recorded.',
   resolve:'Corrective action closed.',
 };
-const displayDate=(date:string)=>dateLabel(date)+' '+date.slice(0,4);
+
 
 function auditUrl(workspaceId:string,view:View|'summary',page=0,campus?:string) {
   return endpoint+'?'+new URLSearchParams({workspaceId,view,page:String(page),...(campus?{campus}:{})});
@@ -74,10 +75,13 @@ export function FacilitiesSafetyAudits({workspaceId}:{workspaceId:string}) {
     {data&&data.records.length>0&&<ul className="arts-assets-list" aria-label={safetyViews[view]}>
       {data.records.map(audit=><li key={audit.id} className="arts-asset-row safety-audit-row">
         <div className="arts-asset-main">
-          <h3>{safetyKinds[audit.kind]} <small>{audit.location}</small></h3>
-          <p>{data.campuses.find(item=>item.id===audit.campusId)?.name} · Due {displayDate(audit.dueOn)}</p>
-          {audit.completedOn&&<p>Completed {displayDate(audit.completedOn)}</p>}
-          {audit.cancellationReason&&<p className="facilities-note">{audit.cancellationReason}</p>}
+          <h3>{safetyKinds[audit.kind]}</h3>
+          <RecordFacts items={[
+            ['Campus',data.campuses.find(item=>item.id===audit.campusId)?.name],['Location',audit.location],
+            ['Due date',<RecordDate key="due" day={audit.dueOn}/>],
+            ['Completed on',audit.completedOn&&<RecordDate key="completed" day={audit.completedOn}/>],
+            ['Reason for cancellation',audit.cancellationReason],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           {audit.status==='scheduled'?<>
@@ -94,16 +98,18 @@ export function FacilitiesSafetyAudits({workspaceId}:{workspaceId:string}) {
         {audit.status==='completed'&&<div className="safety-audit-details">
           {view==='history'&&<details>
             <summary>Checklist results</summary>
-            <ul>{audit.checks.map(check=><li key={check.checkId}>{checkLabel(audit,check.checkId)} · {safetyOutcomes[check.outcome]}</li>)}</ul>
+            <ul>{audit.checks.map(check=><li key={check.checkId}>{checkLabel(audit,check.checkId)} <strong>({safetyOutcomes[check.outcome]})</strong></li>)}</ul>
           </details>}
           {audit.findings.some(finding=>view==='history'||!finding.resolvedOn)&&<ul className="arts-assets-list" aria-label="Corrective actions">
             {audit.findings.filter(finding=>view==='history'||!finding.resolvedOn).map(finding=><li key={finding.checkId} className="safety-finding">
               <div className="arts-asset-main">
                 <h4>{checkLabel(audit,finding.checkId)}</h4>
-                <p className="facilities-note">{finding.finding}</p>
-                <p className="facilities-note">Corrective action: {finding.action}</p>
-                {finding.resolvedOn?<p className="facilities-note">Closed {displayDate(finding.resolvedOn)} · {finding.resolution}</p>
-                  :<p>{finding.dueOn<data.today?'Overdue since':'Due'} {displayDate(finding.dueOn)}</p>}
+                <RecordFacts items={[
+                  ['Finding',finding.finding],['Action required',finding.action],
+                  [!finding.resolvedOn&&finding.dueOn<data.today?'Overdue since':'Due date',<RecordDate key="date" day={finding.dueOn}/>],
+                  ['Closed on',finding.resolvedOn&&<RecordDate key="done" day={finding.resolvedOn}/>],
+                  ['Resolution',finding.resolvedOn&&finding.resolution],
+                ]}/>
               </div>
               {!finding.resolvedOn&&<button type="button" className="button" onClick={()=>setEditor({action:'resolve',audit,finding})}>
                 Close corrective action
@@ -166,7 +172,10 @@ function AuditEditor({workspaceId,editor,data,campusId,onClose,onSaved}:{
     onClose={()=>{if(!busy)onClose()}}>
     <form className="modal-body" onSubmit={submit}>
       <fieldset disabled={busy}>
-        {audit&&<p className="arts-asset-context"><strong>{safetyKinds[audit.kind]}</strong> · {location} · {audit.location}</p>}
+        {audit&&<RecordFacts items={[
+          ['Audit',safetyKinds[audit.kind]],['Campus',location],['Location',audit.location],
+          ['Due date',<RecordDate key="due" day={audit.dueOn}/>],
+        ]}/>}
         {action==='schedule'&&<>
           <Field label="Campus"><select name="campusId" required defaultValue={campusId||(data.campuses.length===1?data.campuses[0].id:'')}>
             <option value="">Choose a campus</option>{data.campuses.map(campus=><option key={campus.id} value={campus.id}>{campus.name}</option>)}

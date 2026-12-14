@@ -114,4 +114,17 @@ export const schedule=[
  {time:'11:15',end:'12:00',classes:['8a','8a',null,'7b',null]},
  {time:'13:00',end:'13:45',classes:[null,'7b',null,'6a',null]},
 ] as const;
-export const personalTasks=[{id:'t1',title:'Review fraction practice',detail:'Grade 6 A · 5 submissions need feedback',href:'/teacher/assignments',icon:'file'},{id:'t2',title:'Complete Term 2 marks',detail:'Send your draft to the coordinator',href:'/teacher/assessments',icon:'chart'},{id:'t3',title:'Prepare next week’s lessons',detail:'Mathematics · planning time',href:'/teacher/lessons',icon:'book'}];
+export function teacherPreviewTasks(state:TeacherState) {
+ const reviews=state.submissions.filter(item=>item.assignmentId==='a1'&&!item.released&&item.score==='').length;
+ const day=state.referenceDate;
+ return [
+  {id:'t1',title:'Review fraction practice',detail:reviews
+    ? 'Grade 6 A has '+reviews+(reviews===1?' submission':' submissions')+' waiting for a score.'
+    : 'All Grade 6 A submissions for this assignment have been scored.',
+   href:'/teacher/assignments',icon:'file',dueDate:addDays(day,1)},
+  {id:'t2',title:'Complete Term 2 marks',detail:'Check for missing scores before sending the marks sheet to your coordinator.',
+   href:'/teacher/assessments',icon:'chart',dueDate:addDays(day,2)},
+  {id:'t3',title:'Prepare next week’s lessons',detail:'Plan how to show Grade 8 A both sides of a linear equation using a balance.',
+   href:'/teacher/lessons',icon:'book',dueDate:addDays(day,4)},
+ ];
+}

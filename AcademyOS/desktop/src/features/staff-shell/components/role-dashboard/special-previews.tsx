@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
 import {AccountProfile} from '@/features/account/components/account-profile';
 import {AcademicsScreen} from '@/features/school-setup/components/academic-year';
-import {FamilyDayDate,FamilyDayOverview} from '@/features/family-portal/components/family-portal';
+import {FamilyDayDate,FamilyDayOverview,FamilyStudentDetails} from '@/features/family-portal/components/family-portal';
 import {FamilyPortalFrame} from '@/features/family-portal/components/family-portal-frame';
 import {FamilySchoolNotices} from '@/features/family-portal/components/family-school-notices';
 import {SchoolCalendar} from '@/features/academics/components/school-calendar';
@@ -14,7 +14,7 @@ import {BrandingScreen,SchoolScreen} from '@/features/school-setup/components/se
 import {PeopleScreen} from '@/features/school-setup/components/setup-people';
 import {StudentLeaveRequests} from '@/features/academics/components/student-leave-requests';
 import {StudentWellbeingCheckIn} from '@/features/family-portal/components/student-wellbeing-check-in';
-import {TeacherProvider} from '@/features/teacher/components/teacher-context';
+import {TeacherProvider,useTeacher} from '@/features/teacher/components/teacher-context';
 import {TeacherScreen} from '@/features/teacher/components/teacher-screen';
 import {TeacherShell} from '@/features/teacher/components/teacher-shell';
 import {ClassOverview} from '@/features/teacher/components/connected-my-class';
@@ -32,11 +32,11 @@ import {WorkspaceCampuses} from '@/features/school-setup/components/workspace-ca
 import {WorkspaceDepartments} from '@/features/school-setup/components/workspace-departments';
 import {WorkspaceInvite} from '@/features/people/components/workspace-invite';
 import {WorkspaceTimetable} from '@/features/academics/components/workspace-timetable';
-import {connectedTeacherPages,type ClassId} from '@/features/teacher/lib/model';
+import {connectedTeacherPages,teacherPreviewTasks,type ClassId} from '@/features/teacher/lib/model';
 import {workspaceHref,workspacePages} from '@/features/school-setup/lib/workspace';
 import {previewHref} from './model';
 import {usePreviewHash} from './preview-navigation';
-import {createSampleSchool,sampleCampuses,sampleClasses,sampleDate,sampleFamilyDay,sampleSchool,sampleStaff,sampleStudents,sampleWorkspace} from './sample-school';
+import {createSampleSchool,sampleCampuses,sampleClasses,sampleDate,sampleFamilyDay,samplePeriods,sampleSchool,sampleStaff,sampleStudents,sampleWorkspace} from './sample-school';
 import '@/app/teacher/teacher.css';
 import '@/app/workspace/workspace.css';
 import '@/app/workspace/workspace-theme.css';
@@ -48,7 +48,11 @@ export function SampleSetupProvider({children}:{children:ReactNode}) {
   const [toast,notify]=useState('');
   return <SetupContext.Provider value={{
     state,ready:true,storageError:false,workspaceId:sampleWorkspace,toast,notify,
-    update:(change,message)=>{setState(change);notify(message)},
+    update:(change,message)=>{
+      const activity={id:crypto.randomUUID(),text:message,recordedAt:new Date().toISOString()};
+      setState(current=>({...change(current),activity:[activity,...current.activity].slice(0,20)}));
+      notify(message);
+    },
     reset:()=>setState(createSampleSchool()),
   }}><OwnerEmailStatus.Provider value={true}>{children}</OwnerEmailStatus.Provider></SetupContext.Provider>;
 }
@@ -57,12 +61,14 @@ export function FamilyPreview({student,actions}:PreviewProps&{student:boolean}) 
   const [id,setId]=useState(sampleStudents[0].id);
   const child=sampleStudents.find(record=>record.id===id)??sampleStudents[0];
   const day=sampleFamilyDay(id);
+  const group=sampleClasses.find(item=>item.id===child.classId);
+  const campus=sampleCampuses.find(item=>item.id===group?.campusId);
   const role=student?'student':'guardian';
   const account=student?{name:child.name,email:'aarav@greenfield.example'}:{name:'Aditi Mehta',email:'aditi@greenfield.example'};
   const targets=['family-overview','family-attendance','family-timetable','family-homework','family-notices','school-calendar',student?'family-wellbeing':'family-leave'];
   return <FamilyPortalFrame school={sampleSchool} student={child.name} role={role} account={account} preview={{targets,actions}}>
     <div className="family-heading">
-      <DashboardHeading role={role}><h1>{student?'My school day':'Parent home'}</h1><p>{child.name} · {child.grade} · Main campus · {sampleSchool}</p></DashboardHeading>
+      <DashboardHeading role={role}><h1>{student?'My school day':'Parent home'}</h1><FamilyStudentDetails name={child.name} className={group?.name||child.grade} campus={campus?.name||""} school={sampleSchool}/></DashboardHeading>
       {!student&&<label className="family-switch">Switch student<select value={id} onChange={event=>setId(event.target.value)}>
         {sampleStudents.slice(0,2).map(item=><option value={item.id} key={item.id}>{item.name} · {sampleSchool}</option>)}
       </select></label>}
@@ -75,6 +81,13 @@ export function FamilyPreview({student,actions}:PreviewProps&{student:boolean}) 
 }
 
 export function TeacherPreview({classTeacher,actions}:PreviewProps&{classTeacher:boolean}) {
+  return <TeacherProvider sample referenceDate={sampleDate}>
+    <TeacherPreviewPages classTeacher={classTeacher} actions={actions}/>
+  </TeacherProvider>;
+}
+
+function TeacherPreviewPages({classTeacher,actions}:PreviewProps&{classTeacher:boolean}) {
+  const {state}=useTeacher();
   const [view,search]=usePreviewHash().replace(/^#sample-/,'').split('?');
   const path=view&&view!=='today'?'/teacher/'+view:'/teacher';
   const screen=connectedTeacherPages.find(page=>page.path===path&&(page.id!=='my-class'||classTeacher))?.id??'today';
@@ -84,16 +97,19 @@ export function TeacherPreview({classTeacher,actions}:PreviewProps&{classTeacher
   const account={
     school:sampleSchool,workspaceId:sampleWorkspace,department:'Mathematics',academicYear:'2026–27',
     member:sampleStaff[1],campuses:sampleCampuses.map((campus,index)=>({...campus,city:'Bengaluru',code:index?'NORTH':'MAIN'})),
-    classes:sampleClasses.map((group,index)=>({...group,room:'Room '+(201+index),
+    classes:sampleClasses.map(group=>({...group,room:samplePeriods.find(period=>period.classId===group.id)?.room??'',
       campus:sampleCampuses.find(campus=>campus.id===group.campusId)?.name??'',
       role:classTeacher&&group.id==='6a'?'Class teacher' as const:'Subject teacher' as const,subjects:['Mathematics'],
       students:sampleStudents.filter(student=>student.classId===group.id)})),
-    tasks:[{id:'task-1',memberId:'teacher',memberName:'Maya Rao',title:'Review Term 2 lesson plans',
-      description:'Check the pacing for the next two teaching weeks.',dueDate:'2026-12-11',createdAt:sampleDate,status:'Assigned' as const,submissions:[]}],
+    tasks:teacherPreviewTasks(state).map(task=>({
+      id:task.id,memberId:'teacher',memberName:'Maya Rao',title:task.title,description:task.detail,
+      dueDate:task.dueDate,createdAt:sampleDate+'T04:00:00Z',
+      status:state.completedTasks.includes(task.id)?'Completed' as const:'Assigned' as const,
+      completedAt:undefined,lastSubmittedAt:undefined,submissions:[],
+    })),
   };
   const heading=(title:string)=><TeacherHeading title={title} description={sampleSchool+' · Mathematics'}/>;
-  return <TeacherProvider sample>
-    <TeacherShell preview={{path:screen==='today'?'/teacher':path,classTeacher,actions}}>
+  return <TeacherShell preview={{path:screen==='today'?'/teacher':path,classTeacher,actions}}>
       {screen==='today'?<ConnectedTeacherDay account={account}/>:screen==='my-class'?<>
         {heading('My Class')}
         <StudentLeaveRequests workspaceId={sampleWorkspace} classId="6a"/>
@@ -101,8 +117,7 @@ export function TeacherPreview({classTeacher,actions}:PreviewProps&{classTeacher
       </>:screen==='attendance'?<>{heading('Attendance')}<AttendanceView workspaceId={sampleWorkspace} periodId={params.get('period')}/></>:
        screen==='timetable'?<>{heading('Timetable')}<ConnectedAcademicTimetable workspaceId={sampleWorkspace}/></>:
        screen==='school-calendar'?<>{heading('School calendar')}<SchoolCalendar workspaceId={sampleWorkspace}/></>:<TeacherScreen screen={screen} initialClass={initialClass}/>}
-    </TeacherShell>
-  </TeacherProvider>;
+    </TeacherShell>;
 }
 
 const schoolGroups=[
@@ -116,7 +131,7 @@ const schoolGroups=[
 const adminPages = schoolGroups.flatMap(group=>[...group[3]]);
 
 function adminHref(href:string) {
-  if(href==='/register-school'||href==='/signup/join') return previewHref('access')+(href==='/signup/join'?'#join':'');
+  if(href==='/signup/join') return previewHref('access')+'#join';
   const location=new URL(href,'https://sample.invalid');
   const page=location.pathname.split('/')[2]||'overview';
   return '#setup-'+ (adminPages.some(id=>id===page)?page:'operations') + location.search;
@@ -212,8 +227,8 @@ function SampleEntryForm({view,ready}:{view:string;ready:boolean}) {
     setStep(step==='details'?'verify':'review');
   }
   return <form className="modal-body" onSubmit={next}>
-    <h1>{step==='verify'?'Check your email':step==='review'?recover?'Account recovery confirmed':'Your workspace is ready':join?'Use a school invite':recover?'Recover your account':'Set up your school'}</h1>
-    <p>{step==='verify'?'Use code 123456 to verify the sample email.':step==='review'?'This walkthrough uses fictional data.':'Try this flow with the prefilled sample details. No email is sent.'}</p>
+    <h1>{step==='verify'?'Check your email':step==='review'?recover?'Account recovery confirmed':'Your sample workspace is ready':join?'Use a school invite':recover?'Recover your account':'Set up your school'}</h1>
+    <p>{step==='verify'?'Enter 123456 to verify '+email+'. This preview does not send email.':step==='review'?'This is a practice account. No school records were changed.':'Use the sample details to try this step. No email will be sent.'}</p>
     {step==='details'&&<>
       {!join&&!recover&&<Field label="School name"><input required value={school} onChange={event=>setSchool(event.target.value)}/></Field>}
       <Field label="Email address"><input type="email" required value={email} onChange={event=>setEmail(event.target.value)}/></Field>

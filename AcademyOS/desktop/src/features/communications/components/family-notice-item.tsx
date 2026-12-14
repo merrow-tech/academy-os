@@ -4,6 +4,8 @@ import {useRef,useState} from 'react';
 import {ChevronDown} from 'lucide-react';
 import type {FamilyNoticeReceipt,FamilyPortalNotice,NoticeReceiptAction} from '@/features/family-portal/lib/family-portals';
 import {dateLabel} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {Badge} from '@/shared/ui/primitives';
 
 export function NoticeItem({notice,showYear,recordReceipt,onReceipt}:{
@@ -35,7 +37,7 @@ export function NoticeItem({notice,showYear,recordReceipt,onReceipt}:{
     <details onToggle={event=>{if(event.currentTarget.open)void record('read')}}>
       <summary ref={summary}>
         <span><strong>{notice.title}</strong><small>Published <time dateTime={notice.date}>{dateLabel(notice.date,showYear?{day:'numeric',month:'short',year:'numeric'}:undefined)}</time>
-          {notice.audienceLabel&&<> · For {notice.audienceLabel}</>}</small></span>
+          {notice.audienceLabel&&<><br/>For {notice.audienceLabel}</>}</small></span>
         <span className="family-notice-indicators">
           <span aria-live="polite"><Badge tone={notice.readAt?'neutral':'notice-new'}>{
             notice.acknowledgedAt?'Acknowledged':notice.readAt?'Read':'New'
@@ -44,6 +46,10 @@ export function NoticeItem({notice,showYear,recordReceipt,onReceipt}:{
         </span>
       </summary>
       <p className="family-long">{notice.body}</p>
+      {notice.readAt&&<RecordFacts items={[
+        ['You opened this',<SchoolTimestamp at={notice.readAt}/>],
+        ['You acknowledged this',notice.acknowledgedAt&&<SchoolTimestamp at={notice.acknowledgedAt}/>],
+      ]}/>}
       {!notice.acknowledgedAt&&<div className="family-notice-response">
         <button className="button" type="button" disabled={!!busy} onClick={()=>void record('acknowledge')}>
           {busy==='acknowledge'?'Acknowledging…':'Acknowledge notice'}

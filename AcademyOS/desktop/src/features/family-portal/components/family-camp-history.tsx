@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {medicalCampKinds,type GuardianCampHistoryPage} from '@/features/medical/lib/medical-camps';
-import {dateLabel} from '@/shared/lib/dates';
+import {RecordDate} from '@/shared/ui/record-facts';
 import {Badge} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
@@ -44,9 +44,7 @@ function CampHistory({link,camp}:{link:string;camp:string}) {
         <div className="medical-visit-header">
           <div>
             <h3>{record.title}</h3>
-            <p className="medical-visit-meta">{medicalCampKinds[record.kind]} ·{' '}
-              <time dateTime={record.date}>{dateLabel(record.date,{day:'numeric',month:'short',year:'numeric'})}</time>
-            </p>
+            <p className="medical-visit-meta">{medicalCampKinds[record.kind]} on <RecordDate day={record.date}/></p>
           </div>
           <Badge tone={record.status==='vaccinated'?'sage':'neutral'}>
             {record.status==='vaccinated'?'Attended and vaccinated':'Attended'}

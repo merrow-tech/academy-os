@@ -178,3 +178,12 @@
 .summary-layout .app-section-actions { flex: none; }
 /* Phones: Summary / Administration segmented tabs were 28px tall. */
 @media (max-width: 767.98px) { .owner-workspace .app-page-tabs .workspace-highlight-item { min-height: 40px; } }
+
+.setup-activity-time {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.5;
+  color: var(--app-muted);
+}

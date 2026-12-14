@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {useRef,useState,type FormEvent} from 'react';
 import {Plus} from 'lucide-react';
@@ -107,16 +108,19 @@ export function ExamDatesheets({workspaceId}:{workspaceId:string}) {
         {(!data.classes.length||!data.subjects.length)&&
           <p>Set up classes at your assigned campuses and add school subjects before scheduling exams.</p>}
         <p className="exam-datesheet-range">{period==='upcoming'&&<>
-          <time dateTime={data.today}>{dateLabel(data.today,longDate)}</time> to <time dateTime={data.through}>{dateLabel(data.through,longDate)}</time>{' · '}
+          <time dateTime={data.today}>{dateLabel(data.today,longDate)}</time> to <time dateTime={data.through}>{dateLabel(data.through,longDate)}</time>.{' '}
         </>}Times shown in {timeZoneName(data.timezone)}.</p>
         {data.exams.length?<ul className="exam-datesheet-list">{data.exams.map(exam=><li key={exam.id}>
           <div className="exam-datesheet-slot">
             <time dateTime={exam.date}>{dateLabel(exam.date,longDate)}</time>
-            <span>{exam.startsAt}–{exam.endsAt}</span>
+            <SchoolHours from={exam.startsAt} to={exam.endsAt}/>
           </div>
           <div className="exam-datesheet-exam">
             <div><h3>{exam.title}</h3><Badge tone="neutral">{examStatuses[exam.status]}</Badge></div>
-            <p>{exam.subject} · {exam.className} · {exam.campusName}{exam.room&&<> · {exam.room}</>}</p>
+            <RecordFacts items={[
+              ['Subject',exam.subject],['Class',exam.className],
+              ['Campus',exam.campusName],['Room',exam.room],
+            ]}/>
           </div>
           {exam.status!=='cancelled'&&<div className="exam-datesheet-actions">
             {exam.status==='draft'&&<button type="button" className="button primary" aria-haspopup="dialog"
@@ -144,8 +148,12 @@ export function ExamDatesheets({workspaceId}:{workspaceId:string}) {
       returnFocus={trigger} onClose={close}>
       <div className="modal-body">
         <h3>{decision.exam.title}</h3>
-        <p>{decision.exam.subject} · {decision.exam.className} · {decision.exam.campusName}</p>
-        <p>{dateLabel(decision.exam.date,longDate)} · {decision.exam.startsAt}–{decision.exam.endsAt}</p>
+        <RecordFacts items={[
+          ['Subject',decision.exam.subject],['Class',decision.exam.className],
+          ['Campus',decision.exam.campusName],['Room',decision.exam.room],
+          ['Exam date',<RecordDate key="date" day={decision.exam.date}/>],
+          ['Time',<SchoolHours key="time" from={decision.exam.startsAt} to={decision.exam.endsAt}/>],
+        ]}/>
         <p>{decision.action==='publish'?'The exam will appear on calendars for assigned teachers, students and linked parents.':
           decision.exam.status==='published'?'This exam will be removed from the shared calendar.':'This draft will be marked cancelled.'}</p>
         {error&&<p className="error" role="alert">{error}</p>}

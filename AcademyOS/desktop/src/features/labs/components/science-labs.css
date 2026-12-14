@@ -50,14 +50,11 @@
 .science-lab-record { flex: 1 1 13rem; min-width: 0; overflow-wrap: anywhere; }
 .science-lab-record h3 { font-size: 14px; font-weight: 600; line-height: 1.35; margin: 0; }
 .science-lab-record p { color: var(--app-muted); margin: 3px 0 0; font-size: 13px; }
-/* Schedule reads as a timeline: a fixed time rail, then the practical. */
-.science-lab-time { display: grid; align-self: stretch; align-content: start; width: 4.25rem; padding-inline-end: 12px; border-inline-end: 2px solid var(--app-accent); line-height: 1.35; font-size: 13px; font-variant-numeric: tabular-nums; }
-.science-lab-time span, .science-lab-count { color: var(--app-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.science-lab-count { color: var(--app-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .science-lab-empty, .science-lab-message { color: var(--app-muted); margin: 14px 0; font-size: 13px; }
 .science-lab-pagination { border-top: 1px solid var(--app-line); padding-top: 12px; }
 .science-lab-fields { display: grid; gap: 12px; padding: 0; margin: 0; min-width: 0; border: 0; }
-.science-lab-fields p, .science-lab-context { color: var(--app-muted); margin: 0 0 12px; overflow-wrap: anywhere; }
-.science-lab-context strong { color: var(--app-text); }
+.science-lab-fields p { color: var(--app-muted); margin: 0 0 12px; overflow-wrap: anywhere; }
 .science-lab-field-row { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .science-lab-dialog :is(.field,input,select) { min-width: 0; }
 .science-lab-booking-plan { margin-top: 8px; }
@@ -73,7 +70,7 @@
 .science-lab-kit-row>span { flex: 1 1 9rem; align-self: center; font-size: 13px; overflow-wrap: anywhere; }
 .science-lab-kit-row .field { flex: 1 1 7rem; }
 .science-lab-picker-line .field { flex: 1 1 10rem; }
-.science-lab-context + .science-lab-plan { margin: 0 0 14px; }
+.science-lab-dialog .record-facts + .science-lab-plan { margin: 0 0 14px; }
 .science-lab-form-actions { justify-content: flex-end; margin-top: 18px; }
 :is(.science-labs,.science-lab-dialog) :is(a,button,input,select):focus-visible {
   outline: 2px solid var(--app-accent);

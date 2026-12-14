@@ -1,10 +1,10 @@
 'use client';
 
-import {RecordFacts,SchoolHours} from '@/shared/ui/record-facts';
+import {SchoolHours} from '@/shared/ui/record-facts';
 
 import {timeZoneName} from '@/shared/lib/time-zone-name';
-import {useEffect,useId,useRef,useState,type FormEvent} from 'react';
-import {ChevronLeft,ChevronRight,Plus} from 'lucide-react';
+import {useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {ChevronDown,ChevronLeft,ChevronRight,Clock3,FileCheck2,MapPin,Pencil,Plus} from 'lucide-react';
 import {shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
 import type {CalendarExam} from '@/features/exams/lib/exam-datesheets';
 import {CalendarPermissionSlipDialog} from './calendar-permission-slips';
@@ -12,7 +12,7 @@ import type {CalendarMeeting} from '@/features/communications/lib/parent-teacher
 import {firstCalendarMonth,lastCalendarMonth,parseCalendarEvent,schoolCalendarKinds,
   type CalendarEventInput,type SchoolCalendarData,type SchoolCalendarEvent} from '@/features/academics/lib/school-calendar';
 import {dateLabel} from '@/shared/lib/dates';
-import {Badge,Field,Modal} from '@/shared/ui/primitives';
+import {Field,Modal} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './school-calendar.css';
 
@@ -63,6 +63,36 @@ function monthAgenda(data:SchoolCalendarData) {
   return days;
 }
 
+function AgendaEntry({item,actions}:{item:AgendaItem;actions?:ReactNode}) {
+  const {event,exam,meeting}=item;
+  const schedule=meeting??exam??event;
+  const place=meeting?meeting.location:exam?[exam.room,exam.campusName].filter(Boolean).join(', '):
+    [event?.location,event?.campusId===null?'Whole school':event?.campusName].filter(Boolean).join(', ');
+  const kind=event?.kind??(exam?'exam':meeting?'ptm':item.label==='Holiday'?'holiday':'academic');
+  const canExpand=Boolean(event?.details||actions);
+  const summary=<>
+    <span className="agenda-title">{item.title}</span>
+    <span className="agenda-kind">{item.label}</span>
+    {canExpand&&<ChevronDown className="agenda-chevron" size={16} aria-hidden="true"/>}
+    <span className="agenda-meta">
+      <span><Clock3 size={14} aria-hidden="true"/>{schedule?.startsAt
+        ?<SchoolHours from={schedule.startsAt} to={schedule.endsAt}/>:'All day'}</span>
+      {place&&<span><MapPin size={14} aria-hidden="true"/><span>{place}</span></span>}
+    </span>
+    {exam&&<span className="agenda-context">{exam.className} · {exam.subject}</span>}
+    {meeting&&<span className="agenda-context">{meeting.className}{meeting.participant&&' · Meeting with '+meeting.participant}</span>}
+  </>;
+  return <li className="agenda-entry" data-kind={kind}>
+    {canExpand?<details>
+      <summary className="agenda-summary">{summary}</summary>
+      <div className="agenda-extra">
+        {event?.details&&<p>{event.details}</p>}
+        {actions&&<div className="school-calendar-entry-actions">{actions}</div>}
+      </div>
+    </details>:<div className="agenda-summary">{summary}</div>}
+  </li>;
+}
+
 export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) {
   const request=useAcademicRequest();
   const heading=useId();
@@ -87,6 +117,8 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
   const todayMonth=data?.today.slice(0,7);
   const days=data?monthAgenda(data):new Map<string,AgendaItem[]>();
   const agenda=selectedDate?new Map([[selectedDate,days.get(selectedDate)??[]]]):days;
+
+  const entryCount=[...agenda.values()].reduce((total,items)=>total+items.length,0);
 
   function navigate(nextMonth?:string) {
     setMonth(nextMonth);
@@ -197,37 +229,26 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
       <div className="school-calendar-agenda">
         <div className="school-calendar-agenda-heading">
           <h3 aria-live="polite">{selectedDate?dateLabel(selectedDate,weekdayFormat):'Month agenda'}</h3>
+          {!selectedDate&&entryCount>0&&<span className="agenda-count">{entryCount} {entryCount===1?'event':'events'}</span>}
           {selectedDate&&<button type="button" className="button" onClick={()=>setSelectedDate(undefined)}>Show full month</button>}
         </div>
-        {agenda.size>0&&[...agenda.values()].some(items=>items.length)?<ol className="school-calendar-days">
-          {[...agenda.entries()].map(([date,items])=>items.length>0&&<li key={date}>
-            {!selectedDate&&<h4><time dateTime={date}>{dateLabel(date,{weekday:'short',day:'numeric',month:'short'})}</time></h4>}
-            <ul>{items.map(item=><li className="school-calendar-entry" key={item.id}>
-              <div>
-                <strong>{item.title}</strong>
-                {item.meeting?<RecordFacts items={[
-                  ['Time',<SchoolHours key="time" from={item.meeting.startsAt} to={item.meeting.endsAt}/>],
-                  ['Class',item.meeting.className],['Meeting with',item.meeting.participant],['Location',item.meeting.location],
-                ]}/>:item.exam?<RecordFacts items={[
-                  ['Time',<SchoolHours key="time" from={item.exam.startsAt} to={item.exam.endsAt}/>],
-                  ['Subject',item.exam.subject],['Class',item.exam.className],['Campus',item.exam.campusName],['Room',item.exam.room],
-                ]}/>:<RecordFacts items={[
-                  ['Time',item.event?.startsAt?<SchoolHours key="time" from={item.event.startsAt} to={item.event.endsAt}/>:'All day'],
-                  ['Campus',item.event?.campusId===null?'Whole school':item.event?.campusName],['Location',item.event?.location],
-                ]}/>}
-                {item.event?.details&&<p className="school-calendar-details">{item.event.details}</p>}
-              </div>
-              <div className="school-calendar-entry-actions">
-                <Badge tone="neutral">{item.label}</Badge>
-                {manage&&item.event&&<button className="button" type="button" aria-label={'Edit '+item.title}
-                  onClick={event=>openEditor(event.currentTarget,item.event)}>Edit</button>}
-                {manage&&item.event?.kind==='event'&&<button className="button" type="button"
-                  aria-label={'Permission slip for '+item.title} onClick={event=>{
-                    trigger.current=event.currentTarget;
-                    setPermissionEvent(item.event);
-                  }}>Permission slip</button>}
-              </div>
-            </li>)}</ul>
+        {entryCount>0?<ol className="school-calendar-days">
+          {[...agenda.entries()].map(([date,items])=><li key={date} className="agenda-day">
+            {!selectedDate&&<h4 className="agenda-date">
+              <time dateTime={date} aria-current={date===data.today?'date':undefined} aria-label={dateLabel(date,weekdayFormat)}>
+                <span>{date===data.today?'Today':dateLabel(date,{weekday:'short'})}</span>
+                <b>{Number(date.slice(-2))}</b>
+              </time>
+            </h4>}
+            <ul>{items.map(item=><AgendaEntry key={item.id} item={item} actions={manage&&item.event&&<>
+              <button className="button" type="button" aria-label={'Edit '+item.title}
+                onClick={event=>openEditor(event.currentTarget,item.event)}><Pencil size={14} aria-hidden="true"/> Edit</button>
+              {item.event.kind==='event'&&<button className="button" type="button"
+                aria-label={'Permission slip for '+item.title} onClick={event=>{
+                  trigger.current=event.currentTarget;
+                  setPermissionEvent(item.event);
+                }}><FileCheck2 size={15} aria-hidden="true"/> Permission slip</button>}
+            </>}/>)}</ul>
           </li>)}
         </ol>:<p className="school-calendar-feedback">{selectedDate?'Nothing is scheduled for this day.':'No events or holidays this month.'}</p>}
         {(data.events.some(event=>event.startsAt)||!!data.exams?.length||!!data.meetings?.length)&&<small className="school-calendar-zone">Times shown in {timeZoneName(data.timezone)}.</small>}

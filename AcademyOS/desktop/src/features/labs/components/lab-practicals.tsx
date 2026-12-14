@@ -14,8 +14,8 @@ export function LabEquipmentPlan({equipment,stock=false}:{equipment:LabRequireme
       const short=Math.max(0,remaining-(item.available ?? 0));
       return <li key={item.id}>
         <span><strong>{item.name}</strong> <small>{item.code}</small></span>
-        <span>{item.quantity} needed{stock && <> · {item.issued ?? 0} on issue
-          {short ? <strong className="science-lab-short"> · {short} short</strong> : ' · '+(item.available ?? 0)+' available'}
+        <span>{item.quantity} needed{stock && <>, {item.issued??0} already issued.
+          {short ? <strong className="science-lab-short"> Short by {short}.</strong> : ' '+(item.available??0)+' available.'}
         </>}</span>
       </li>;
     })}

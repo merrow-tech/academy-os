@@ -116,7 +116,7 @@ export function FamilyNoticeApprovalPanel({workspaceId,view}:{workspaceId:string
       closeOnBackdrop={!busy} onClose={()=>{if(!busy)setDecision(undefined)}}>
       <form className="modal-body approval-form" onSubmit={event=>void save(event,decision.request.id,decision.action)}>
         <fieldset disabled={busy}>
-          <div><h3>{decision.request.title}</h3><p className="muted">Whole school · {decision.request.submitterName}</p></div>
+          <div><h3>{decision.request.title}</h3><p className="muted">Submitted by {decision.request.submitterName} for all parents</p></div>
           <p className="family-notice-review-message">{decision.request.body}</p>
           {decision.action==='decline'?<Field label="Reason for declining">
             <textarea name="note" required rows={3} minLength={5} maxLength={300}/>

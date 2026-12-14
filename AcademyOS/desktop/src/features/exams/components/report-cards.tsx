@@ -1,13 +1,12 @@
 'use client';
 
-import {RecordFacts} from '@/shared/ui/record-facts';
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 
 import {useState,type FormEvent} from 'react';
 import {
   reportStatuses,reportWindowLimit,type FamilyReports,type ReportAction,type ReportPreview,type ReportQueue,
   type ReportRun,type ReportView,type ReportWindows,type StudentReport,
 } from '@/features/exams/lib/report-cards';
-import {dateLabel} from '@/shared/lib/dates';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './report-cards.css';
@@ -81,11 +80,17 @@ export function StaffReportCards({workspaceId,view}:{workspaceId:string;view:Exc
     {queue && <>
       {queue.reports.length ? <ul className="report-list">{queue.reports.map(run=><li key={run.id}>
         <div className="report-heading">
-          <div><h3>{run.title}</h3><p>{run.class_name} · {run.campus_name} · {run.academic_year}</p>
-            <small>{run.student_count} {run.student_count===1?'student':'students'}{run.published_on?' · Published '+dateLabel(run.published_on):''}</small></div>
+          <div><h3>{run.title}</h3>
+            <RecordFacts items={[
+              ['Class',run.class_name],['Campus',run.campus_name],
+              ['School year',run.academic_year],['Students',run.student_count],
+              ['Published',run.published_on&&<RecordDate key="published" day={run.published_on}/>],
+              ['Approved by',run.publisher_name&&run.publisher_role?run.publisher_name+' ('+run.publisher_role+')':run.publisher_name],
+            ]}/>
+          </div>
           <Badge tone="neutral">{reportStatuses[run.status]}</Badge>
         </div>
-        {(run.return_reason ?? run.withdrawal_reason) && <p>{run.return_reason ?? run.withdrawal_reason}</p>}
+        {(run.return_reason ?? run.withdrawal_reason) && <p><strong>{run.return_reason?'Changes requested':'Reason for withdrawal'}</strong> {run.return_reason ?? run.withdrawal_reason}</p>}
         <div className="report-actions">
           <button className="button" type="button" aria-expanded={preview===run.id}
             onClick={()=>setPreview(preview===run.id?'':run.id)}>{preview===run.id?'Close preview':'Preview report cards'}</button>
@@ -117,15 +122,15 @@ function ReportEditor({editor,queue,query,busy,error,save,close}:{
   return <Modal title={titles[action]} eyebrow="" onClose={close} closeOnBackdrop={!busy}>
     <form className="modal-body report-form" onSubmit={event=>save(event,windows)}>
       <fieldset disabled={busy}>
-        {run && <p><strong>{run.title}</strong> · {run.class_name} · {run.academic_year}</p>}
+        {run && <RecordFacts items={[['Report',run.title],['Class',run.class_name],['School year',run.academic_year]]}/>}
         {drafting && <>
           <Field label="Report title"><input name="title" minLength={3} maxLength={80} required placeholder="e.g. Term 1"/></Field>
           <Field label="Class"><select name="classId" required value={classId} onChange={event=>{
             setClassId(event.target.value);setPage(0);setWindows([]);
           }}><option value="" disabled>Choose a class</option>{queue.classes?.map(cls=><option key={cls.id} value={cls.id}>{cls.name}</option>)}</select></Field>
           {classId && <fieldset className="report-window-options">
-            <legend>Submitted marks windows</legend>
-            <p>{windows.length} of {reportWindowLimit} selected · {queue.academicYear}</p>
+            <legend>Submitted marks sheets</legend>
+            <p>Select up to {reportWindowLimit} sheets for {queue.academicYear}. {windows.length} selected.</p>
             {marked.loading && <AppLoading label="Loading submitted marks…"/>}
             {marked.error && <p className="error" role="alert">{marked.error} <button className="text-button" onClick={marked.reload} type="button">Retry</button></p>}
             {marked.data && (marked.data.windows.length ? marked.data.windows.map(window=>{
@@ -133,9 +138,9 @@ function ReportEditor({editor,queue,query,busy,error,save,close}:{
               return <label className="report-option" key={window.id}>
                 <input type="checkbox" checked={checked} disabled={!checked&&windows.length===reportWindowLimit}
                   onChange={()=>setWindows(current=>checked?current.filter(id=>id!==window.id):[...current,window.id])}/>
-                <span><strong>{window.title}</strong><small>{window.subject} · {window.maxScore} max marks</small></span>
+                <span><strong>{window.title}</strong><small>{window.subject} · Out of {window.maxScore} marks</small></span>
               </label>;
-            }) : <p>No submitted marks windows on this page.</p>)}
+            }) : <p>No teachers’ marks sheets to show on this page.</p>)}
             <ReportPaging page={page} hasMore={marked.data?.hasMore ?? false} busy={marked.loading} change={setPage}/>
           </fieldset>}
         </>}
@@ -183,8 +188,10 @@ export function FamilyReportCards({link}:{link:string}) {
     {queue && <>
       {queue.reports.length ? <ul className="report-list">{queue.reports.map(report=><li key={report.id}>
         <div className="report-heading"><div><h3>{report.title}</h3>
-          <p>{report.class_name} · {report.academic_year}</p>
-          {report.published_on && <small>Published {dateLabel(report.published_on)}</small>}</div>
+          <RecordFacts items={[
+            ['Class',report.class_name],['School year',report.academic_year],
+            ['Published',report.published_on&&<RecordDate key="published" day={report.published_on}/>],
+          ]}/></div>
           <button className="button" type="button" aria-expanded={selected===report.id}
             onClick={()=>setSelected(selected===report.id?'':report.id)}>{selected===report.id?'Close report card':'View report card'}</button>
         </div>
@@ -193,7 +200,7 @@ export function FamilyReportCards({link}:{link:string}) {
           {result.error && <p className="error" role="alert">{result.error} <button className="text-button" onClick={result.reload}>Retry</button></p>}
           {card && <>
             <ReportResults card={card}/>
-            {report.publisher_name && <p>Approved by {report.publisher_name}, {report.publisher_role ?? 'Principal'}</p>}
+            {report.publisher_name && <p>Approved by {report.publisher_name}{report.publisher_role&&' ('+report.publisher_role+')'}</p>}
             <a className="button" href={detailQuery+'&print=1'} target="_blank" rel="noreferrer">Open print view</a>
           </>}
         </div>}
@@ -205,7 +212,7 @@ export function FamilyReportCards({link}:{link:string}) {
 
 function ReportResults({card}:{card:StudentReport}) {
   return <div className="report-results">
-    <p><strong>{card.studentName}</strong> · {card.admissionNumber}</p>
+    <RecordFacts items={[['Student',card.studentName],['Admission no.',card.admissionNumber]]}/>
     <table><caption className="report-visually-hidden">Assessment results for {card.studentName}</caption>
       <thead><tr><th scope="col">Subject and assessment</th><th scope="col">Result</th></tr></thead>
       <tbody>{card.marks.map((mark,index)=><tr key={index}>

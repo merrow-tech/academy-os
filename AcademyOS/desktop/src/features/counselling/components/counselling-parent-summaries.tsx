@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useId,useRef,useState,type FormEvent} from 'react';
 import type {CounsellingCase,CounsellingPage} from '@/features/counselling/lib/counselling';
 import {
@@ -10,9 +11,8 @@ import {CounsellingError,CounsellingPages,counsellingUrl,saveCounselling} from '
 import {Modal} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
-import {dateFormat} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 
-const sentOn = (value:string) => dateFormat('en-IN',{dateStyle:'medium'}).format(new Date(value));
 
 export function CounsellingParentSummaries({workspaceId}:{workspaceId:string}) {
   const [page,setPage] = useState(0);
@@ -46,7 +46,7 @@ export function CounsellingParentSummaries({workspaceId}:{workspaceId:string}) {
     {!!resource.data?.records.length&&<ul className="counselling-rows" aria-label="Shared summaries">
       {resource.data.records.map(item=><li className="counselling-row" key={item.id}>
         <div><h3>{item.title}</h3>
-          <p>{item.studentName} · <time dateTime={item.publishedAt}>{sentOn(item.publishedAt)}</time></p></div>
+          <RecordFacts items={[[ 'Student',item.studentName],['Shared',<SchoolTimestamp at={item.publishedAt}/>]]}/></div>
         <div className="counselling-actions">
           <span className="counselling-status">{item.withdrawn?'Withdrawn':'Shared'}</span>
           <button type="button" className="button" aria-label={'Review '+item.title} onClick={event=>{
@@ -165,7 +165,10 @@ function SummaryReview({workspaceId,id,onWithdrawn}:{workspaceId:string;id:strin
     {detail.loading&&<AppLoading label="Opening the parent summary…"/>}
     {data&&<>
       <div><h3 className="counselling-header">{data.title}</h3>
-        <p>{data.studentName} · {sentOn(data.publishedAt)}{data.withdrawn?' · Withdrawn':''}</p>
+        <RecordFacts items={[
+          ['Student',data.studentName],['Shared',<SchoolTimestamp at={data.publishedAt}/>],
+          ['Status',data.withdrawn?'Withdrawn':'Shared'],
+        ]}/>
         <p className="counselling-note">{data.body}</p></div>
       {!!data.recipients.length&&<div><strong>Recipients</strong>
         <ul>{data.recipients.map(item=><li key={item.email}>{item.email}{item.active?'':' (link inactive)'}</li>)}</ul>

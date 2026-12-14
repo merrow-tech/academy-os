@@ -141,20 +141,20 @@ html .app-shell.teacher-workspace .tr-spinner {
 /* Today: schedule and priorities. */
 html .app-shell.teacher-workspace .tr-schedule-list { display: grid; }
 html .app-shell.teacher-workspace .tr-schedule-row {
-  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: max-content minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
   padding: 10px var(--tr-row-x); border-top: 1px solid var(--app-line); background: transparent;
 }
 html .app-shell.teacher-workspace .tr-schedule-row:first-child { border-top: 0; }
 html .app-shell.teacher-workspace .tr-schedule-time { color: var(--app-text); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
-html .app-shell.teacher-workspace .tr-schedule-time small { display: block; color: var(--app-tertiary); font-size: 11.5px; font-weight: 400; }
+html .app-shell.teacher-workspace .tr-schedule-time small { display: block; color: var(--app-muted); font-size: 12px; font-weight: 400; }
 html .app-shell.teacher-workspace .tr-schedule-detail { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; --tr-tone: var(--app-tertiary); }
 html .app-shell.teacher-workspace .tr-schedule-detail.sage { --tr-tone: var(--app-success); }
 html .app-shell.teacher-workspace .tr-schedule-detail.lilac { --tr-tone: var(--app-accent); }
 html .app-shell.teacher-workspace .tr-schedule-detail.sand { --tr-tone: var(--app-warning); }
-html .app-shell.teacher-workspace .tr-schedule-detail strong { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--app-text); font-size: 13.5px; font-weight: 600; }
+html .app-shell.teacher-workspace .tr-schedule-detail strong { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; min-width: 0; color: var(--app-text); font-size: 13.5px; font-weight: 600; }
 html .app-shell.teacher-workspace .tr-schedule-detail strong::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tr-tone); }
-html .app-shell.teacher-workspace .tr-schedule-detail strong > span { overflow: hidden; color: var(--app-tertiary); font-size: 12px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
-html .app-shell.teacher-workspace .tr-schedule-detail p { overflow: hidden; padding-inline-start: 15px; color: var(--app-muted); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+html .app-shell.teacher-workspace .tr-schedule-detail strong > span { color: var(--app-muted); font-size: 12px; font-weight: 400; }
+html .app-shell.teacher-workspace .tr-schedule-detail p { padding-inline-start: 15px; color: var(--app-muted); font-size: 12.5px; overflow-wrap: anywhere; }
 html .app-shell.teacher-workspace :is(.tr-schedule-row > a, .tr-schedule-row > .icon-button) {
   display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--app-tertiary); box-shadow: none;
 }
@@ -247,14 +247,14 @@ html .app-shell.teacher-workspace .tr-profile-summary { display: flex; align-ite
 html .app-shell.teacher-workspace .tr-profile-summary .tr-avatar { width: 44px; height: 44px; font-size: 15px; }
 html .app-shell.teacher-workspace .tr-profile-summary h3 { color: var(--app-text); font-size: 15px; font-weight: 650; }
 html .app-shell.teacher-workspace .tr-profile-summary p { margin-top: 2px; color: var(--app-muted); font-size: 12.5px; }
-html .app-shell.teacher-workspace .tr-connected-task { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--app-line); }
+html .app-shell.teacher-workspace .tr-connected-task { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--app-line); }
 html .app-shell.teacher-workspace .tr-connected-task:first-child { border-top: 0; padding-top: 0; }
 html .app-shell.teacher-workspace .tr-connected-task h3 { color: var(--app-text); font-size: 14px; font-weight: 600; }
 html .app-shell.teacher-workspace .tr-connected-task p { margin: 4px 0; color: var(--app-muted); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
-html .app-shell.teacher-workspace .tr-connected-task small { color: var(--app-tertiary); font-size: 12px; }
+html .app-shell.teacher-workspace .tr-connected-task > div { flex: 1 1 250px; min-width: 0; overflow-wrap: anywhere; }
 
 /* Timetable. */
-html .app-shell.teacher-workspace .tr-week-switch { display: inline-flex; align-items: center; gap: 2px; color: var(--app-text); }
+html .app-shell.teacher-workspace .tr-week-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; color: var(--app-text); }
 html .app-shell.teacher-workspace .tr-week-switch > span { padding-inline: 8px; color: var(--app-text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 html .app-shell.teacher-workspace .tr-week-switch > button:not(.text-button) {
   display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--app-muted); cursor: pointer;
@@ -264,13 +264,13 @@ html .app-shell.teacher-workspace .tr-week-switch > button:first-child svg { rot
 html .app-shell.teacher-workspace .tr-week-switch > .text-button { margin-inline-start: 6px; }
 html .app-shell.teacher-workspace .tr-day-tabs { display: none; }
 html .app-shell.teacher-workspace .tr-table-scroll { max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; border: 0; background: transparent; }
-html .app-shell.teacher-workspace .tr-timetable { display: grid; grid-template-columns: 64px repeat(5, minmax(124px, 1fr)); min-width: 700px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html .app-shell.teacher-workspace .tr-timetable { display: grid; grid-template-columns: max-content repeat(5, minmax(124px, 1fr)); min-width: 700px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 html .app-shell.teacher-workspace .tr-timetable > * { min-width: 0; padding: 5px; border: 0; border-top: 1px solid var(--app-line); background: transparent; }
 html .app-shell.teacher-workspace .tr-timetable > :nth-child(-n + 6) { border-top: 0; }
 html .app-shell.teacher-workspace .tr-timetable .tr-timetable-head { padding: 10px 10px 8px; background: transparent; color: var(--app-muted); font-size: 12px; font-weight: 500; }
 html .app-shell.teacher-workspace .tr-timetable .tr-timetable-head strong { display: block; color: var(--app-text); font-size: 14px; font-weight: 650; }
 html .app-shell.teacher-workspace .tr-timetable .tr-timetable-time { padding: 10px 10px 10px var(--tr-row-x); background: transparent; color: var(--app-text); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-html .app-shell.teacher-workspace .tr-timetable .tr-timetable-time small { display: block; color: var(--app-tertiary); font-size: 11.5px; font-weight: 400; }
+html .app-shell.teacher-workspace .tr-timetable .tr-timetable-time small { display: block; color: var(--app-muted); font-size: 12px; font-weight: 400; }
 html .app-shell.teacher-workspace .tr-timetable-slot {
   display: block; width: 100%; height: 100%; min-height: 66px; padding: 7px 10px 8px 12px; border: 0; border-radius: 7px;
   background: color-mix(in srgb, var(--tr-tone) 13%, var(--app-surface-raised)); box-shadow: inset 3px 0 0 var(--tr-tone);
@@ -317,7 +317,7 @@ html .app-shell.teacher-workspace .tr-attendance-row:hover { background: color-m
 html .app-shell.teacher-workspace .tr-attendance-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
 html .app-shell.teacher-workspace .tr-attendance-person > div { min-width: 0; }
 html .app-shell.teacher-workspace .tr-attendance-person strong { display: block; color: var(--app-text); font-size: 13.5px; font-weight: 600; }
-html .app-shell.teacher-workspace .tr-attendance-person small { display: block; overflow: hidden; color: var(--app-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+html .app-shell.teacher-workspace .tr-attendance-person small { display: block; color: var(--app-muted); font-size: 12px; overflow-wrap: anywhere; }
 html .app-shell.teacher-workspace .tr-attendance-status { display: inline-flex; align-items: center; gap: 1px; }
 html .app-shell.teacher-workspace .tr-attendance-status > button {
   display: inline-grid; place-items: center; min-width: 32px; height: 28px; padding: 0 8px; border: 0; border-radius: 0;
@@ -361,7 +361,7 @@ html .app-shell.teacher-workspace .tr-lesson-grid { display: grid; grid-template
 html .app-shell.teacher-workspace .tr-lesson-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 html .app-shell.teacher-workspace .tr-lesson-card .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--app-muted); font-size: 12.5px; }
 html .app-shell.teacher-workspace .tr-lesson-card h2 { margin-top: 2px; color: var(--app-text); font-size: 16px; font-weight: 650; letter-spacing: -.012em; }
-html .app-shell.teacher-workspace .tr-lesson-card > p { display: -webkit-box; overflow: hidden; color: var(--app-muted); font-size: 13px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+html .app-shell.teacher-workspace .tr-lesson-card > p { color: var(--app-muted); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 html .app-shell.teacher-workspace .tr-lesson-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--app-muted); font-size: 12.5px; }
 html .app-shell.teacher-workspace .tr-lesson-meta > svg { color: var(--app-tertiary); }
 html .app-shell.teacher-workspace .tr-lesson-card > footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--app-line); }
@@ -462,7 +462,7 @@ html .app-shell.teacher-workspace .tr-message-item:hover:not([aria-pressed="true
 html .app-shell.teacher-workspace .tr-message-item > div { min-width: 0; }
 html .app-shell.teacher-workspace .tr-message-item strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: inherit; font-size: 13.5px; font-weight: 600; }
 html .app-shell.teacher-workspace .tr-message-item strong i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--app-accent); }
-html .app-shell.teacher-workspace .tr-message-item p { margin-top: 1px; overflow: hidden; color: var(--app-text); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+html .app-shell.teacher-workspace .tr-message-item p { margin-top: 1px; color: var(--app-text); font-size: 13px; overflow-wrap: anywhere; }
 html .app-shell.teacher-workspace .tr-message-item small { display: block; margin-top: 2px; color: var(--app-muted); font-size: 12px; }
 html .app-shell.teacher-workspace .tr-message-item[aria-pressed="true"] { background: var(--app-accent); color: #fff; }
 html .app-shell.teacher-workspace .tr-message-item[aria-pressed="true"] :is(p, small) { color: rgb(255 255 255 / 85%); }
@@ -589,7 +589,7 @@ html .app-shell.teacher-workspace .tr-toast > svg { flex: none; color: #6ee08b; 
   html .app-shell.teacher-workspace .tr-page-heading > div:first-child { flex-basis: 100%; }
   html .app-shell.teacher-workspace .tr-heading-actions { width: 100%; }
   html .app-shell.teacher-workspace .tr-heading-actions > .button { flex: 1 1 auto; justify-content: center; }
-  html .app-shell.teacher-workspace .tr-schedule-row { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; }
+  html .app-shell.teacher-workspace .tr-schedule-row { grid-template-columns: max-content minmax(0, 1fr) auto; gap: 10px; }
   html .app-shell.teacher-workspace .tr-schedule-row > .tr-badge { display: none; }
   html .app-shell.teacher-workspace .tr-day-tabs { display: inline-flex; width: 100%; }
   html .app-shell.teacher-workspace .tr-day-tabs button { flex: 1 0 auto; padding-inline: 8px; }

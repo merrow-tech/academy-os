@@ -1,9 +1,9 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
 import {staffLabViews,type LabAction,type LabBooking,type LabEquipment,type LabIssue,type LabPage,type LabPractical,type LabView} from '@/features/labs/lib/science-labs';
-import {dateLabel} from '@/shared/lib/dates';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {LabEquipmentPlan,LabPracticalChoice,LabPracticalFields,SessionTitle} from './lab-practicals';
@@ -58,7 +58,7 @@ export function ScienceLabs({workspaceId,teacher=false,computer=false,campusId}:
   const campusById=new Map(data?.campuses.map(campus=>[campus.id,campus.name]));
   const roomLabel=(id:string)=>{
     const room=roomById.get(id);
-    return room?[room.name,campusById.get(room.campusId)].filter(Boolean).join(' · '):'Lab';
+    return room?room.name+(campusById.get(room.campusId)?' ('+campusById.get(room.campusId)+')':''):'Lab';
   };
 
   function open(action:LabAction,details:Omit<Editor,'id'|'action'>={}) {
@@ -152,12 +152,13 @@ export function ScienceLabs({workspaceId,teacher=false,computer=false,campusId}:
         search={query} onSearch={value=>{setPage(0);setQuery(value)}}/>}
       <ul className="science-lab-records" aria-label={tab==='bookings'?'Lab bookings':staffLabViews[tab]}>
         {tab==='bookings' && data.bookings.map(booking=><li className="science-lab-row" key={booking.id}>
-          <div className="science-lab-time"><strong>{booking.startsAt}</strong><span>{booking.endsAt}</span></div>
           <div className="science-lab-record">
             <h3>{booking.title}</h3>
-            {pendingOnly && <p><time dateTime={booking.date}>{dateLabel(booking.date,{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</time></p>}
-            <p>{booking.className} · {roomById.has(booking.roomId)?roomLabel(booking.roomId):booking.roomName}{!teacher && ' · '+booking.teacherName}</p>
-            {booking.declineReason && <p>{booking.declineReason}</p>}
+            <RecordFacts items={[
+              ['Date',<RecordDate day={booking.date}/>],['Time',<SchoolHours from={booking.startsAt} to={booking.endsAt}/>],
+              ['Class',booking.className],['Lab',roomById.has(booking.roomId)?roomLabel(booking.roomId):booking.roomName],
+              ['Teacher',!teacher&&booking.teacherName],['Reason for declining',booking.declineReason],
+            ]}/>
             {booking.practical && <details className="science-lab-booking-plan">
               <summary>Equipment plan</summary>
               {booking.practical.syllabus && <p>{booking.practical.syllabus}</p>}
@@ -176,7 +177,9 @@ export function ScienceLabs({workspaceId,teacher=false,computer=false,campusId}:
           </div>
         </li>)}
         {tab==='equipment' && data.equipment.map(equipment=><li className="science-lab-row" key={equipment.id}>
-          <div className="science-lab-record"><h3>{equipment.name}</h3><p>{equipment.code} · {roomLabel(equipment.roomId)}</p></div>
+          <div className="science-lab-record"><h3>{equipment.name}</h3>
+            <RecordFacts items={[[ 'Item code',equipment.code],['Lab',roomLabel(equipment.roomId)],['Reorder at',equipment.minimum]]}/>
+          </div>
           <div className="science-lab-controls">
             <span className="science-lab-count">{equipment.available} of {equipment.quantity} available</span>
             {equipment.quantity<=equipment.minimum && <Badge tone="sand">Low stock</Badge>}
@@ -186,7 +189,7 @@ export function ScienceLabs({workspaceId,teacher=false,computer=false,campusId}:
         {tab==='practicals' && data.practicals.map(practical=><li className="science-lab-row" key={practical.id}>
           <div className="science-lab-record">
             <h3>{practical.title}</h3>
-            <p>{[roomLabel(practical.roomId),practical.grade || 'All grades',practical.syllabus].filter(Boolean).join(' · ')}</p>
+            <RecordFacts items={[[ 'Lab',roomLabel(practical.roomId)],['Grade',practical.grade||'All grades'],['Syllabus',practical.syllabus]]}/>
             <details className="science-lab-booking-plan">
               <summary>Equipment plan</summary><LabEquipmentPlan equipment={practical.equipment}/>
             </details>
@@ -199,9 +202,11 @@ export function ScienceLabs({workspaceId,teacher=false,computer=false,campusId}:
         {tab==='issues' && data.issues.map(issue=><li className="science-lab-row" key={issue.id}>
           <div className="science-lab-record">
             <h3>{issue.equipmentName} <span className="science-lab-count">× {issue.quantity}</span></h3>
-            <p>{issue.bookingTitle} · {issue.className} · {roomLabel(issue.roomId)}</p>
-            <p>Issued {dateLabel(issue.issuedOn)}{issue.returnedOn && ' · Returned '+dateLabel(issue.returnedOn)}</p>
-            {!!issue.damaged && <p>{issue.damaged} damaged · {issue.damageNote}</p>}
+            <RecordFacts items={[
+              ['Booking',issue.bookingTitle],['Class',issue.className],['Lab',roomLabel(issue.roomId)],
+              ['Issued',<RecordDate day={issue.issuedOn}/>],['Returned',issue.returnedOn?<RecordDate day={issue.returnedOn}/>:'Not yet returned'],
+              ['Damaged',!!issue.damaged&&issue.damaged],['Damage notes',!!issue.damaged&&issue.damageNote],
+            ]}/>
           </div>
           <div className="science-lab-controls">{issue.returnedOn?<Badge tone="neutral">Returned</Badge>
             :<button className="button" type="button" onClick={()=>open('record_return',{issue})}>Record return</button>}</div>
@@ -257,9 +262,17 @@ function LabEditor({editor,data,date,endpoint,workspaceId,computer,busy,error,on
     :practical?'Edit practical':actionCopy[action][0];
   return <Modal title={editorTitle} eyebrow="" onClose={onClose} closeOnBackdrop={!busy} className="science-lab-dialog">
     <div className="modal-body">
-      {booking && <p className="science-lab-context"><strong>{booking.title}</strong> · {booking.className} · {booking.roomName} · {dateLabel(booking.date)} · {booking.startsAt}–{booking.endsAt}</p>}
-      {equipment && <p className="science-lab-context"><strong>{equipment.name}</strong> · {equipment.quantity} in stock</p>}
-      {issue && <p className="science-lab-context"><strong>{issue.equipmentName}</strong> · {issue.quantity} issued</p>}
+      {booking && <RecordFacts items={[
+        ['Booking',booking.title],['Class',booking.className],['Lab',booking.roomName],
+        ['Date',<RecordDate day={booking.date}/>],['Time',<SchoolHours from={booking.startsAt} to={booking.endsAt}/>],
+      ]}/>}
+      {equipment && <RecordFacts items={[
+        ['Equipment',equipment.name],['Item code',equipment.code],['Total stock',equipment.quantity],['Available',equipment.available],
+      ]}/>}
+      {issue && <RecordFacts items={[
+        ['Equipment',issue.equipmentName],['Quantity issued',issue.quantity],['Booking',issue.bookingTitle],
+        ['Class',issue.className],['Issued',<RecordDate day={issue.issuedOn}/>],
+      ]}/>}
       {action==='issue' && booking?.practical && <LabEquipmentPlan equipment={booking.practical.equipment} stock/>}
       {action==='issue' && <LabSearch search={equipmentSearch} onSearch={value=>{setEquipmentId('');setEquipmentPage(0);setEquipmentSearch(value)}}/>}
       <form onSubmit={onSave}>

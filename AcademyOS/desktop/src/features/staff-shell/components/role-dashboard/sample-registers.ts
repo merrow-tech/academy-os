@@ -117,8 +117,8 @@ const initialRegisters:Record<string,Row[]> = {
   ],
   referrals:[{id:'referral-1',studentName:'Diya Rao',status:'pending',createdAt:stamp,reason:'Settling into a new class.',teacherName:'Maya Rao'}],
   labs:[
-    {id:'lab-1',roomId:'science-main',roomName:'Main science lab',className:'Grade 6 A',teacherName:'Maya Rao',title:'Observing plant cells',date:today,startsAt:'10:15',endsAt:'10:55',status:'approved',declineReason:null,canCancel:true},
-    {id:'comp-1',roomId:'computer-main',roomName:'Computer lab',className:'Grade 7 B',teacherName:'Maya Rao',title:'Spreadsheet practice',date:today,startsAt:'11:05',endsAt:'11:45',status:'pending',declineReason:null,canCancel:true},
+    {id:'lab-1',roomId:'science-main',roomName:'Main science lab',className:'Grade 6 A',teacherName:'Aditi Kapoor',title:'Observing plant cells',date:today,startsAt:'10:15',endsAt:'10:55',status:'approved',declineReason:null,canCancel:true},
+    {id:'comp-1',roomId:'computer-main',roomName:'Computer lab',className:'Grade 7 B',teacherName:'Ira Sen',title:'Spreadsheet practice',date:today,startsAt:'11:05',endsAt:'11:45',status:'pending',declineReason:null,canCancel:true},
   ],
   equipment:[{id:'equipment-1',roomId:'science-main',name:'Microscope',code:'GF-LAB-01',quantity:12,available:10,minimum:4}],
   practicals:[{id:'practical-1',roomId:'science-main',title:'Observing plant cells',syllabus:'Cell structure',grade:'Grade 6',active:true,revision:1,equipment:[{id:'equipment-1',name:'Microscope',code:'GF-LAB-01',quantity:4}]}],
@@ -157,6 +157,7 @@ export type SampleRegisters = SampleAcademicSource & {overview:(slug:string)=>De
 /** Every request is served from one preview's memory. Unknown routes and actions fail closed. */
 export function createSampleAcademicSource(): SampleRegisters {
   const data = structuredClone(initialRegisters);
+  const morningTrip={id:'morning',direction:'pickup',date:today,startedAt:today+'T01:45:00Z',completedAt:today+'T02:55:00Z'};
   const charges=[{id:'fee-1',title:'Term 2 tuition',amount:420000,paid:200000,dueOn:addDays(today,4),receiptCount:1,
     receipts:[{id:'receipt-1',amount:200000,method:'bank_transfer',date:addDays(today,-2),reversed:false,reference:'SAMPLE-128'}]}];
   const feeTotals={charged:420000,paid:200000,outstanding:220000,overdue:0};
@@ -164,7 +165,7 @@ export function createSampleAcademicSource(): SampleRegisters {
   let version=0;
   const notices = new Map<string,{readAt:string|null;acknowledgedAt:string|null}>();
   const staff = sampleStaff.map(row=>({...row,campuses:['Main campus'],department:row.role,designation:row.role,workPhone:'',joinedOn:'2025-06-01',revision:1,balances:[]}));
-  const recordsForNotice = (key:string) => ({...sampleNotice,...notices.get(key),audienceLabel:'Main campus staff'});
+  const recordsForNotice = (key:string) => ({...sampleNotice,...notices.get(key),audienceLabel:key==='staff'?'Main campus staff':'Families at Main campus'});
 
   // Share the dashboard definitions, but count only this preview's records.
   // Registers outside the walkthrough have no sample rows or navigation links.
@@ -184,7 +185,9 @@ export function createSampleAcademicSource(): SampleRegisters {
       case 'transport':
         return departmentMetrics.transport({
           routes:data.routes.filter(row=>row.active).length,vehicles:data.vehicles.filter(row=>row.active).length,
-          campuses:campuses.length,today,trips:0,incidents:data.incidents.filter(row=>!row.acknowledgedAt).length,urgent:0,
+          campuses:campuses.length,today,trips:morningTrip.date===today?1:0,
+          incidents:data.incidents.filter(row=>!row.acknowledgedAt).length,
+          urgent:data.incidents.filter(row=>!row.acknowledgedAt&&row.severity==='urgent').length,
         });
       case 'finance': {
         const collected=(prefix:string)=>charges.flatMap(row=>row.receipts)
@@ -264,7 +267,7 @@ export function createSampleAcademicSource(): SampleRegisters {
           return filter==='all'||filter===row.status||filter==='open'&&['reported','assigned'].includes(String(row.status));
         }),params),staff:technicians};
       case '/api/staff/transport/trips': {
-        const trip={id:'morning',direction:'pickup',date:today,startedAt:today+'T01:45:00Z',completedAt:today+'T02:55:00Z'};
+        const trip=morningTrip;
         const available=params.get('routeId')==='route-1';
         if(params.get('tripId')==='morning'&&available) return {...trip,timezone,revision:1,records:[],total:0,marked:0,hasMore:false};
         return {activeTrip:null,records:available?[trip]:[],routeActive:available,timezone,hasMore:false};
@@ -701,7 +704,7 @@ export function createSampleAcademicSource(): SampleRegisters {
       case '/api/staff/department-notices': {
         if (action!=='acknowledge'&&action!=='read') break;
         const key=value(fields,'link')||'staff';
-        const receipt={readAt:stamp,acknowledgedAt:action==='acknowledge'?stamp:notices.get(key)?.acknowledgedAt??null};
+        const receipt={readAt:notices.get(key)?.readAt??stamp,acknowledgedAt:action==='acknowledge'?stamp:notices.get(key)?.acknowledgedAt??null};
         notices.set(key,receipt);
         return receipt;
       }

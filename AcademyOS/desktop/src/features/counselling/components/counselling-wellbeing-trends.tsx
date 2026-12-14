@@ -20,11 +20,11 @@ export function CounsellingWellbeingTrends({workspaceId}:{workspaceId:string}) {
     {resource.loading&&<p className="counselling-message" role="status">Loading wellbeing trends…</p>}
     {weeks&&!hasResults&&<p className="counselling-message">No weeks have enough responses to show a trend yet.</p>}
     {weeks&&hasResults&&<table className="wellbeing-trend-table" aria-label="Average wellbeing scores by week">
-      <thead><tr><th scope="col">Week of</th><th scope="col">Mood</th><th scope="col">Schoolwork manageability</th></tr></thead>
+      <thead><tr><th scope="col">Week of</th><th scope="col">Mood</th><th scope="col">Ease of managing schoolwork</th></tr></thead>
       <tbody>{weeks.map(week=><tr key={week.weekOf}>
         <th scope="row"><time dateTime={week.weekOf}>{counsellingDateLabel(week.weekOf)}</time></th>
         {week.mood===null||week.schoolwork===null
-          ? <td colSpan={2} className="wellbeing-suppressed">Results hidden</td>
+          ? <td colSpan={2} className="wellbeing-suppressed">Too few responses to show</td>
           : <><td><Score value={week.mood}/></td><td><Score value={week.schoolwork}/></td></>}
       </tr>)}</tbody>
     </table>}

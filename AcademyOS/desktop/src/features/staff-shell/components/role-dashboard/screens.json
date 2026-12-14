@@ -184,9 +184,9 @@
       "title": "Needs your attention",
       "note": "Your actions are limited to the active role and campus.",
       "items": [
-        ["Cover Grade 8B · Period 3", "Mathematics · Room 204"],
-        ["Review 4 lesson plans", "Returned for revision · this week"],
-        ["Respond to parent escalation", "Case O-214 · office summary only"]
+        ["Review the Grade 7 B report cards", "Open the approvals inbox to review the class reports."],
+        ["Read the morning pickup report", "Ira Sen reported a five-minute delay near Lake Road."],
+        ["Review Aarav Mehta's certificate request", "Check the reason for the request before approving or declining it."]
       ]
     },
     "related": {
@@ -236,9 +236,9 @@
       "title": "Needs your attention",
       "note": "Your actions are limited to the active role and campus.",
       "items": [
-        ["Issue certificate CER-104", "Principal approved · due today"],
-        ["Verify guardian link GL-081", "Documents received · identity check"],
-        ["Review duplicate record SR-048", "Do not merge without verification"]
+        ["Check the visitor log", "Compare the gate passes with the visitors who have signed out."],
+        ["Confirm when Priya Sen leaves", "Check her out after her meeting with Maya Rao."],
+        ["Prepare for the winter concert", "Check which gate families should use in the department notice."]
       ]
     },
     "related": {
@@ -287,9 +287,9 @@
       "title": "Needs your attention",
       "note": "Your actions are limited to the active role and campus.",
       "items": [
-        ["Review Grade 9 assessment paper", "Moderation · due tomorrow"],
-        ["Rebalance Grade 8 cover", "Faculty allocation · 2 periods"],
-        ["Check intervention follow-up", "Grade 7 · approved aggregate only"]
+        ["Check the Grade 6 A timetable", "Confirm the mathematics class is in Room 201."],
+        ["Review the mathematics paper date", "Check the draft for 9 December before the exam is published."],
+        ["Confirm the science practical", "Check the room and time for Grade 8 A on 11 December."]
       ]
     },
     "related": {
@@ -337,9 +337,9 @@
       "title": "Needs your attention",
       "note": "Your actions are limited to the active role and campus.",
       "items": [
-        ["Assign WO-184", "Room 2B projector · due today"],
-        ["Approve requisition REQ-063", "Department review · finance follows"],
-        ["Review safety checklist", "Main hall · before Friday event"]
+        ["Check maintenance requests by campus", "Review the work still open at Main campus and North campus."],
+        ["Find a technician for Room 201", "Maya Rao reported that the projector cuts out after the first period."],
+        ["Follow up on the library door", "Ask Vikram Das if the door at North library now latches."]
       ]
     },
     "related": {
@@ -590,9 +590,9 @@
       "title": "Needs your attention",
       "note": "Only records in your current teaching or family scope are shown.",
       "items": [
-        ["Review 8 incomplete files", "Missing document queue"],
-        ["Confirm today’s interviews", "3 appointments · admission team"],
-        ["Route APP-1032 to registry", "Offer accepted · verification complete"]
+        ["Check new enquiries for missing details", "Make sure each family has a contact email and a requested grade."],
+        ["Reply to Ishaan Roy's family", "Review the Grade 6 enquiry and record your first response."],
+        ["Check Sara Khan's documents", "Review the address proof received with the Grade 8 application."]
       ]
     },
     "related": {
@@ -641,9 +641,9 @@
       "title": "Needs your attention",
       "note": "Only records in your current teaching or family scope are shown.",
       "items": [
-        ["Resolve one room conflict", "Tuesday P4 · Grade 7A"],
-        ["Assign 2 open periods", "Mathematics · this week"],
-        ["Confirm Grade 8B substitute", "Wednesday P3 · approval needed"]
+        ["Check Grade 6 A's first period", "Confirm the mathematics room with Maya Rao."],
+        ["Check the Grade 7 B timetable", "Verify that Room 204 is available at 10:15 am."],
+        ["Confirm the Grade 8 A classroom", "Check the mathematics period in Room 302 with the teacher."]
       ]
     },
     "related": {
@@ -693,9 +693,9 @@
       "title": "Needs your attention",
       "note": "Only records in your current teaching or family scope are shown.",
       "items": [
-        ["Complete Mathematics marks", "12 assigned entries · tomorrow"],
-        ["Review Science moderation", "2 papers · reviewer sign-off"],
-        ["Confirm practical room allocation", "Grade 10 · Thursday"]
+        ["Check dates for the next two weeks", "Review scheduled papers for room or teacher conflicts."],
+        ["Check the Grade 6 A mathematics paper", "Confirm the room and time for 9 December before publishing."],
+        ["Confirm the Grade 8 A science practical", "Make sure the lab is ready for 11 December."]
       ]
     },
     "related": {
@@ -745,9 +745,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Match 6 unreconciled payments", "Settlement evidence required"],
-        ["Review invoice INV-2044", "Approved overdue follow-up policy"],
-        ["Route refund REF-012", "₹2,000 · second reviewer needed"]
+        ["Check the term's tuition charges", "Open the fee ledger and review the charges for each student."],
+        ["Check Aarav Mehta's receipt", "Match the receipt to the amount recorded for Term 2."],
+        ["Review outstanding balances", "Check each statement before following up with families."]
       ]
     },
     "related": null,
@@ -801,9 +801,9 @@
       "title": "Private HR queue",
       "note": "Confidential staff records are not exposed to general leadership views.",
       "items": [
-        ["Review 4 leave requests", "Check policy and teaching coverage"],
-        ["Check 3 expiring credentials", "Restricted HR documents only"],
-        ["Validate STF-027 correction", "Attendance reason and approval trail"]
+        ["Review staff details", "Check each staff member's department and campus in the register."],
+        ["Check Maya Rao's leave request", "Review the date and check who needs to approve it."],
+        ["Review leave balances", "Check the remaining days for each staff member at Main campus."]
       ]
     },
     "related": {
@@ -851,9 +851,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Send approved overdue reminders", "8 loans · borrowing policy applied"],
-        ["Inspect returned copy BK-1190", "Condition check before shelving"],
-        ["Complete shelf B2 stocktake", "Geography · 6 copies to verify"]
+        ["Check the library shelves", "Compare the available copies with the catalogue."],
+        ["Check the loan for The Wild Robot", "Look up who borrowed the book and when it is due."],
+        ["Check the copy of A Little Princess", "Confirm that the available copy is on the shelf."]
       ]
     },
     "related": {
@@ -901,9 +901,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Confirm Bus 03 pre-trip check", "Driver and attendant sign-off"],
-        ["Review South route delay", "Notify approved rider contacts"],
-        ["Check Vehicle 07 maintenance", "Unavailable until inspection clears"]
+        ["Check the North loop stops", "Confirm the pickup times for Lake Road and Meadow Park."],
+        ["Review the morning delay", "Check what held up bus GF-BUS-12 near Lake Road."],
+        ["Check Arjun Nair's licence expiry", "Use the compliance register to plan the renewal."]
       ]
     },
     "related": {
@@ -951,9 +951,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Assign WO-184 to a technician", "Room 2B projector · high priority"],
-        ["Review requisition REQ-063", "Science glassware · approval needed"],
-        ["Schedule projector service", "Asset GFS-221 · due this week"]
+        ["Review outstanding repairs", "Check which jobs still need a technician at each campus."],
+        ["Assign the projector repair", "The display in Room 201 cuts out after the first period."],
+        ["Check the library door repair", "Ask Vikram Das whether the door at North library closes properly."]
       ]
     },
     "related": {
@@ -999,9 +999,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Verify the assessment audience", "Grades 6–10 · before approval"],
-        ["Follow up on 3 consent responses", "Grade 7 · approved guardian channel"],
-        ["Confirm winter concert schedule", "Draft notice · date not yet set"]
+        ["Review the winter concert notice", "Check the arrangements for families arriving at Main campus."],
+        ["Confirm where students should meet", "Check the meeting time and location with class teachers."],
+        ["Follow up with the front office", "Confirm that staff know which gate families should use."]
       ]
     },
     "related": {
@@ -1048,9 +1048,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Complete Lab 01 inspection", "Sign-off required before use"],
-        ["Confirm Grade 8 apparatus", "Acids and bases · 10:30"],
-        ["Review microscope calibration", "Microscope 04 · service due"]
+        ["Check the microscopes", "Make sure four microscopes are available for the plant cell practical."],
+        ["Prepare the Main science lab", "Grade 6 A will observe plant cells at 10:15 am."],
+        ["Check returned equipment", "Compare the microscopes returned with the issue register."]
       ]
     },
     "related": {
@@ -1098,9 +1098,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Review the concert run-of-show", "Version 3 · faculty review"],
-        ["Confirm exhibition setup", "Gallery booking · 22 November"],
-        ["Review instrument return IN-034", "Due 24 November · condition check"]
+        ["Check rehearsal room availability", "Review bookings for the Music studio and Auditorium."],
+        ["Prepare for the Junior choir", "The winter concert rehearsal starts at 2:00 pm in the Music studio."],
+        ["Set up the Auditorium", "The Drama club will rehearse stage positions at 1:15 pm."]
       ]
     },
     "related": {
@@ -1148,9 +1148,9 @@
       "title": "Needs your attention",
       "note": "Only actions permitted by your current role and scope are available.",
       "items": [
-        ["Resolve the volleyball booking", "Court 2 · two overlapping requests"],
-        ["Confirm U14 travel arrangements", "22 November · transport handoff"],
-        ["Review athletics consent", "Only cleared participants travel"]
+        ["Check the football team list", "Confirm who is on the Under-14 Football team at Main campus."],
+        ["Update the badminton team list", "Check which North campus students have joined the team."],
+        ["Review upcoming fixtures", "Confirm the venue and time with the teams before each match."]
       ]
     },
     "related": {

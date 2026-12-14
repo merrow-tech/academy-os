@@ -1,10 +1,11 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useEffect,useState} from 'react';
 import {
   hostelRollCallViews,type HostelRollCall,type HostelRollCallBoarder,type HostelRollCallMark,type HostelRollCallView,
 } from '@/features/hostel/lib/hostel-roll-call';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {dateLabel} from '@/shared/lib/dates';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge} from '@/shared/ui/primitives';
 import {Metrics} from '@/shared/ui/workspace-data';
@@ -25,7 +26,6 @@ export function HostelNightRollCall({workspaceId,campus}:{workspaceId:string;cam
   const params=new URLSearchParams({workspaceId,view,page:String(page)});
   if (campus) params.set('campus',campus);
   const {data,error,loading,reload}=useAcademicResource<HostelRollCall>(endpoint+'?'+params,true);
-  const clock=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:data?.timezone??'UTC'});
 
   useEffect(()=>{
     const refresh=()=>{if (!document.hidden) reload()};
@@ -68,7 +68,7 @@ export function HostelNightRollCall({workspaceId,campus}:{workspaceId:string;cam
     {data && (data.records.length ? <ul className="arts-assets-list" aria-label={hostelRollCallViews[view]}>
       {data.records.map(boarder=><RollCallRow key={data.date+':'+boarder.assignmentId}
         boarder={boarder} campusName={data.campuses.find(item=>item.id===boarder.campusId)?.name}
-        date={data.date} clock={clock} workspaceId={workspaceId} refreshing={loading} onRefresh={reload}
+        date={data.date} timezone={data.timezone} workspaceId={workspaceId} refreshing={loading} onRefresh={reload}
         onSaved={mark=>setNotice(boarder.name+' marked '+mark+'.')} onSaveStart={()=>setNotice('')}/>)}
     </ul>:<p className="arts-assets-message">{!data.campuses.length?'Ask School Admin to assign you to a campus.'
       :page>0?'There are no more boarders on this page.':empty[view]}</p>)}
@@ -76,8 +76,8 @@ export function HostelNightRollCall({workspaceId,campus}:{workspaceId:string;cam
   </section>;
 }
 
-function RollCallRow({boarder,campusName,date,clock,workspaceId,refreshing,onRefresh,onSaved,onSaveStart}:{
-  boarder:HostelRollCallBoarder;campusName?:string;date:string;clock:Intl.DateTimeFormat;workspaceId:string;
+function RollCallRow({boarder,campusName,date,timezone,workspaceId,refreshing,onRefresh,onSaved,onSaveStart}:{
+  boarder:HostelRollCallBoarder;campusName?:string;date:string;timezone:string;workspaceId:string;
   refreshing:boolean;onRefresh:()=>void;onSaved:(mark:HostelRollCallMark)=>void;onSaveStart:()=>void;
 }) {
   const [busy,setBusy]=useState(false);
@@ -103,11 +103,11 @@ function RollCallRow({boarder,campusName,date,clock,workspaceId,refreshing,onRef
 
   return <li className="arts-asset-row">
     <div className="arts-asset-main">
-      <h3>{boarder.name}{boarder.reference && <> <small>{boarder.reference}</small></>}</h3>
-      <p>{[campusName,boarder.roomName].filter(Boolean).join(' · ')}</p>
-      {boarder.expectedReturnAt && <p>Expected return{' '}
-        <time dateTime={boarder.expectedReturnAt}>{clock.format(new Date(boarder.expectedReturnAt))}</time>
-      </p>}
+      <h3>{boarder.name}</h3>
+      <RecordFacts items={[
+        ['Admission no.',boarder.reference],['Campus',campusName],['Room',boarder.roomName],
+        ['Expected return',boarder.expectedReturnAt&&<RecordTime at={boarder.expectedReturnAt} timezone={timezone}/>],
+      ]}/>
       {error && <p role="alert" className="error">{error}</p>}
       <span className="hostel-attendance-feedback" role="status">{busy?'Saving roll call mark…':''}</span>
     </div>

@@ -1,11 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useState,type FormEvent} from 'react';
 import {
   onboardingAccessLabels,onboardingChecks,onboardingFilters,type OnboardingFilter,type OnboardingPage,type OnboardingRecord,
 } from '@/features/hr/lib/hr-onboarding';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {HrProbation} from './hr-probation';
 import {Recruitment} from './hr-recruitment';
 import {Pagination} from '@/shared/ui/pagination';
@@ -47,7 +48,7 @@ function HrOnboarding({workspaceId,refresh,onSaved}:{workspaceId:string;refresh:
       <button type="button" className="button" disabled={loading} onClick={reload}>Refresh</button>
     </header>
     {!!data?.campuses.length&&<>
-      <p className="arts-assets-message">{data.inProgress} in progress · {data.complete} completed</p>
+      <RecordFacts items={[['In progress',data.inProgress],['Completed',data.complete]]}/>
       <div className="arts-assets-filters">
         <select aria-label="Onboarding status" value={filter} onChange={event=>{
           setFilter(event.target.value as OnboardingFilter);resetList();
@@ -76,10 +77,11 @@ function HrOnboarding({workspaceId,refresh,onSaved}:{workspaceId:string;refresh:
       {data.records.map(record=><li key={record.id} className="arts-asset-row">
         <div className="arts-asset-main">
           <h3>{record.name}</h3>
-          <p>{record.job} · {record.campus}</p>
-          <p>{record.joiningOn?<>Joining <time dateTime={record.joiningOn}>{dateLabel(record.joiningOn,{day:'numeric',month:'short',year:'numeric'})}</time></>
-            :'Joining date pending'}</p>
-          <p><strong>School access</strong>{' · '+onboardingAccessLabels[record.access]}</p>
+          <RecordFacts items={[
+            ['Position',record.job],['Campus',record.campus],
+            ['Joining date',record.joiningOn?<RecordDate key="start" day={record.joiningOn}/>:'Not set'],
+            ['School access',onboardingAccessLabels[record.access]],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           <Badge tone={record.steps===4?'sage':'sand'}>{record.steps===4?'Completed':record.steps+' of 4 steps complete'}</Badge>
@@ -127,13 +129,14 @@ function OnboardingEditor({workspaceId,record,onClose,onSaved,onReload}:{
   return <Modal title="Edit onboarding checklist" eyebrow={record.name} className="arts-asset-editor" onClose={dismiss} closeOnBackdrop={!busy}>
     <form className="modal-body" onSubmit={save}>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context">{record.job} · {record.campus}</p>
+        <RecordFacts items={[
+          ['Position',record.job],['Campus',record.campus],['School access',onboardingAccessLabels[record.access]],
+        ]}/>
         <Field label="Joining date"><input type="date" name="joiningOn" defaultValue={record.joiningOn??''}/></Field>
         {Object.entries(onboardingChecks).map(([value,label])=><label key={value} className="arts-asset-controls">
           <input type="checkbox" name={value} defaultChecked={record[value as keyof typeof onboardingChecks]}/>
           {label}
         </label>)}
-        <p><strong>School access</strong>{' · '+onboardingAccessLabels[record.access]}</p>
         {record.access!=='accepted'&&<p className="arts-asset-context">School Admin manages staff invitations and campus assignments.</p>}
       </fieldset>
       {error&&<p className="error" role="alert">{error}{' '}

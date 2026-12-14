@@ -1,10 +1,12 @@
 'use client';
 
 import {useEffect,useRef,useState,type RefObject} from 'react';
+import {ActivityTime} from '@/features/school-setup/components/activity-time';
 import {Modal} from '@/shared/ui/primitives';
 
-export function WorkspaceActivityPopup({activity,seenIds,markSeen,anchor,onClose}:{
-  activity:{id:string;text:string}[];
+export function WorkspaceActivityPopup({activity,timezone,seenIds,markSeen,anchor,onClose}:{
+  activity:{id:string;text:string;recordedAt?:string}[];
+  timezone:string;
   seenIds:string[];
   markSeen:(ids:string[])=>void;
   anchor:RefObject<HTMLButtonElement|null>;
@@ -35,7 +37,7 @@ export function WorkspaceActivityPopup({activity,seenIds,markSeen,anchor,onClose
             {activity.map(item=>{
               const isNew=!seenOnOpen.has(item.id);
               return <li key={item.id} data-activity-id={item.id} data-seen={!isNew}>
-                <p>{item.text}</p>
+                <p>{item.text}<ActivityTime at={item.recordedAt} timezone={timezone}/></p>
                 {isNew&&<span className="workspace-notification-new">New</span>}
               </li>;
             })}

@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,SchoolHours} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import type {TransportAllocation,TransportRoster,TransportRoute,TransportStop,TransportStudent} from '@/features/transport/lib/transport';
@@ -32,7 +33,7 @@ export function TransportAllocations({workspaceId,route,onClose}:{
   return <Modal title="Manage students" eyebrow="" className="arts-asset-editor transport-editor transport-allocation-modal"
     closeOnBackdrop={!busy} onClose={()=>{if(!busy)onClose()}}>
     <div className="modal-body transport-allocation">
-      <p className="arts-asset-context"><strong>{route.name}</strong> · {route.code}</p>
+      <p className="arts-asset-context"><strong>{route.name} ({route.code})</strong></p>
       {message&&<p role="status" className="arts-assets-message">{message}</p>}
       {roster.error&&<p role="alert" className="error">{roster.error}{' '}
         <button type="button" className="text-button" onClick={roster.reload}>Retry</button></p>}
@@ -52,9 +53,12 @@ export function TransportAllocations({workspaceId,route,onClose}:{
         {data.records.length>0?<ul className="arts-assets-list transport-student-roster" aria-label="Allocated students">
           {data.records.map(record=><li className="arts-asset-row" key={record.id}>
             <div className="arts-asset-main">
-              <h3>{record.studentName??'Student no longer at this campus'}{record.reference&&<> <small>{record.reference}</small></>}</h3>
-              <p>{describeStop('Pickup',stopById.get(record.pickupId),'pickup')}</p>
-              <p>{describeStop('Drop-off',stopById.get(record.dropoffId),'dropoff')}</p>
+              <h3>{record.studentName??'Student no longer at this campus'}</h3>
+              <RecordFacts items={[
+                ['Admission no.',record.reference],
+                ['Pickup',describeStop(stopById.get(record.pickupId),'pickup')],
+                ['Drop-off',describeStop(stopById.get(record.dropoffId),'dropoff')],
+              ]}/>
             </div>
             <div className="arts-asset-controls">
               {canAssign&&record.studentName&&<button type="button" className="text-button"
@@ -70,8 +74,10 @@ export function TransportAllocations({workspaceId,route,onClose}:{
   </Modal>;
 }
 
-function describeStop(label:string,stop:TransportStop|undefined,direction:'pickup'|'dropoff') {
-  return stop?label+' '+stop.name+(stop[direction]?' · '+stop[direction]:''):label+' stop unavailable';
+function describeStop(stop:TransportStop|undefined,direction:'pickup'|'dropoff') {
+  if(!stop)return 'Stop unavailable';
+  const time=stop[direction];
+  return <>{stop.name}{time&&<> at <SchoolHours from={time}/></>}</>;
 }
 
 function AllocationEditor({workspaceId,routeId,editor,stops,busy,setBusy,onBack,onSaved}:{

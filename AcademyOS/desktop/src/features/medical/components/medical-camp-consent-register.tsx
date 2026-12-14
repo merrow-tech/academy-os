@@ -44,6 +44,7 @@ export function MedicalCampConsentRegister({workspaceId,camp}:{workspaceId:strin
 
   return <section className="medical-camp-register" id={id} aria-labelledby={id+'-heading'} data-ph-no-capture data-ph-no-record>
     <h4 ref={heading} id={id+'-heading'} tabIndex={-1}>Consent register</h4>
+    <p className="medical-visit-meta">Check the parent’s response for each student. The CSV includes all students, even when you filter this list.</p>
     <div className="arts-assets-filters medical-filters">
       <Field label="Consent status"><select value={filter} onChange={event=>{setFilter(event.target.value);setPage(0)}}>
         <option value="all">All students</option>

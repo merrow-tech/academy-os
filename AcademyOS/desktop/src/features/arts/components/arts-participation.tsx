@@ -1,8 +1,8 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useState} from 'react';
 import {performanceStatuses,type ParticipationClass,type ParticipationPreview,type TeacherPerformancePage} from '@/features/arts/lib/arts-performances';
-import {dateLabel} from '@/shared/lib/dates';
 import {Badge} from '@/shared/ui/primitives';
 import {AppLoading,AppToast} from '@/shared/ui/workspace-data';
 import {TeacherPanel} from '@/features/teacher/components/teacher-ui';
@@ -97,7 +97,9 @@ export function TeacherParticipation({workspaceId}:{workspaceId:string}) {
           {resource.data.records.map(event=><li key={event.id}>
             <div className="arts-participation-event">
               <div><h3>{event.title}</h3>
-                <p>{dateLabel(event.date,{day:'numeric',month:'short',year:'numeric'})} · {event.startsAt}–{event.endsAt} · {event.venue}</p>
+                <RecordFacts items={[
+                  ['Date',<RecordDate day={event.date}/>],['Time',<SchoolHours from={event.startsAt} to={event.endsAt}/>],['Venue',event.venue],
+                ]}/>
               </div>
               {event.status!=='planned' && <Badge tone="neutral">{performanceStatuses[event.status]}</Badge>}
             </div>

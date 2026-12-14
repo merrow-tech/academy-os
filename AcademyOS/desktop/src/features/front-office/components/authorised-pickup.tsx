@@ -1,25 +1,28 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import {
   pickupNameLimit,pickupRelationshipLimit,type FamilyPickup,
   type PickupCheck,type PickupPerson,type PickupStudent,type PickupStudentSearch,
 } from '@/features/front-office/lib/authorised-pickup';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {dateFormat} from '@/shared/lib/dates';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './authorised-pickup.css';
 
 const familyEndpoint='/api/family/authorised-pickup';
 const staffEndpoint='/api/staff/authorised-pickup';
-const expiryFormat={day:'numeric',month:'short',year:'numeric'} as const;
+
 
 function PickupPersonDetails({person}:{person:PickupPerson}) {
   return <div>
     <h3>{person.name}</h3>
-    <p>{person.relationship}</p>
-    <p>{person.expiresOn?<>Through <time dateTime={person.expiresOn}>{dateLabel(person.expiresOn,expiryFormat)}</time></>:'Until revoked'}</p>
+    <RecordFacts items={[
+      ['Relationship',person.relationship],
+      ['Permission valid',person.expiresOn?<>Through <RecordDate day={person.expiresOn}/></>:'Until revoked'],
+    ]}/>
   </div>;
 }
 
@@ -146,7 +149,7 @@ export function FrontOfficeAuthorisedPickup({workspaceId}:{workspaceId:string}) 
     {error&&<p className="error" role="alert">{error}</p>}
     {results&&(results.students.length?<ul className="pickup-list">
       {results.students.map(student=><li key={student.id} className="pickup-row">
-        <div><h3>{student.name}</h3><p>{[student.admissionNo,student.campus].filter(Boolean).join(' · ')}</p></div>
+        <div><h3>{student.name}</h3><RecordFacts items={[['Admission number',student.admissionNo],['Campus',student.campus]]}/></div>
         <button className="button" type="button" aria-label={'Check pickup permissions for '+student.name}
           onClick={event=>{trigger.current=event.currentTarget;setSelected(student)}}>Check permissions</button>
       </li>)}
@@ -184,15 +187,15 @@ function PickupCheckDialog({workspaceId,studentId,returnFocus,onClose}:{
       {error&&<p className="error" role="alert">{error} <button className="text-button" type="button" onClick={reload}>Retry</button></p>}
       {data&&<>
         <div className="pickup-row">
-          <div><h3>{data.student.name}</h3><p>{[data.student.admissionNo,data.student.campus].filter(Boolean).join(' · ')}</p></div>
+          <div><h3>{data.student.name}</h3><RecordFacts items={[['Admission number',data.student.admissionNo],['Campus',data.student.campus]]}/></div>
           <Badge tone="neutral">{data.people.length} authorised</Badge>
         </div>
         {data.people.length?<ul className="pickup-list">
           {data.people.map(person=><li key={person.id}><PickupPersonDetails person={person}/></li>)}
         </ul>:<p>There are no current pickup permissions for this student.</p>}
         <div className="pickup-row">
-          <p>Checked <time dateTime={data.checkedAt}>{dateFormat('en-IN',{
-            hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:data.timezone,
+          <p>Permissions checked <time dateTime={data.checkedAt}>{dateFormat('en-IN',{
+            day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true,timeZone:data.timezone,
           }).format(new Date(data.checkedAt))}</time></p>
           <button type="button" className="button" onClick={reload}>Refresh permissions</button>
         </div>

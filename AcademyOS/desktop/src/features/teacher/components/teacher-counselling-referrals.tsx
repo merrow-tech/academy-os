@@ -6,6 +6,7 @@ import type {TeacherReferralsPage} from '@/features/counselling/lib/counselling'
 import {CounsellingError,CounsellingPages,counsellingUrl,saveCounselling} from '@/features/counselling/components/counselling-controls';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 
 const endpoint = '/api/teacher/counselling-referrals';
 
@@ -93,7 +94,7 @@ export function TeacherCounsellingReferrals({workspaceId,classes}:{workspaceId:s
       <ul className="counselling-rows">
         {referrals.data?.records.map(record=><li key={record.id} className="counselling-row">
           <div><strong>{record.studentName}</strong>
-            <p>{new Date(record.createdAt).toLocaleDateString('en-IN',{dateStyle:'medium'})}</p></div>
+            <p>Referred <SchoolTimestamp at={record.createdAt}/></p></div>
           <span className="counselling-status">{record.status==='pending'?'Pending review':record.status==='accepted'?'Accepted':'Closed'}</span>
         </li>)}
       </ul>

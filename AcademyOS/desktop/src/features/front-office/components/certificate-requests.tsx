@@ -1,12 +1,13 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useEffect,useState,type FormEvent} from 'react';
 import {studentIdCardChanged} from '@/features/admissions/lib/admissions-id-card';
 import {
   certificateKinds,certificateStages,staffCertificatesPath,type CertificateAction,type CertificateQueue,
   type CertificateRecord,type CertificateStaffView,type StudentIdCard,
 } from '@/features/front-office/lib/certificates';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './certificate-requests.css';
@@ -58,7 +59,7 @@ export function StudentDocuments({link}:{link:string}) {
     {loading && <AppLoading label="Loading your ID card…"/>}
     {error && <p role="alert" className="error">{error} <button className="text-button" type="button" onClick={reload}>Retry</button></p>}
     {data && (data.card ? <div className="certificate-heading">
-      <div><h3>Student ID card</h3><p>{data.card.serial} · Issued {dateLabel(data.card.issuedOn)}</p></div>
+      <div><h3>Student ID card</h3><RecordFacts items={[['Card number',data.card.serial],['Issued on',<RecordDate key="issued" day={data.card.issuedOn}/>]]}/></div>
       <a className="button" href={url+'&print=1'} target="_blank" rel="noreferrer">Open ID card</a>
     </div> : <p>Your school hasn’t issued an ID card yet.</p>)}
   </section>;
@@ -132,19 +133,22 @@ function CertificateRequests({endpoint,filters,view}:{endpoint:string;filters:Re
         <div className="certificate-heading">
           <div>
             <h3>{certificateKinds[record.kind]}</h3>
-            {record.student && <p>{[record.student,record.admissionNo,record.campus].filter(Boolean).join(' · ')}</p>}
-            <small>Requested {dateLabel(record.requestedOn)}{record.issuedOn?' · Issued '+dateLabel(record.issuedOn):''}</small>
+            {record.student && <p>{record.student}</p>}
           </div>
           <Badge tone="neutral">{certificateStages[record.stage]}</Badge>
         </div>
-        {record.stage==='clearance' && <p className="certificate-clearance">
-          {record.finance?'Finance cleared':'Finance pending'} · {record.library?'Library cleared':'Library pending'}
-        </p>}
-        {record.note && <p className="certificate-note">{record.note}</p>}
+        <RecordFacts items={[
+          ['Admission number',record.admissionNo],['Campus',record.campus],
+          ['Requested on',<RecordDate key="requested" day={record.requestedOn}/>],
+          ['Issued on',record.issuedOn&&<RecordDate key="issued" day={record.issuedOn}/>],
+          ['Finance clearance',record.stage==='clearance'&&(record.finance?'Cleared':'Pending')],
+          ['Library clearance',record.stage==='clearance'&&(record.library?'Cleared':'Pending')],
+        ]}/>
+        {record.note && <p className="certificate-note"><strong>Request note</strong> {record.note}</p>}
         {record.classReview==='approved' && <p>Approved by class teacher</p>}
         {record.classReviewNote && <p className="certificate-note"><strong>Class teacher’s note</strong> {record.classReviewNote}</p>}
         {record.approver && <p>{record.stage==='declined'?'Reviewed by':'Approved by'} {record.approver}{record.approverRole?', '+record.approverRole:''}</p>}
-        {record.decisionNote && <p className="certificate-note">{record.decisionNote}</p>}
+        {record.decisionNote && <p className="certificate-note"><strong>Decision note</strong> {record.decisionNote}</p>}
         <div className="certificate-actions">
           {view==='finance' && !record.finance && <button className="button" type="button" onClick={()=>open('clear_finance',record)}>Confirm fee clearance</button>}
           {view==='library' && !record.library && <button className="button" type="button" onClick={()=>open('clear_library',record)}>Confirm library clearance</button>}
@@ -178,7 +182,10 @@ function CertificateEditor({editor,data,view,busy,error,onSave,onClose}:{
   return <Modal title={title} eyebrow="" onClose={onClose} closeOnBackdrop={!busy}>
     <form className="modal-body certificate-form" onSubmit={onSave}>
       <fieldset disabled={busy}>
-        {record && <p><strong>{certificateKinds[record.kind]}</strong>{record.student?' · '+record.student:''}</p>}
+        {record && <RecordFacts items={[
+          ['Document',certificateKinds[record.kind]],['Student',record.student],['Admission number',record.admissionNo],
+          ['Campus',record.campus],['Requested on',<RecordDate key="requested" day={record.requestedOn}/>],
+        ]}/>}
         {action==='request' && <>
           {data.students && <Field label="Student"><select name="studentId" required defaultValue="">
             <option value="" disabled>Choose a student</option>

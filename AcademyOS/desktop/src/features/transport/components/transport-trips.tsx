@@ -1,18 +1,22 @@
 'use client';
 
+import {RecordFacts,RecordDate,RecordTime,SchoolHours} from '@/shared/ui/record-facts';
 import {useRef,useState,type FormEvent} from 'react';
-import {tripDirections,type TransportRoute,type TransportTripDetail,type TransportTripList,type TripDirection} from '@/features/transport/lib/transport';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {tripDirections,type TransportRoute,type TransportTrip,type TransportTripDetail,type TransportTripList,type TripDirection} from '@/features/transport/lib/transport';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {Pagination} from '@/shared/ui/pagination';
 import {TripIncidents} from './transport-incidents';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 
 const endpoint='/api/staff/transport/trips';
-const displayDate=(date:string)=>dateLabel(date)+' '+date.slice(0,4);
-function time(timestamp:string,timezone:string) {
-  return dateFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
-    .format(new Date(timestamp));
+
+function TripTimes({trip,timezone}:{trip:TransportTrip;timezone:string}) {
+  return <RecordFacts items={[
+    ['Route date',<RecordDate day={trip.date}/>],
+    ['Started',<RecordTime at={trip.startedAt} timezone={timezone}/>],
+    ['Completed',trip.completedAt&&<RecordTime at={trip.completedAt} timezone={timezone}/>],
+  ]}/>;
 }
 
 export function TransportTrips({workspaceId,route,onClose}:{
@@ -70,7 +74,8 @@ export function TransportTrips({workspaceId,route,onClose}:{
   return <Modal title="Route trips" eyebrow="" className="arts-asset-editor transport-editor" closeOnBackdrop={!busy&&!incidentBusy}
     onClose={()=>{if(!busy&&!incidentBusy)onClose()}}>
     <div className="modal-body transport-allocation">
-      <p className="arts-asset-context"><strong>{route.name}</strong> · {route.code}</p>
+      <p className="arts-asset-context"><strong>{route.name} ({route.code})</strong></p>
+      {resource.data&&<p className="arts-asset-context">Times shown in {timeZoneName(resource.data.timezone)}.</p>}
       {tripId&&<button type="button" className="text-button" disabled={busy||incidentBusy} onClick={()=>{
         openTrip('');setHistoryPage(0);history.reload();
       }}>Back to trip list</button>}
@@ -80,7 +85,7 @@ export function TransportTrips({workspaceId,route,onClose}:{
       {!tripId&&history.data&&<>
         {history.data.activeTrip?<div className="transport-trip-active">
           <div><strong>{tripDirections[history.data.activeTrip.direction]} in progress</strong>
-            <p className="arts-asset-context">{displayDate(history.data.activeTrip.date)} · Started {time(history.data.activeTrip.startedAt,history.data.timezone)}</p></div>
+            <TripTimes trip={history.data.activeTrip} timezone={history.data.timezone}/></div>
           <button type="button" className="button primary" disabled={controlsDisabled}
             onClick={()=>{if(history.data?.activeTrip)openTrip(history.data.activeTrip.id)}}>Open trip</button>
         </div>:history.data.routeActive?<form className="transport-trip-active" onSubmit={start}>
@@ -94,7 +99,7 @@ export function TransportTrips({workspaceId,route,onClose}:{
         {history.data.records.length>0?<ul className="arts-assets-list">
           {history.data.records.map(trip=><li className="arts-asset-row" key={trip.id}>
             <div className="arts-asset-main"><h3>{tripDirections[trip.direction]}</h3>
-              <p>{displayDate(trip.date)} · Started {time(trip.startedAt,history.data!.timezone)}</p></div>
+              <TripTimes trip={trip} timezone={history.data!.timezone}/></div>
             <button type="button" className="button" disabled={busy} onClick={()=>openTrip(trip.id)}>View trip</button>
           </li>)}
         </ul>:<p className="arts-asset-context">No completed trips for this route yet.</p>}
@@ -103,15 +108,13 @@ export function TransportTrips({workspaceId,route,onClose}:{
       {tripId&&current&&<>
         <div className="transport-trip-active">
           <div><h3 className="transport-trip-heading">{tripDirections[current.direction]}</h3>
-            <p className="arts-asset-context">{displayDate(current.date)} · Started {time(current.startedAt,current.timezone)}</p>
-            {current.completedAt&&<p className="arts-asset-context">Completed {time(current.completedAt,current.timezone)}</p>}</div>
+            <TripTimes trip={current} timezone={current.timezone}/></div>
           <Badge tone={current.completedAt?'sage':'neutral'}>{current.completedAt?'Completed':'In progress'}</Badge>
         </div>
         <p role="status" className="arts-asset-context">{current.marked} of {current.total} students {current.direction==='pickup'?'picked up':'dropped off'}</p>
         {!current.completedAt&&(confirm?<div className="transport-trip-confirm">
-          <p>{current.total-current.marked>0
-            ?`Complete this trip with ${current.total-current.marked} unmarked? Their marks will stay blank.`
-            :'Complete this trip and lock its marks?'}</p>
+          <p>{current.total>current.marked&&<>{current.total-current.marked} of {current.total} students still have no mark. Those entries will stay blank. </>}
+            Complete this trip? You won’t be able to change the {current.direction==='pickup'?'pickup':'drop-off'} marks afterward.</p>
           <div className="arts-asset-controls">
             <button type="button" className="button" disabled={busy} onClick={()=>setConfirm(false)}>Keep trip open</button>
             <button type="button" className="button primary" disabled={controlsDisabled}
@@ -122,9 +125,11 @@ export function TransportTrips({workspaceId,route,onClose}:{
         {current.records.length>0?<ul className="arts-assets-list transport-trip-roster" aria-label="Trip roster">
           {current.records.map(rider=><li className="arts-asset-row" key={rider.id}>
             <div className="arts-asset-main">
-              <h3>{rider.studentName??'Student no longer at this campus'}{rider.reference&&<> <small>{rider.reference}</small></>}</h3>
-              <p>{rider.stopName} · Scheduled {rider.stopTime}</p>
-              <p>{rider.markedAt?(current.direction==='pickup'?'Picked up':'Dropped off')+' at '+time(rider.markedAt,current.timezone):'Unmarked'}</p>
+              <h3>{rider.studentName??'Student no longer at this campus'}</h3>
+              <RecordFacts items={[
+                ['Admission no.',rider.reference],['Stop',rider.stopName],['Scheduled time',<SchoolHours from={rider.stopTime}/>],
+                [current.direction==='pickup'?'Picked up':'Dropped off',rider.markedAt?<RecordTime at={rider.markedAt} timezone={current.timezone}/>:'Not recorded'],
+              ]}/>
             </div>
             {!current.completedAt&&rider.studentName&&<button type="button" className="button" disabled={controlsDisabled||confirm}
               onClick={()=>void save('mark',current.id,{riderId:rider.id,revision:rider.revision,marked:!rider.markedAt})}>

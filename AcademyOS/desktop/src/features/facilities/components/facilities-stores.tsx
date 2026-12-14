@@ -1,11 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useEffect,useState,type FormEvent} from 'react';
 import {storesCategories,storesMovementLabels,type StoresAction,type StoresItem,type StoresMovement,type StoresPage,type StoresSummary} from '@/features/facilities/lib/facilities-stores';
 import {FacilitiesError} from './facilities';
 import {Pagination} from '@/shared/ui/pagination';
 import {Field,Modal,Badge} from '@/shared/ui/primitives';
-import {dateLabel} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
 import './facilities.css';
@@ -48,10 +49,19 @@ export function FacilitiesStores({workspaceId}:{workspaceId:string}) {
     <FacilitiesError error={resource.error} onRetry={resource.reload}/>
     {resource.loading&&!data&&<AppLoading label="Loading stock…"/>}
     {data&&<ul className="arts-assets-list">{data.records.map(record=><li className="arts-asset-row" key={record.id}>
-      <div className="arts-asset-main"><h3>{record.name} <small>{record.code}</small></h3><p>{data.campuses.find(c=>c.id===record.campusId)?.name}</p>
-        {'kind' in record?<><p>{storesMovementLabels[record.kind]} · {dateLabel(record.occurredOn,{day:'numeric',month:'short',year:'numeric'})} · {record.delta>0?'+':''}{record.delta} {record.unit}</p>
-          <p>Balance after posting {record.balanceAfter} {record.unit}</p><p>{record.note?record.note+' · ':''}Recorded by {record.recordedBy}</p></>
-          :<p>{record.quantity} {record.unit} on hand · Minimum {record.minimum}</p>}</div>
+      <div className="arts-asset-main"><h3>{record.name}</h3>
+      <RecordFacts items={[
+        ['Item code',record.code],['Campus',data.campuses.find(c=>c.id===record.campusId)?.name],
+        ...('kind' in record?[
+          ['Action',storesMovementLabels[record.kind]],['Stock date',<RecordDate key="date" day={record.occurredOn}/>],
+          ['Quantity change',(record.delta>0?'+':'')+record.delta+' '+record.unit],
+          ['Stock after change',record.balanceAfter+' '+record.unit],
+          ['Recorded by',record.recordedBy],['Recorded on',record.recordedAt&&<SchoolTimestamp key="at" at={record.recordedAt}/>],
+          ['Note',record.note],
+        ] as const:[
+          ['In stock',record.quantity+' '+record.unit],['Minimum stock',record.minimum+' '+record.unit],
+        ] as const),
+      ]}/></div>
       {!('kind' in record)&&<div className="arts-asset-controls">
         <PurchaseRequestButton workspaceId={workspaceId} item={record}/><Badge tone={record.quantity<record.minimum||record.quantity===0?'sand':'sage'}>{record.quantity===0?'Out of stock':record.quantity<record.minimum?'Below minimum':'In stock'}</Badge>
         {(['receive','issue','count','edit'] as const).map(action=><button key={action} className="text-button" onClick={()=>open(action,record)}>{labels[action]}</button>)}
@@ -90,7 +100,7 @@ function StockEditor({workspaceId,editor,data,onClose,onSaved}:{workspaceId:stri
         <p>Items start at zero. Receive stock to record the opening balance. Quantities use whole counting units.</p></>}
       {catalog?<><Field label="Item name"><input name="name" required maxLength={100} defaultValue={item?.name}/></Field>
         <Field label="Minimum stock"><input name="minimum" type="number" min={0} max={1000000000} step={1} required defaultValue={item?.minimum??0}/></Field></>
-        :<><p>{item?.name} · {item?.quantity} {item?.unit} on hand</p>
+        :<><RecordFacts items={[['Item',item?.name],['In stock',item&&item.quantity+' '+item.unit]]}/>
           <Field label={action==='count'?'Actual stock counted':'Quantity'}><input name="quantity" type="number" required step={1} min={action==='count'?0:1} max={action==='issue'?item?.quantity:1000000000}/></Field>
           <Field label="Date"><input name="occurredOn" type="date" required defaultValue={data.today} max={data.today} min={action==='count'?data.today:undefined}/></Field>
           <Field label="Reason or recipient"><input name="note" required maxLength={240}/></Field>

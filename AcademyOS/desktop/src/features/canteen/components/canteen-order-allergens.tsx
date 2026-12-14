@@ -33,7 +33,7 @@ export function CanteenOrderStudentPicker({workspaceId,campusId,selected,onSelec
   return <fieldset className="canteen-order-student">
     <legend>Student</legend>
     {selected ? <div className="canteen-student-actions">
-      <p><strong>{selected.name}</strong>{selected.reference && ' · '+selected.reference}</p>
+      <p><strong>{selected.name}</strong>{selected.reference && ' · Admission no. '+selected.reference}</p>
       <button type="button" className="text-button" onClick={()=>onSelect(null)}>Choose a different student</button>
     </div> : <>
       <div className="canteen-student-actions">
@@ -48,7 +48,7 @@ export function CanteenOrderStudentPicker({workspaceId,campusId,selected,onSelec
       {!!students?.length && <ul className="canteen-student-results" aria-label="Matching students">
         {students.map(student=><li key={student.id}>
           <button type="button" className="button" onClick={()=>onSelect(student)}>
-            {student.name}{student.reference && ' · '+student.reference}
+            {student.name}{student.reference && ' · Admission no. '+student.reference}
           </button>
         </li>)}
       </ul>}
@@ -61,7 +61,7 @@ export function CanteenAllergenReview({review}:{review:CanteenOrderReview}) {
   return <div className="canteen-allergen-review" data-needs-review={needsReview}
     role={needsReview?'alert':'status'} data-ph-no-capture>
     <strong>{needsReview?'Review allergen warnings':'No matching active allergy alerts'}</strong>
-    {review.unclassified && <p>Medical Room review is needed before relying on this allergy check.</p>}
+    {review.unclassified && <p>Ask the Medical Room to review the student’s allergy alerts. This check is incomplete.</p>}
     {!!review.items.length && <ul>{review.items.map(item=><li key={item.position}>
       <strong>{item.name}</strong>
       {!!item.matches.length && <span>Matches an active allergy alert for {item.matches.map(label=>canteenAllergens[label]).join(', ')}.</span>}

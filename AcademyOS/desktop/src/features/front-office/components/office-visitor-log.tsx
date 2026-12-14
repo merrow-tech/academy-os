@@ -1,8 +1,9 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {
-  gatePassNumber,visitorHostLimit,visitorNameLimit,visitorReasonLimit,visitTimestamp,
+  gatePassNumber,visitorHostLimit,visitorNameLimit,visitorReasonLimit,
   type VisitorChange,type VisitorLog,type VisitorView,type VisitorVisit,
 } from '@/features/front-office/lib/office-visitors';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
@@ -116,15 +117,14 @@ export function OfficeVisitorLog({workspaceId}:{workspaceId:string}) {
       {!!data.visits.length?<ul className="visitor-list">
         {data.visits.map(visit=><li key={visit.id}>
           <div className="visitor-row">
-            <div><h3>{visit.name}</h3><p>Visiting {visit.host}</p></div>
+            <div><h3>{visit.name}</h3><p>{visit.checkedOutAt?'Checked out':'Still on campus'}</p></div>
             <Badge tone={visit.checkedOutAt?'neutral':'lilac'}>Pass {gatePassNumber(visit.passNumber)}</Badge>
           </div>
-          <p className="visitor-reason">{visit.reason}</p>
-          <dl className="visitor-times">
-            <div><dt>Checked in</dt><dd><time dateTime={visit.checkedInAt}>{visitTimestamp(visit.checkedInAt,data.timezone)}</time></dd></div>
-            {visit.checkedOutAt&&<div><dt>Checked out</dt><dd><time dateTime={visit.checkedOutAt}>
-              {visitTimestamp(visit.checkedOutAt,data.timezone)}</time></dd></div>}
-          </dl>
+          <RecordFacts items={[
+            ['Visiting',visit.host],['Reason for visit',visit.reason],
+            ['Checked in',<RecordTime key="in" at={visit.checkedInAt} timezone={data.timezone}/>],
+            ['Checked out',visit.checkedOutAt&&<RecordTime key="out" at={visit.checkedOutAt} timezone={data.timezone}/>],
+          ]}/>
           {!visit.checkedOutAt&&<div className="visitor-actions">
             {!sample&&<a className="button" href={passUrl(visit.id)} target="_blank" rel="noreferrer"
               aria-label={'Open gate pass '+gatePassNumber(visit.passNumber)}>Gate pass</a>}

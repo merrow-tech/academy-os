@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {appraisalFilters,type AppraisalFilter,type AppraisalPage,type StaffAppraisal} from '@/features/hr/lib/hr-appraisals';
@@ -63,8 +64,11 @@ export function HrAppraisals({workspaceId,staff,onClearSelection}:{
       {data.records.map(record=><li className="arts-asset-row" key={record.id}>
         <div className="arts-asset-main">
           <h3>{record.staffName}</h3>
-          <p>{record.campus} · {periodText(record)}</p>
-          {record.finalizedOn&&<p>Finalized <time dateTime={record.finalizedOn}>{dateText(record.finalizedOn)}</time></p>}
+          <RecordFacts items={[
+            ['Campus',record.campus],['Review period',periodText(record)],
+            ['Finalized on',record.finalizedOn&&<RecordDate key="final" day={record.finalizedOn}/>],
+          ]}/>
+          {!record.finalizedOn&&(!record.feedback||!record.goals)&&<p>Add {record.feedback?'development goals':record.goals?'performance feedback':'feedback and goals'} before you finalize this appraisal.</p>}
         </div>
         <div className="arts-asset-controls">
           <Badge tone={record.finalizedOn?'sage':'sand'}>{record.finalizedOn?'Finalized':'Draft'}</Badge>
@@ -127,7 +131,10 @@ function AppraisalEditor({workspaceId,editor,onClose,onSaved,onReload}:{
   return <Modal title={title} className="arts-asset-editor" onClose={dismiss} closeOnBackdrop={!busy}>
     <form className="modal-body" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context"><strong>{name}</strong>{record&&' · '+record.campus}</p>
+        <RecordFacts items={[
+          ['Staff member',name],['Campus',record?.campus],['Review period',!canEdit&&record&&periodText(record)],
+          ['Finalized on',record?.finalizedOn&&<RecordDate key="final" day={record.finalizedOn}/>],
+        ]}/>
         {editor.kind==='create'&&<Field label="Campus"><select name="campus" required defaultValue={
           editor.campuses.length===1?editor.campuses[0].id:''
         }>
@@ -142,7 +149,6 @@ function AppraisalEditor({workspaceId,editor,onClose,onSaved,onReload}:{
           <Field label="Performance feedback"><textarea name="feedback" data-ph-no-capture rows={4} maxLength={2000} defaultValue={record?.feedback}/></Field>
           <Field label="Development goals"><textarea name="goals" data-ph-no-capture rows={4} maxLength={2000} defaultValue={record?.goals}/></Field>
         </>:record&&<>
-          <p className="arts-asset-context">{periodText(record)}</p>
           <Field label="Performance feedback"><textarea readOnly data-ph-no-capture rows={4} value={record.feedback}/></Field>
           <Field label="Development goals"><textarea readOnly data-ph-no-capture rows={4} value={record.goals}/></Field>
           {editor.kind==='finalize'&&<p className="arts-asset-context">Finalizing makes this appraisal read-only.</p>}

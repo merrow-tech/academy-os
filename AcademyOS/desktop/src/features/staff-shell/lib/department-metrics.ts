@@ -41,7 +41,7 @@ export const departmentMetrics = {
     const href = '#library-circulation';
     return [
       {label:'Titles in catalogue',value:titles,note:'Books in the school library',href},
-      {label:'Copies on loan',value:onLoan,note:'Issued and not yet returned',href},
+      {label:'Copies on loan',value:onLoan,note:'Still with borrowers',href},
       {label:'Overdue loans',value:overdue,note:overdue?'Past their due date':'Nothing overdue',href,tone:warn(overdue,'critical')},
       {label:'Returns due today',value:dueToday,note:'Due back '+today,href},
     ];
@@ -50,9 +50,9 @@ export const departmentMetrics = {
     const href = '#staff-fees', amount = (paise:number) => feeAmount(Number(paise) || 0);
     const overdue = Number(totals.overdue) || 0;
     return [
-      {label:'Collected this month',value:amount(totals.collected_month),note:'Receipts since the 1st, net of reversals',href},
-      {label:'Outstanding dues',value:amount(totals.outstanding),note:'Charged but not yet paid',href},
-      {label:'Overdue dues',value:amount(overdue),note:overdue?'Past the charge due date':'Nothing overdue',href,tone:warn(overdue,'critical')},
+      {label:'Collected this month',value:amount(totals.collected_month),note:'Since the 1st, after cancelled receipts',href},
+      {label:'Unpaid fees',value:amount(totals.outstanding),note:'Includes overdue fees',href},
+      {label:'Overdue fees',value:amount(overdue),note:overdue?'Unpaid after the due date':'Nothing overdue',href,tone:warn(overdue,'critical')},
       {label:'Collected today',value:amount(totals.collected_today),note:'Receipts recorded '+today,href},
     ];
   },
@@ -60,8 +60,8 @@ export const departmentMetrics = {
     const href = '#staff-admissions';
     return [
       {label:'Open enquiries',value:stage('enquiry'),note:'Families yet to apply',href},
-      {label:'Applications in progress',value:stage('applied')+stage('interaction'),note:'Applied or at interaction',href},
-      {label:'Offers awaiting acceptance',value:stage('offered'),note:plural(stage('fee_verified'),'fee verified','fee verified')+', awaiting admission',href},
+      {label:'Applications in progress',value:stage('applied')+stage('interaction'),note:'Applications, interviews and tests',href},
+      {label:'Offers awaiting acceptance',value:stage('offered'),note:stage('fee_verified')?plural(stage('fee_verified'),'other applicant')+' awaiting enrolment after fee verification':stage('offered')?'Waiting for families to respond':'No offers awaiting a reply',href},
       {label:'Follow-ups due',value:due,note:due?'Due today or earlier':'No follow-ups due',href,tone:warn(due)},
     ];
   },
@@ -71,18 +71,18 @@ export const departmentMetrics = {
     const href = '#transport-register';
     return [
       {label:'Active routes',value:routes,note:plural(campuses,'campus','campuses'),href},
-      {label:'Active vehicles',value:vehicles,note:'In service on the vehicle register',href},
+      {label:'Active vehicles',value:vehicles,note:'Listed as in service',href},
       {label:'Trips today',value:trips,note:'Pickup and drop-off runs started '+today,href},
-      {label:'Open incidents',value:incidents,note:incidents?plural(urgent,'urgent','urgent')+', awaiting acknowledgement':'No open incidents',
+      {label:'Open incidents',value:incidents,note:incidents?urgent?urgent+' urgent, awaiting leadership review':'Waiting for leadership review':'No open incidents',
         href,tone:urgent?'critical':warn(incidents)},
     ];
   },
   hr({staff,pending,vacancies,onboarding}:{staff:number;pending:number;vacancies:number;onboarding:number}):DepartmentMetric[] {
     return [
       {label:'Active staff',value:staff,note:'On your campus staff register',href:'#hr-register'},
-      {label:'Pending leave requests',value:pending,note:pending?'Awaiting a decision':'No requests waiting',href:'#hr-leave',tone:warn(pending)},
+      {label:'Pending leave requests',value:pending,note:pending?'Awaiting a decision':'No leave requests waiting',href:'#hr-leave',tone:warn(pending)},
       {label:'Open vacancies',value:vacancies,note:'Accepting candidates',href:'#hr-recruitment'},
-      {label:'Onboarding in progress',value:onboarding,note:'Hires with steps still open',href:'#hr-onboarding'},
+      {label:'Onboarding in progress',value:onboarding,note:'New staff with setup tasks left',href:'#hr-onboarding'},
     ];
   },
   examinations(exams:{upcoming:number;drafts:number;capped:boolean},through:string,pending:number,published:number):DepartmentMetric[] {
@@ -91,14 +91,14 @@ export const departmentMetrics = {
       {label:'Upcoming exams',value:shown(exams.upcoming),note:'Next 14 days, to '+through,href:'#exam-datesheets'},
       {label:'Exams still in draft',value:shown(exams.drafts),note:exams.drafts?'Not yet published to families':'All upcoming exams published',
         href:'#exam-datesheets',tone:warn(exams.drafts)},
-      {label:'Report cards awaiting approval',value:pending,note:'Drafts sent to the principal',href:'#staff-report-cards'},
+      {label:'Report cards awaiting approval',value:pending,note:'Sent for leadership review',href:'#staff-report-cards'},
       {label:'Report cards published',value:published,note:'Visible to families',href:'#staff-report-cards'},
     ];
   },
   frontOffice({onSite,pending,overdue,open,due}:{onSite:number;pending:number;overdue:number;open:number;due:number}):DepartmentMetric[] {
     return [
       {label:'Visitors on site',value:onSite,note:onSite?'Checked in, not yet checked out':'No visitors on site',href:'#staff-visitors'},
-      {label:'Mail follow-ups open',value:pending,note:'Inward and dispatch items to action',href:'#staff-mail-register'},
+      {label:'Mail follow-ups open',value:pending,note:'Incoming and outgoing mail needing a reply or action',href:'#staff-mail-register'},
       {label:'Mail follow-ups overdue',value:overdue,note:overdue?'Past their follow-up date':'Nothing overdue',href:'#staff-mail-register',tone:warn(overdue,'critical')},
       {label:'Open enquiries',value:open,note:plural(due,'follow-up')+' due',href:'#staff-admissions',tone:warn(due)},
     ];

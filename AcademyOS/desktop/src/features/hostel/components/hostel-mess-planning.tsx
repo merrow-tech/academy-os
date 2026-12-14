@@ -64,7 +64,7 @@ export function HostelMessPlanning({workspaceId,campus}:{workspaceId:string;camp
           const menu=menus.get(item.id+':'+meal);
           return <li key={meal} className="hostel-menu-meal">
             <h4>{label}</h4>
-            {menu?<p className="hostel-menu-text">{menu.menu}</p>:<p className="muted">No menu planned.</p>}
+            {menu?<p className="hostel-menu-text">{menu.menu}</p>:<p className="muted">No menu for this meal yet.</p>}
             {canEdit && <button type="button" className="button"
               aria-label={(menu?'Edit ':'Plan ')+label.toLowerCase()+' for '+item.name}
               onClick={()=>{setNotice('');setEditor({campus:item,meal,date:data.date,menu:menu?.menu??'',revision:menu?.revision??0})}}>
@@ -76,7 +76,7 @@ export function HostelMessPlanning({workspaceId,campus}:{workspaceId:string;camp
     </section>)}
     {editor && <MenuEditor workspaceId={workspaceId} editor={editor}
       onClose={()=>{setEditor(undefined);reload()}} onSaved={()=>{
-        setNotice(hostelMeals[editor.meal]+' menu saved.');
+        setNotice(hostelMeals[editor.meal]+' menu saved for '+editor.campus.name+' on '+dateLabel(editor.date,{day:'numeric',month:'short',year:'numeric'})+'.');
         setEditor(undefined);
         reload();
       }}/>}

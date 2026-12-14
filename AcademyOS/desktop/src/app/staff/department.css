@@ -276,3 +276,8 @@
   .staff-workspace #period-substitutions .academic-loop-toolbar > .button,
   .staff-workspace #hr-register .app-toolbar input[type="search"] { min-height: 40px; }
 }
+
+.staff-workspace .staff-tasks article { align-items: flex-start; flex-wrap: wrap; }
+.staff-workspace .staff-tasks article > div { min-width: 0; flex: 1 1 280px; overflow-wrap: anywhere; }
+.staff-workspace .staff-tasks .record-facts { margin-top: 10px; }
+.staff-workspace .staff-tasks .record-facts dd { font-size: 13px; }

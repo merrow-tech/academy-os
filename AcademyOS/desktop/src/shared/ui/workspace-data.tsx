@@ -16,7 +16,7 @@ import {DashIcon} from './dashboard-icons';
  */
 
 export type MetricTone = 'neutral' | 'good' | 'warning' | 'critical';
-export type Metric = { label: string; value: ReactNode; note?: string; icon?: string; href?: string; tone?: MetricTone };
+export type Metric = { label: string; value: ReactNode; note?: ReactNode; icon?: string; href?: string; tone?: MetricTone };
 
 const metricSymbols: Record<string,LucideIcon> = {
   Campuses: Building2, 'Assigned campuses': Building2, Departments: Building2,

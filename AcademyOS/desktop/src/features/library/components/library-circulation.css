@@ -45,8 +45,9 @@
 
 @media (max-width: 767.98px) {
   .library-desk-bar .library-search { flex: 1 1 100%; }
-  .library-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .library-row > .library-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .library-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .library-availability, .library-due { text-align: start; }
+  .library-row > .library-actions { justify-content: flex-start; }
   .library-panel :is(.button, input), .library-form select { min-height: 40px; }
   .staff-workspace #staff-overview .library-search-field input { min-height: 38px; font-size: 16px; }
 }

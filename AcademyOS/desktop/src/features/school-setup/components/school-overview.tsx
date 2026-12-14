@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createContext, memo, useContext, useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { dashboardStagger, dashboardTransition } from '@/shared/lib/motion';
 import { setupSteps } from '@/features/school-setup/lib/model';
+import {ActivityTime} from './activity-time';
 import { schoolTasks } from '@/features/staff-shell/lib/staff-tasks';
 import { workspaceHref } from '@/features/school-setup/lib/workspace';
 import { memberHasRole } from '@/features/people/lib/workspace-roles';
@@ -32,16 +33,15 @@ const sectionMotion = {
   visible: { opacity: 1, y: 0 },
 };
 const sectionFade = { hidden: { opacity: 0 }, visible: { opacity: 1 } };
-const ActivityRow = memo(function ActivityRow({ text, reduced }: { text: string; reduced: boolean }) {
+const ActivityRow = memo(function ActivityRow({ text, recordedAt, timezone, reduced }: { text: string; recordedAt?: string; timezone: string; reduced: boolean }) {
   const variants = reduced ? sectionFade : sectionMotion;
   return <motion.li layout={reduced ? false : 'position'} initial={variants.hidden} animate={variants.visible}
-    exit={{ opacity: 0 }} transition={dashboardTransition.base}>{text}</motion.li>;
+    exit={{ opacity: 0 }} transition={dashboardTransition.base}><span>{text}<ActivityTime at={recordedAt} timezone={timezone}/></span></motion.li>;
 });
 const quickActions = [
   { href: '/workspace/school', label: 'School profile', icon: 'building' },
   { href: '/workspace/campuses', label: 'Manage school locations', icon: 'globe' },
   { href: '/signup/join', label: 'Use a school invitation', icon: 'mail' },
-  { href: '/register-school', label: 'Register a school', icon: 'plus' },
 ];
 
 export function SchoolOverviewTabs({ current, hrefFor }: { current: 0 | 1 | 2; hrefFor?: (href:string)=>string }) {
@@ -104,9 +104,9 @@ export function SchoolOverview({ administration = false, hrefFor }: { administra
       <div className="app-data-stack">
         {administration ? <>
           <Metrics entries={[
-            { label: 'Campuses', value: number.format(state.campuses.length), note: state.campuses.length ? state.campuses.map(item => item.name).slice(0, 2).join(', ') + (state.campuses.length > 2 ? ` +${state.campuses.length - 2} more` : '') : 'Add your first campus', href: '/workspace/campuses' },
-            { label: 'Departments', value: number.format(state.departments?.length ?? 0), note: state.departments?.length ? 'Teams with their own workspace' : 'None yet · create your first team', href: '/workspace/departments' },
-            { label: 'Pending invitations', value: number.format(invited), note: invited ? 'Waiting for staff to accept' : 'Every invitation has been answered', href: '/workspace/people', tone: invited ? 'warning' : undefined },
+            { label: 'Campuses', value: number.format(state.campuses.length), note: state.campuses.length ? state.campuses.map(item => item.name).slice(0, 2).join(', ') + (state.campuses.length > 2 ? ` +${state.campuses.length - 2} more` : '') : 'Add your first campus', href: to('/workspace/campuses') },
+            { label: 'Departments', value: number.format(state.departments?.length ?? 0), note: state.departments?.length ? 'Teams with their own workspace' : 'Create your first department', href: to('/workspace/departments') },
+            { label: 'Pending invitations', value: number.format(invited), note: invited ? 'Waiting for staff to accept' : 'No invitations awaiting a reply', href: to('/workspace/people'), tone: invited ? 'warning' : undefined },
           ]}/>
           <DataPanel title="School configuration"><div className="app-activity-feed">
             {setupSteps.map(step => <Link key={step.id} href={to(workspaceHref(step.id))}><Icon name={step.icon} size={16}/><strong>{step.label}</strong><span>{state.completed.includes(step.id) ? 'Complete' : 'To review'}</span><Icon name="chevron" size={15}/></Link>)}
@@ -123,11 +123,11 @@ export function SchoolOverview({ administration = false, hrefFor }: { administra
             </select></div>}
             <SummaryStrip entries={[
               { label: 'Students', value: <AnimatedCount value={students.length} fromZero={firstSummary}/>, note: grades.length ? `Across ${grades.length} ${grades.length === 1 ? 'grade' : 'grades'}` : 'No enrollment yet', href: to('/workspace/people?view=students') },
-              { label: 'Active staff', value: <AnimatedCount value={active.length} fromZero={firstSummary}/>, note: `${number.format(invited)} ${invited === 1 ? 'invitation' : 'invitations'} pending`, href: to('/workspace/people') },
+              { label: 'Active staff', value: <AnimatedCount value={active.length} fromZero={firstSummary}/>, note: campus ? campus.name : `${number.format(invited)} ${invited === 1 ? 'invitation' : 'invitations'} pending`, href: to('/workspace/people') },
               { label: 'Classes', value: <AnimatedCount value={(state.classes || []).filter(group => !campus || group.campusId === campus.id).length} fromZero={firstSummary}/>, note: campus ? campus.name : 'All campuses', href: to('/workspace/people#school-classes') },
             ]}/>
           </section>
-          {cloud ? <AppSection variant="plain" title="Needs attention" description={openGaps ? 'Assignments still incomplete across the school.' : 'Every teacher and class is assigned.'}
+          {cloud ? <AppSection variant="plain" title={openGaps?'Missing assignments':'Class assignments'} description={openGaps ? 'These school-wide counts show which assignments to check.' : classes.length?'All teachers and classes have assignments.':'Add classes to start assigning teachers and students.'}
             actions={<Link className="summary-ghost-link" href={to('/workspace/people#school-classes')}>Review assignments <Icon name="arrow" size={14}/></Link>}>
             <InsetList label="Assignment gaps">{gaps.map(gap => <InsetRow key={gap.label} title={gap.label} href={to('/workspace/people#school-classes')}
               value={<span className="summary-gap-value" data-open={gap.value > 0 || undefined}>{number.format(gap.value)}</span>}/>)}</InsetList>
@@ -164,14 +164,14 @@ export function SchoolOverview({ administration = false, hrefFor }: { administra
         {administration ? <DataPanel title={cloud ? 'Recent setup changes' : 'Recent activity'}>
           {state.activity.length ? <ul className="app-activity-feed"><AnimatePresence initial={false}>
             {state.activity.slice(0, 6).map(item => (
-              <ActivityRow key={item.id} text={item.text} reduced={Boolean(reduced)}/>
+              <ActivityRow key={item.id} text={item.text} recordedAt={item.recordedAt} timezone={state.school.timezone} reduced={Boolean(reduced)}/>
             ))}
           </AnimatePresence></ul>
             : <AppEmpty compact icon={History} title={cloud ? 'No setup changes yet' : 'No activity yet'}>{cloud ? 'Edits to your school profile, classes, people and settings will be listed here.' : 'Updates will appear here as people make changes to the workspace.'}</AppEmpty>}
         </DataPanel> : <AppSection variant="plain" title={cloud ? 'Recent setup changes' : 'Recent activity'}>
           {state.activity.length ? <ul className="app-activity-feed summary-activity"><AnimatePresence initial={false}>
             {state.activity.slice(0, 6).map(item => (
-              <ActivityRow key={item.id} text={item.text} reduced={Boolean(reduced)}/>
+              <ActivityRow key={item.id} text={item.text} recordedAt={item.recordedAt} timezone={state.school.timezone} reduced={Boolean(reduced)}/>
             ))}
           </AnimatePresence></ul>
             : <AppEmpty compact icon={History} title={cloud ? 'No setup changes yet' : 'No activity yet'}>{cloud ? 'Edits to your school profile, classes, people and settings will be listed here.' : 'Changes people make will appear here.'}</AppEmpty>}

@@ -1,13 +1,13 @@
 'use client';
 
-import {RecordFacts} from '@/shared/ui/record-facts';
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {
   recruitmentActions,recruitmentStages,type RecruitmentAction,type RecruitmentCandidate,type RecruitmentPage,type RecruitmentVacancy,
 } from '@/features/hr/lib/hr-recruitment';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -83,8 +83,10 @@ export function Recruitment({workspaceId,approvals=false,onHire}:{workspaceId:st
     {!!data?.records.length&&<ul className="arts-assets-list" aria-label={approvals?'Offer requests':vacancy?'Candidates':'Vacancies'}>
       {data.records.map(record=>'positions' in record?<li key={record.id} className="arts-asset-row">
         <div className="arts-asset-main"><h3>{record.title}</h3>
-          <p>{record.campus} · {record.hired} of {record.positions} filled · {record.reserved} in offer stage</p>
-          <p>{record.candidates} {record.candidates===1?'candidate':'candidates'}</p></div>
+          <RecordFacts items={[
+            ['Campus',record.campus],['Positions filled',record.hired+' of '+record.positions],
+            ['In offer stage',record.reserved],['Candidates',record.candidates],
+          ]}/></div>
         <div className="arts-asset-controls">
           <Badge tone={record.open?'sage':'neutral'}>{record.open?'Open':'Closed'}</Badge>
           <button type="button" className="button" aria-label={'Edit '+record.title} onClick={()=>setEditor({
@@ -109,10 +111,10 @@ function CandidateRow({candidate,approvals,vacancyOpen,onEdit}:{
   return <li className="arts-asset-row">
     <div className="arts-asset-main">
       <h3>{candidate.name}</h3>
-      {approvals?<RecordFacts items={[['Position',candidate.vacancy],['Campus',candidate.campus||'Not recorded']]}/>:<p>{candidate.email}</p>}
-      {candidate.interviewOn&&<p>Interview <time dateTime={candidate.interviewOn}>
-        {dateLabel(candidate.interviewOn,{day:'numeric',month:'short',year:'numeric'})}
-      </time></p>}
+      <RecordFacts items={[
+        ['Position',candidate.vacancy],['Campus',candidate.campus||'Not recorded'],['Email',!approvals&&candidate.email],
+        ['Interview date',candidate.interviewOn&&<RecordDate key="date" day={candidate.interviewOn}/>],
+      ]}/>
       {candidate.directorNote&&<p><strong>Director’s note</strong>{' '}{candidate.directorNote}</p>}
     </div>
     <div className="arts-asset-controls">

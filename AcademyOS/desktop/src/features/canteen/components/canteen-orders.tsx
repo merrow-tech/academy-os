@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useId,useRef,useState,type FormEvent,type RefObject} from 'react';
 import type {CanteenCampus} from '@/features/canteen/lib/canteen';
 import {canteenOrderStatuses,maxCanteenOrderLines,maxCanteenOrderQuantity,
@@ -9,7 +10,6 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {AppError,AppLoading,AppToast} from '@/shared/ui/workspace-data';
 import {CanteenAllergenReview,CanteenOrderStudentPicker} from './canteen-order-allergens';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
-import {dateFormat} from '@/shared/lib/dates';
 
 const endpoint='/api/staff/canteen/orders';
 const statuses=Object.entries(canteenOrderStatuses) as [CanteenOrderStatus,string][];
@@ -29,9 +29,6 @@ export function CanteenOrders({workspaceId,campus,suggestions}:{
   const returnFocus=useRef<HTMLButtonElement|null>(null);
   const params=new URLSearchParams({workspaceId,campus:campus.id,view,page:String(page)});
   const {data,error,loading,reload}=useAcademicResource<CanteenOrderQueue>(endpoint+'?'+params,true);
-  const formatter=data && dateFormat('en-IN',{
-    dateStyle:'medium',timeStyle:'short',timeZone:data.timezone,
-  });
 
   function changeView(next:CanteenOrderView) {
     setView(next);
@@ -68,13 +65,16 @@ export function CanteenOrders({workspaceId,campus,suggestions}:{
     {data && !data.orders.length && <p className="arts-assets-message">
       {page>0?'No orders on this page.':view==='open'?'No open orders at this campus.':'No completed or cancelled orders yet.'}
     </p>}
-    {data && formatter && data.orders.length>0 && <ul className="arts-assets-list canteen-order-list" aria-busy={loading}>
+    {data && data.orders.length>0 && <ul className="arts-assets-list canteen-order-list" aria-busy={loading}>
       {data.orders.map(order=>{
-        const timestamp=view==='open'?order.createdAt:order.updatedAt;
         return <li key={order.id} className="arts-asset-row">
           <div className="arts-asset-main">
             <h3>{order.reference}</h3>
-            <small>{view==='open'?'Recorded ':'Closed '}<time dateTime={timestamp}>{formatter.format(new Date(timestamp))}</time></small>
+            <RecordFacts items={[
+              ['Recorded',<RecordTime at={order.createdAt} timezone={data.timezone}/>],
+              [view==='open'?'Last updated':canteenOrderStatuses[order.status],
+                (view==='closed'||order.updatedAt!==order.createdAt)&&<RecordTime at={order.updatedAt} timezone={data.timezone}/>],
+            ]}/>
             <ul className="canteen-order-items" aria-label="Items">
               {order.items.map((item,index)=><li key={index}><span>{item.quantity} ×</span> {item.name}</li>)}
             </ul>
@@ -154,7 +154,7 @@ function OrderEditor({workspaceId,campus,suggestions,editor,returnFocus,onClose,
     returnFocus={returnFocus} closeOnBackdrop={!busy} onClose={()=>{if (!busy) onClose()}}>
     <form className="modal-body" onSubmit={save} onChange={()=>setReview(undefined)} data-ph-no-capture autoComplete="off">
       <fieldset disabled={busy}>
-        <p className="arts-asset-context"><strong>{campus.name}</strong>{order && ' · '+order.reference}</p>
+        <RecordFacts items={[[ 'Campus',campus.name],['Order',order?.reference]]}/>
         {order ? <>
           <p className="canteen-order-current">Current status <Badge tone={statusTone[order.status]}>{canteenOrderStatuses[order.status]}</Badge></p>
           <Field label="New status">

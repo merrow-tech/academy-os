@@ -2,7 +2,7 @@
 
 import {useRef,useState,type FormEvent} from 'react';
 import {certificateKinds,classCertificateReviewLabels,type ClassCertificateQueue} from '@/features/front-office/lib/certificates';
-import {dateLabel} from '@/shared/lib/dates';
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/features/front-office/components/certificate-requests.css';
@@ -64,12 +64,15 @@ export function ClassCertificateRequests({workspaceId,classId}:{workspaceId:stri
           <div className="certificate-heading">
             <div>
               <h3>{record.student}</h3>
-              <p>{certificateKinds[record.kind]} · {record.admissionNo}</p>
-              <small>Requested {dateLabel(record.requestedOn,{day:'numeric',month:'short',year:'numeric'})}</small>
+              <RecordFacts items={[
+                ['Certificate',certificateKinds[record.kind]],
+                ['Admission no.',record.admissionNo],
+                ['Requested',<RecordDate key="on" day={record.requestedOn}/>],
+              ]}/>
             </div>
             <Badge tone={reviewTones[record.classReview]}>{classCertificateReviewLabels[record.classReview]}</Badge>
           </div>
-          {record.note && <p className="certificate-note">{record.note}</p>}
+          {record.note && <p className="certificate-note"><strong>Request note</strong> {record.note}</p>}
           {record.classReviewNote && <p className="certificate-note"><strong>Note for the parent</strong> {record.classReviewNote}</p>}
           {record.classReview==='pending' && <div className="certificate-actions">
             <button className="button" type="button" disabled={resource.loading}
@@ -88,7 +91,7 @@ export function ClassCertificateRequests({workspaceId,classId}:{workspaceId:stri
     {selected && <Modal title="Review certificate request" eyebrow="" returnFocus={trigger} closeOnBackdrop={!busy}
       onClose={()=>{if(!busy)setSelected(undefined)}}>
       <form className="modal-body certificate-form" onSubmit={save}>
-        <p><strong>{selected.student}</strong> · {certificateKinds[selected.kind]}</p>
+        <RecordFacts items={[['Student',selected.student],['Certificate',certificateKinds[selected.kind]],['Admission no.',selected.admissionNo]]}/>
         {selected.note && <p className="certificate-note">{selected.note}</p>}
         <Field label="Note for the parent (optional)"><textarea name="note" rows={3} maxLength={300} disabled={busy}/></Field>
         {error && <p className="error" role="alert">{error}</p>}

@@ -7,13 +7,15 @@ import {
 } from '@/features/people/lib/student-documents';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {Badge,Field} from '@/shared/ui/primitives';
+import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {AppLoading} from '@/shared/ui/workspace-data';
 
 type StudentRef={workspaceId:string;studentId:string};
 type Panel='upload'|'reject'|'expiry'|'history';
 const messages={upload:'File uploaded for verification.',verify:'Version verified.',reject:'Version rejected.',expiry:'Expiry updated.'};
 const statusLabels={pending:'Needs verification',verified:'Verified',rejected:'Rejected'};
-const displayTime=(value:string)=>new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+
 
 export function StudentDocuments(student:StudentRef) {
   const heading=useId();
@@ -48,7 +50,7 @@ function DocumentList({student}:{student:StudentRef}) {
           <button type="button" className="student-document-toggle" aria-expanded={expanded}
             onClick={()=>{select(expanded?undefined:kind);notify('')}}>
             <span>{admissionDocumentLabels[kind]}{current && <small className="student-register-meta">
-              Version {current.version} · {current.expiresOn?'Expires '+current.expiresOn:'No expiry set'}
+              Version {current.version} · {current.expiresOn?<>Expiry date <RecordDate day={current.expiresOn}/></>:'No expiry set'}
             </small>}</span>
             <span className="student-document-state">
               {expiry && <Badge tone={expiry==='Expired'?'rose':'sand'}>{expiry}</Badge>}
@@ -68,11 +70,17 @@ function DocumentList({student}:{student:StudentRef}) {
 
 function Version({doc,busy,download}:{doc:StudentDocument;busy:boolean;download:(doc:StudentDocument)=>void}) {
   return <div className="student-document-version">
-    <strong>{doc.filename}</strong> · {Math.ceil(doc.size/1024)} KB
-    <span className="student-register-meta">Version {doc.version} · {doc.uploadedBy} · {displayTime(doc.uploadedAt)}</span>
-    <span className="student-register-meta">{doc.expiresOn?'Expiry '+doc.expiresOn:'No expiry set'} · {statusLabels[doc.status]}
-      {doc.reviewedAt && <> by {doc.reviewedBy} · {displayTime(doc.reviewedAt)}</>}</span>
-    {doc.reason && <p>Reason for rejection · {doc.reason}</p>}
+    <strong>{doc.filename}</strong> ({Math.ceil(doc.size/1024)} KB)
+    <RecordFacts items={[
+      ['Version',doc.version],
+      ['Uploaded by',doc.uploadedBy],
+      ['Uploaded',<SchoolTimestamp at={doc.uploadedAt}/>],
+      ['Expiry date',doc.expiresOn?<RecordDate day={doc.expiresOn}/>:'No expiry set'],
+      ['Verification',statusLabels[doc.status]],
+      ['Reviewed by',doc.reviewedBy],
+      ['Reviewed',doc.reviewedAt&&<SchoolTimestamp at={doc.reviewedAt}/>],
+      ['Reason for rejection',doc.reason],
+    ]}/>
     <button type="button" className="text-button" disabled={busy} onClick={()=>download(doc)}>Download version {doc.version}</button>
   </div>;
 }

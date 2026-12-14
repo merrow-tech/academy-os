@@ -2,6 +2,7 @@ import 'server-only';
 import { adminSupabase } from '@/server/supabase/admin';
 import { readConfigurationFields, withConfiguration, withConfigurations } from './workspace-config';
 import { classesForMember, schoolClassName } from '@/features/school-setup/lib/classes';
+import { academicTimezone } from '@/features/academics/lib/academic-timetable';
 import {hasCustomTools,departmentStaffRole} from '@/features/custom-department/lib/custom-department';
 import type { Member } from '@/features/school-setup/lib/model';
 import { assignedWorkspaceRoles, operationalRoles, type WorkspaceRoleConfiguration } from '@/features/people/lib/workspace-roles';
@@ -89,6 +90,7 @@ export async function staffAccount(userId: string, slug?: string, workspaceId?: 
   return {
     workspaceId: workspace.id,
     school: workspace.school_name,
+    timezone: academicTimezone(state),
     schoolLogo: state.brand?.logo,
     schoolInitials: state.brand?.initials,
     slug: workspace.slug,
@@ -105,7 +107,10 @@ export async function staffAccount(userId: string, slug?: string, workspaceId?: 
       role: teachingRole, subjects,
       students: role === 'Teacher' ? students.map(student => ({ id: student.id, name: student.name, admissionNo: student.admissionNo, grade: student.grade })) : [],
     })),
-    tasks: (state.staffTasks ?? []).filter(task => task.memberId === member.id).map(({id,title,description,dueDate,status}) => ({id,title,description,dueDate,status})),
+    tasks: (state.staffTasks ?? []).filter(task => task.memberId === member.id).map(
+      ({id,title,description,dueDate,status,createdAt,completedAt,submissions}) => ({
+        id,title,description,dueDate,status,createdAt,completedAt,lastSubmittedAt:submissions?.at(-1)?.submittedAt,
+      })),
   };
 }
 

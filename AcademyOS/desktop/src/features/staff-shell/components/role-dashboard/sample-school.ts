@@ -26,6 +26,11 @@ export const sampleStaff: State['members'] = [
 export function createSampleSchool(): State {
   return {
     ...structuredClone(initialState),
+    activity:[
+      {id:'a1',text:'Riya Shah assigned Maya Rao to Grade 6 A.',recordedAt:sampleDate+'T03:00:00Z'},
+      {id:'a2',text:'Riya Shah invited Arjun Rao to join Finance.',recordedAt:'2026-12-04T10:25:00Z'},
+      {id:'a3',text:'Riya Shah added North campus in Bengaluru.',recordedAt:'2026-12-03T06:30:00Z'},
+    ],
     members:structuredClone(sampleStaff),
     students:structuredClone(sampleStudents),
     campuses:initialState.campuses.map(campus=>({...campus,
@@ -48,7 +53,7 @@ export const samplePeriods = [
 ];
 
 export const sampleNotice = {
-  id:'n1',title:'Winter concert arrangements',body:'Students should meet their class teacher at the auditorium at 14:30. Families can enter through the Main campus gate.',
+  id:'n1',title:'Winter concert arrangements',body:'Students should meet their class teacher at the auditorium at 2:30 pm. Families can enter through the Main campus gate.',
   date:sampleDate,readAt:null,acknowledgedAt:null,
 };
 
@@ -58,9 +63,9 @@ export function sampleFamilyDay(studentId:string): FamilyDay {
     date:sampleDate,yearLabel:'2026–27',
     attendance:{today:'Present',monthOnSite:secondChild?4:5,monthRecorded:5,yearOnSite:secondChild?101:105,yearRecorded:108},
     periods:[
-      {id:'math',subject:'Mathematics',teacher:'Maya Rao',startsAt:'08:45',endsAt:'09:25',room:secondChild?'Room 204':'Room 201',covered:false},
-      {id:'english',subject:'English',teacher:'Ira Sen',startsAt:'09:30',endsAt:'10:10',room:secondChild?'Room 204':'Room 201',covered:false},
-      {id:'science',subject:'Science',teacher:'Aditi Kapoor',startsAt:'10:15',endsAt:'10:55',room:'Science lab',covered:false},
+      {id:'math',subject:'Mathematics',teacher:'Maya Rao',startsAt:secondChild?'10:15':'08:45',endsAt:secondChild?'10:55':'09:25',room:secondChild?'Room 204':'Room 201',covered:false},
+      {id:'english',subject:'English',teacher:'Ira Sen',startsAt:secondChild?'11:05':'09:30',endsAt:secondChild?'11:45':'10:10',room:secondChild?'Room 204':'Room 201',covered:false},
+      {id:'science',subject:'Science',teacher:'Aditi Kapoor',startsAt:secondChild?'11:55':'10:15',endsAt:secondChild?'12:35':'10:55',room:'Science lab',covered:false},
     ],
     homework:[{id:'h1',title:secondChild?'Algebra practice':'Fractions practice',subject:'Mathematics',instructions:'Solve questions 1–6 and show your working in your notebook.',dueDate:'2026-12-09',status:'published',progress:'not_received'},
       {id:'h2',title:'Reading journal',subject:'English',instructions:'Read Chapter 4 and write a short paragraph about the main character.',dueDate:'2026-12-11',status:'published',progress:'received'}],

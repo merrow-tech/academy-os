@@ -5,6 +5,8 @@ import {ArrowRight,CalendarDays} from 'lucide-react';
 import {transferPath,transferReasonLimit,type EnrolmentHistory,type Placement} from '../lib/student-transfers';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {Badge,Field} from '@/shared/ui/primitives';
+import {RecordDate,RecordFacts} from '@/shared/ui/record-facts';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {AppLoading} from '@/shared/ui/workspace-data';
 
 type Props={workspaceId:string;studentId:string;onSaved:()=>void};
@@ -56,8 +58,8 @@ function TransferPanel({workspaceId,studentId,onSaved}:Props) {
     {data && <>
       {data.placements.map((place,i)=><div className="transfer-current" key={i}>
         <div>
-          <span className="student-register-meta">{place.year} · {place.startsOn?dateLabel(place.startsOn):'Start date unknown'}
-            {' – '}{place.endsOn?dateLabel(place.endsOn):'Present'}</span>
+          <span className="student-register-meta">Academic year {place.year}<br/>{place.startsOn?'From '+dateLabel(place.startsOn):'Start date unknown'}
+            {place.endsOn?' until '+dateLabel(place.endsOn):' to present'}</span>
           <strong>{label(place)}</strong>
         </div>
         {!place.endsOn && <Badge tone="neutral">Current · {data.rte?'RTE':'General'}</Badge>}
@@ -71,14 +73,20 @@ function TransferPanel({workspaceId,studentId,onSaved}:Props) {
           const pending=!t.cancelledAt && !t.appliedAt;
           return <li key={t.id}>
             <div className="student-identity-heading">
-              <strong><CalendarDays size={15} aria-hidden/> {dateLabel(t.effectiveOn)} · {t.source.year}</strong>
+              <strong><CalendarDays size={15} aria-hidden/> {t.cancelledAt?'Planned for':'Effective'} {dateLabel(t.effectiveOn)}</strong>
               <Badge tone={pending?'sand':'neutral'}>{pending?'Scheduled':t.cancelledAt?'Cancelled':'Transferred'}</Badge>
             </div>
             <div className="transfer-path"><span>{label(t.source)}</span>
               <ArrowRight size={16} aria-label="to"/><span>{label(t.destination)}</span></div>
-            <p>{t.reason}</p>
-            <span className="student-register-meta">Recorded by {t.requestedBy} on {dateLabel(t.requestedAt)}</span>
-            {t.cancelledAt && <span className="student-register-meta">Cancelled by {t.cancelledBy} on {dateLabel(t.cancelledAt)}</span>}
+            <RecordFacts items={[
+              ['Academic year',t.source.year],
+              ['Reason for transfer',t.reason],
+              ['Requested by',t.requestedBy],
+              ['Requested',<SchoolTimestamp at={t.requestedAt}/>],
+              ['Transfer recorded',t.appliedAt&&<SchoolTimestamp at={t.appliedAt}/>],
+              ['Cancelled by',t.cancelledAt&&t.cancelledBy],
+              ['Cancelled',t.cancelledAt&&<SchoolTimestamp at={t.cancelledAt}/>],
+            ]}/>
             {pending && (confirmCancel===t.id ? <div className="student-register-controls">
               <p>Release the reserved seat and keep the current placement?</p>
               <button type="button" className="button" disabled={busy} onClick={()=>setConfirmCancel(undefined)}>Keep transfer</button>

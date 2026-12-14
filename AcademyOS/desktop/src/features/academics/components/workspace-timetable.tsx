@@ -1,5 +1,6 @@
 'use client';
 
+import {SchoolHours,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {periodTeacherSubjects,validatePeriod,type PeriodDetails,type Timetable,type TimetablePeriod} from '@/features/academics/lib/academic-timetable';
 import {schoolClassName} from '@/features/school-setup/lib/classes';
@@ -66,10 +67,11 @@ export function WorkspaceTimetable(){
     {resource.data&&(!resource.data.periods.length
       ?<Empty title="No periods scheduled" body="Add a period for an assigned class and teacher."/>
       :<ul className="academic-period-list">{resource.data.periods.map(period=><li key={period.id}>
-        <span className="academic-period-time">{period.startsAt}–{period.endsAt}</span>
+        <span className="academic-period-time"><SchoolHours from={period.startsAt} to={period.endsAt}/></span>
         <div className="academic-period-info"><strong>{period.className} · {period.subject}</strong>
-          <small>{period.teacherName}{period.room?' · '+period.room:''}</small>
-          {period.cover&&<small>Cover assigned by the front office</small>}</div>
+          <small>Teacher — {period.teacherName}</small>
+          {period.room&&<small>Location — {period.room}</small>}
+          {period.cover&&<small>Substitute assigned by Front Office — {period.cover.teacherName}</small>}</div>
         <div className="academic-period-actions">
           <button type="button" className="button" disabled={blocked} onClick={()=>setEditor({period,date:period.date})}>Edit period</button>
           <button type="button" className="text-button danger-text" disabled={blocked} onClick={()=>{setRemove(period);setRemoveError('')}}>Remove period</button>
@@ -79,7 +81,7 @@ export function WorkspaceTimetable(){
       onClose={()=>setEditor(undefined)} onSaved={newDate=>saved(editor.period?'Period updated.':'Period added.',newDate)}/>}
     {remove&&<Modal title="Remove period" eyebrow={remove.className} onClose={()=>{if(!removing)setRemove(undefined)}} closeOnBackdrop={!removing}>
       <form className="modal-body" onSubmit={deletePeriod}>
-        <p>Remove {remove.subject} at {remove.startsAt} on {remove.date}?</p>
+        <p>Remove {remove.subject} for {remove.className} on <RecordDate day={remove.date}/> at <SchoolHours from={remove.startsAt}/>?</p>
         {removeError&&<p className="error" role="alert">{removeError}</p>}
         <div className="form-actions"><button type="button" className="button" disabled={removing} onClick={()=>setRemove(undefined)}>Cancel</button>
           <button className="button danger" disabled={removing}>{removing?'Removing…':'Remove period'}</button></div>

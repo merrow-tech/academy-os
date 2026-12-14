@@ -1,7 +1,8 @@
 'use client';
 
+import {SchoolHours,RecordTime} from '@/shared/ui/record-facts';
 import type {FamilyTransportDay,FamilyTransportRun,FamilyTransportStop,TripDirection} from '@/features/transport/lib/transport';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {dateLabel} from '@/shared/lib/dates';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
 
@@ -44,21 +45,23 @@ function AssignedStop({direction,stop}:{direction:TripDirection;stop:FamilyTrans
   return <div>
     <dt>{labels[direction]} stop</dt>
     <dd><strong>{stop.name}</strong>
-      <p>Scheduled <time dateTime={stop.time}>{stop.time}</time>{stop.landmark&&' · '+stop.landmark}</p>
+      <p>Scheduled for <SchoolHours from={stop.time}/></p>
+      {stop.landmark&&<p>Landmark — {stop.landmark}</p>}
     </dd>
   </div>;
 }
 
 function RideStatus({direction,run,timezone}:{direction:TripDirection;run?:FamilyTransportRun;timezone:string}) {
   const status=run?.markedAt?(direction==='pickup'?'Picked up':'Dropped off')
-    :!run?'No run recorded':run.completedAt?'Run ended · No mark recorded':'Run in progress · Awaiting mark';
+    :!run?'No trip recorded yet':run.completedAt?'Trip ended without confirmation':'Trip in progress';
   return <div>
     <dt>{labels[direction]} status</dt>
     <dd>
       <strong>{status}</strong>
-      {run?.markedAt&&<p><time dateTime={run.markedAt}>{dateFormat('en-GB',{
-        timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23',
-      }).format(new Date(run.markedAt))}</time> · {run.stopName}</p>}
+      {run?.markedAt&&<><p>Recorded <RecordTime at={run.markedAt} timezone={timezone}/></p>
+        {run.stopName&&<p>Stop — {run.stopName}</p>}</>}
+      {run&&!run.markedAt&&<p>Staff have not confirmed this child’s {direction==='pickup'?'pickup':'drop-off'}.</p>}
+      {run?.completedAt&&<p>Trip ended <RecordTime at={run.completedAt} timezone={timezone}/></p>}
     </dd>
   </div>;
 }

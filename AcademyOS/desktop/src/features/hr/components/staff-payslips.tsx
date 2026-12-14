@@ -59,7 +59,7 @@ export function StaffPayslips({workspaceId,title='My payslips'}:{workspaceId:str
                 <span className="staff-payslip-net"><small>Net pay</small><strong>{breakdown.at(-1)?.amount}</strong></span>
               </summary>
               <div className="staff-payslip-detail">
-                <p><strong>{slip.name}</strong> · {slip.role}</p>
+                <p><strong>{slip.name}</strong> ({slip.role})</p>
                 <p>Payroll approved <RecordTime at={slip.approvedAt} timezone={data.timeZone}/></p>
                 <dl>
                   {breakdown.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.amount}</dd></div>)}

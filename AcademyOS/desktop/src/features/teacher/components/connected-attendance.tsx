@@ -1,5 +1,7 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {attendanceMarks,type AttendanceMark,type AttendanceRegister,type RegisterStatus} from '@/features/academics/lib/academic-timetable';
@@ -71,17 +73,22 @@ function RegisterEditor({register,workspaceId,onSaved}:{register:AttendanceRegis
   }
 
   return <TeacherPanel title={period.className+' · '+period.subject} className="academic-loop-panel"
-    description={dateLabel(period.date,{weekday:'long',day:'numeric',month:'long'})+' · '+period.startsAt+'–'+period.endsAt+
-      (period.cover?' · Covering for '+period.teacherName:'')}
+    description={dateLabel(period.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
     action={<TeacherBadge tone={finalized?'sage':'neutral'}>{finalized?'Finalized':future?'Upcoming':register.revision?'Saved draft':'New register'}</TeacherBadge>}>
-    {future&&<p>Attendance opens on the day of the period.</p>}
+    <RecordFacts items={[
+      ['Class time',<SchoolHours key="time" from={period.startsAt} to={period.endsAt}/>],
+      ['Location',period.room],
+      ['Covering for',period.cover&&period.teacherName],
+      ['Finalized',register.finalizedAt&&<SchoolTimestamp key="final" at={register.finalizedAt}/>],
+    ]}/>
+    {future&&<p>You can take attendance on the day of the class.</p>}
     {!online&&!locked&&<p role="status">Reconnect to save attendance. Your current edits are in this tab.</p>}
     <dl className="academic-register-totals" aria-label="Attendance totals">
       {attendanceMarks.map(mark=><div key={mark}><dt>{mark}</dt><dd>{counts[mark]}</dd></div>)}
     </dl>
     {!students.length?<TeacherEmpty title="No students in this register" description="Check the class roster with your school." icon="people"/>
     :<ul className="academic-register-list">{students.map(student=><li key={student.id}>
-      <div><strong>{student.name}</strong><small>{student.admissionNo}</small>
+      <div><strong>{student.name}</strong><small>Admission no. {student.admissionNo}</small>
         {student.approvedLeave && <TeacherBadge tone="lilac">Approved leave</TeacherBadge>}
       </div>
       {locked?<span>{marks[student.id]}</span>:<select aria-label={'Attendance for '+student.name} value={marks[student.id]} disabled={busy}
@@ -91,7 +98,7 @@ function RegisterEditor({register,workspaceId,onSaved}:{register:AttendanceRegis
     </li>)}</ul>}
     {error&&!review&&<p className="tr-error" role="alert">{error}</p>}
     {!locked&&!!students.length&&<div className="academic-register-actions">
-      <button className="text-button" type="button" onClick={markPresent} disabled={busy||!counts.Unmarked}>Mark unmarked present</button>
+      <button className="text-button" type="button" onClick={markPresent} disabled={busy||!counts.Unmarked}>Mark remaining students present</button>
       <div className="academic-period-actions">
         <button className="button" type="button" disabled={busy||!changed||!online} onClick={()=>void save('draft')}>Save draft</button>
         <button className="button primary" type="button" disabled={busy||!!counts.Unmarked||!online} onClick={()=>{setError('');setReview(true)}}>Review attendance</button>
@@ -99,8 +106,8 @@ function RegisterEditor({register,workspaceId,onSaved}:{register:AttendanceRegis
     </div>}
     {review&&<Modal className="teacher-dialog" title="Finalize attendance" eyebrow={period.className} onClose={()=>{if(!busy)setReview(false)}} closeOnBackdrop={!busy}>
       <div className="modal-body">
-        <p>This will lock the register for {period.subject} on {dateLabel(period.date)}.</p>
-        <p>{counts.Present} present · {counts.Absent} absent · {counts.Late} late · {counts.Excused} excused · {counts['Not scheduled']} not scheduled</p>
+        <p>Confirm attendance for {period.className} on <RecordDate day={period.date}/> at <SchoolHours from={period.startsAt}/>. This locks the {period.subject} register.</p>
+        <RecordFacts items={attendanceMarks.filter(mark=>mark!=='Unmarked').map(mark=>[mark,counts[mark]] as const)}/>
         {error&&<p className="tr-error" role="alert">{error}</p>}
         <div className="form-actions"><button className="button" type="button" disabled={busy} onClick={()=>setReview(false)}>Keep reviewing</button>
           <button className="button primary" type="button" disabled={busy||!online} onClick={()=>void save('finalized')}>{busy?'Finalizing…':'Finalize attendance'}</button></div>

@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useEffect,useState} from 'react';
 import {Badge} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -38,7 +39,7 @@ export function UniformBookStockAlerts({workspaceId,campusId,refresh}:{
   return <section id="store-stock-alerts" className="arts-assets uniform-book-alerts" aria-labelledby="store-stock-alerts-title" aria-busy={loading}>
     <header className="arts-assets-heading">
       <div><h2 id="store-stock-alerts-title">Low-stock alerts</h2>
-        <p role="status">{data?data.unreadCount+' unread':'Checking stock alerts…'}</p></div>
+        <p role="status">{data?data.unreadCount+(data.unreadCount===1?' unread alert':' unread alerts'):'Checking stock alerts…'}</p></div>
       <button type="button" className="button" disabled={loading} onClick={reload}>Refresh alerts</button>
     </header>
     {(readError || error) && <p className="error" role="alert">{readError || error}</p>}
@@ -47,8 +48,10 @@ export function UniformBookStockAlerts({workspaceId,campusId,refresh}:{
     {!!data?.alerts.length && <ul className="arts-assets-list">
       {data.alerts.map(alert=><li key={alert.id} className="arts-asset-row">
         <div className="arts-asset-main">
-          <h3>{alert.name}{alert.size?' · Size '+alert.size:''}</h3>
-          <p>{alert.quantity} on hand · Reorder level {alert.minimum}</p>
+          <h3>{alert.name}</h3>
+          <RecordFacts items={[
+            ['Size',alert.size],['On hand',alert.quantity],['Reorder level',alert.minimum],['Below minimum by',Math.max(0,alert.minimum-alert.quantity)],
+          ]}/>
         </div>
         {!alert.seen && <Badge tone="sand">New</Badge>}
         {!alert.seen && <button type="button" className="button" disabled={!!busy || loading}

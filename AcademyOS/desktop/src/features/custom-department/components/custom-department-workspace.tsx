@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import {approvalRequestStatuses,customStatuses,customToolKeys,inventoryConditions,loanRecipients,maxStockQuantity,type CustomBooking,type CustomDepartmentSnapshot,type CustomRecord,type CustomRecordTool,type CustomTool,type PipelineStage,type TicketAssignee} from '@/features/custom-department/lib/custom-department';
 import {ticketPriorities,type ItTicket} from '@/features/it/lib/school-it';
@@ -15,7 +16,7 @@ import './custom-department-workspace.css';
 
 const endpoint='/api/staff/custom-department';
 const itemNames={register:'record',requests:'request',inventory:'item',loans:'loan',bookings:'booking',pipeline:'case',approvals:'request',tickets:'ticket',compliance:'compliance item',roster:'group'} as const;
-const dateLabel=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'UTC'});
+
 type Campus=CustomDepartmentSnapshot['campuses'][number];
 type Editor={id:string;record?:CustomRecord;campus:Campus;label:string}&(
   {tool:Exclude<CustomRecordTool,'tickets'>;stages?:never;assignees?:never}|
@@ -107,21 +108,21 @@ export function CustomDepartmentWorkspace({workspaceId}:{workspaceId:string}){
 
   return <div id="custom-department" className="app-data-stack custom-department">
     <WorkspaceSummary context="Custom department overview" title={data?.department??'Department tools'}
-      description="Manage your department’s tools and records."
+      description="Select a campus to see its records and any work that needs attention."
       action={campuses.length>0&&<Field label="Campus">
         <select value={campusId??''} onChange={event=>switchCampus(event.target.value)}>
           {campuses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </Field>}
       stats={data?[
-        ...(data.tools.register?[{label:'Active records',value:data.counts.active,note:''}]:[]),
+        ...(data.tools.register?[{label:'Active records',value:data.counts.active,note:'Excludes archived records'}]:[]),
         ...(data.tools.requests?[{label:'Open requests',value:data.counts.open,note:''}]:[]),
         ...(data.tools.inventory&&selected?[{label:'Low-stock items',value:data.counts.lowStock,note:'Below minimum stock'}]:[]),
         ...(data.tools.loans&&selected?[
-          {label:'Open loans',value:data.counts.issued,note:''},
-          {label:'Overdue loans',value:data.counts.overdue,note:''},
+          {label:'Open loans',value:data.counts.issued,note:'Items still on loan'},
+          {label:'Overdue loans',value:data.counts.overdue,note:'Return date has passed'},
         ]:[]),
-        ...(data.tools.bookings&&selected?[{label:'Bookings today',value:data.counts.bookingsToday??0,note:''}]:[]),
+        ...(data.tools.bookings&&selected?[{label:'Bookings today',value:data.counts.bookingsToday??0,note:'At this campus'}]:[]),
         ...(data.tools.tickets&&selected?[
           {label:'Open tickets',value:data.counts.openTickets??0,note:'Includes tickets in progress'},
           {label:'Urgent tickets',value:data.counts.urgentTickets??0,note:'Awaiting resolution'},
@@ -188,21 +189,18 @@ export function CustomDepartmentWorkspace({workspaceId}:{workspaceId:string}){
           {data.records.map(record=><li key={record.id}>
             <div>
               <h3>{record.title}</h3>
-              {record.reference&&<p>Reference {record.reference}</p>}
-              {record.ticket&&<p>{record.ticket.assigneeName?'Assigned to '+record.ticket.assigneeName:
-                record.ticket.assigneeId?'Assigned teammate is unavailable':'Unassigned'}</p>}
               {record.notes&&<p className="custom-department-notes">{record.notes}</p>}
-              {record.ticket?.resolution&&<p className="custom-department-notes"><strong>Resolution</strong> {record.ticket.resolution}</p>}
-              {record.loan&&<p>{loanRecipients[record.loan.recipientType]} · {record.loan.recipient} · Quantity {record.loan.quantity}</p>}
-              {record.dueOn&&<p>{record.compliance&&record.status==='expiry'?'Expires':'Due'} <time dateTime={record.dueOn}>{dateLabel.format(new Date(record.dueOn))}</time></p>}
-              {record.loan?.returnedOn&&<p>Returned <time dateTime={record.loan.returnedOn}>
-                {dateLabel.format(new Date(record.loan.returnedOn))}
-              </time></p>}
-              {record.stock&&<dl className="custom-department-stock">
-                <div><dt>On hand</dt><dd>{record.stock.quantity}</dd></div>
-                <div><dt>Minimum</dt><dd>{record.stock.minimum}</dd></div>
-                <div><dt>Condition</dt><dd>{inventoryConditions[record.stock.condition]}</dd></div>
-              </dl>}
+              {(record.reference||record.ticket||record.loan||record.dueOn||record.stock)&&<RecordFacts items={[
+                ['Reference',record.reference],
+                ['Assigned to',record.ticket&&(record.ticket.assigneeName||(record.ticket.assigneeId?'Assigned staff member unavailable':'Not assigned'))],
+                ['Resolution',record.ticket?.resolution],
+                ['Issued to',record.loan?.recipient],['Recipient type',record.loan&&loanRecipients[record.loan.recipientType]],
+                ['Quantity issued',record.loan?.quantity],
+                [record.loan?'Return deadline':record.compliance&&record.status==='expiry'?'Expiry date':'Due date',record.dueOn&&<RecordDate key="due" day={record.dueOn}/>],
+                ['Returned on',record.loan?.returnedOn&&<RecordDate key="returned" day={record.loan.returnedOn}/>],
+                ['In stock',record.stock?.quantity],['Minimum stock',record.stock?.minimum],
+                ['Condition',record.stock&&inventoryConditions[record.stock.condition]],
+              ]}/>}
               <div className="custom-department-badges">
                 {record.ticket&&<Badge tone={record.ticket.priority==='urgent'?'rose':
                   record.ticket.priority==='high'?'sand':'neutral'}>{ticketPriorities[record.ticket.priority]} priority</Badge>}
@@ -422,7 +420,11 @@ function MovementEditor({workspaceId,movement,returnFocus,onClose,onSaved}:{
     closeOnBackdrop={!busy} onClose={()=>{if(!busy)onClose()}}>
     <form className="modal-body" onSubmit={save}>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context">{record.title} · {campus.name}</p>
+        <RecordFacts items={[
+          ['Item',record.title],['Campus',campus.name],
+          ['Issued to',record.loan?.recipient],['Quantity issued',record.loan?.quantity],
+          ['Return deadline',record.loan&&record.dueOn&&<RecordDate key="due" day={record.dueOn}/>],
+        ]}/>
         {issuing?<>
           <Field label="Issue to"><select name="recipientType">
             {Object.entries(loanRecipients).map(([value,label])=><option key={value} value={value}>{label}</option>)}
@@ -437,7 +439,7 @@ function MovementEditor({workspaceId,movement,returnFocus,onClose,onSaved}:{
             </Field>
             <Field label="Due date"><input name="dueOn" type="date" min={today} max="2100-12-31" required/></Field>
           </div>
-        </>:<p>Return all {record.loan?.quantity} units issued to {record.loan?.recipient} to this campus’s stock.</p>}
+        </>:<p>Return the full quantity to this campus’s stock.</p>}
         {error&&<p role="alert" className="error">{error}</p>}
         <div className="arts-asset-form-actions">
           <button type="button" className="button" onClick={onClose}>Cancel</button>

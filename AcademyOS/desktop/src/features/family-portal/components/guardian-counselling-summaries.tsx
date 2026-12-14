@@ -22,7 +22,7 @@ export function GuardianCounsellingSummaries({link}:{link:string}) {
     {!!resource.data?.records.length&&<ul className="counselling-rows" aria-label="Summaries shared with you">
       {resource.data.records.map(item=><li className="counselling-row" key={item.id}>
         <div><h3>{item.title}</h3>
-          <p><time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleDateString('en-IN',{dateStyle:'medium'})}</time></p></div>
+          <p>Shared <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</time> (your local time)</p></div>
         <button className="button" type="button" aria-label={'Read '+item.title} onClick={event=>{
           opener.current=event.currentTarget;setSelected(item.id);
         }}>Read summary</button>

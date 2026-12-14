@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useEffect,useState} from 'react';
 import {hostelMeals,type HostelMeal} from '@/features/hostel/lib/hostel';
 import type {MessAttendancePage,MessStatus,MessStudent} from '@/features/hostel/lib/hostel-mess-attendance';
@@ -88,8 +89,8 @@ function MessAttendanceRow({student,campusName,workspaceId,date,meal,refreshing,
 
   return <li className="arts-asset-row">
     <div className="arts-asset-main">
-      <h3>{student.name}{student.reference && <> <small>{student.reference}</small></>}</h3>
-      <p>{[campusName,student.roomName??'Bed released'].filter(Boolean).join(' · ')}</p>
+      <h3>{student.name}</h3>
+      <RecordFacts items={[[ 'Admission no.',student.reference],['Campus',campusName],['Room',student.roomName??'Bed released']]}/>
       {error && <p role="alert" className="error">{error}</p>}
       <span className="hostel-attendance-feedback" role="status">{busy?'Saving attendance…':notice}</span>
     </div>

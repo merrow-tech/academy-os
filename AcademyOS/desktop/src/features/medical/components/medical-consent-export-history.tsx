@@ -5,7 +5,8 @@ import {consentHistoryCsvFilename,type ConsentExportRecord,type MedicalCamp} fro
 import {download} from '@/features/school-setup/lib/model';
 import {Field} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
-import {dateFormat} from '@/shared/lib/dates';
+import {RecordTime} from '@/shared/ui/record-facts';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 
 const endpoint='/api/staff/medical-room/camps/consent-register/export-history';
 type HistoryPage={records:ConsentExportRecord[];hasMore:boolean;exporters:{id:string;label:string}[]};
@@ -31,9 +32,6 @@ export function MedicalConsentExportHistory({workspaceId,camp,timezone}:{
   const {data,loading,error,reload}=useAcademicResource<HistoryPage>(
     endpoint+'?'+params+'&page='+page
   );
-  const timestamp=dateFormat('en-IN',{
-    day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:timezone,timeZoneName:'short',
-  });
   useEffect(()=>{
     heading.current?.focus();
     return ()=>pendingExport.current?.abort();
@@ -85,17 +83,17 @@ export function MedicalConsentExportHistory({workspaceId,camp,timezone}:{
       </button>
     </form>
     {exportError&&<p role="alert" className="error">{exportError}</p>}
-    <p className="medical-visit-meta">Dates use the school time zone ({timezone.replaceAll('_',' ')}).</p>
+    <p className="medical-visit-meta">Times shown in {timeZoneName(timezone)}.</p>
     {loading&&<p role="status">Loading export history…</p>}
     {error&&<p role="alert" className="error">{error}</p>}
     {data&&!data.records.length&&<p>{page>0?'No exports on this page.':filtered?'No exports match these filters.':'No one has exported this register yet.'}</p>}
     {!!data?.records.length&&<ul className="arts-assets-list" aria-label="Register exports">
       {data.records.map(record=><li key={record.id} className="arts-asset-row">
         <div className="arts-asset-main">
-          <strong>{record.exporter}</strong>
-          <p><time dateTime={record.exportedAt}>{timestamp.format(new Date(record.exportedAt))}</time></p>
+          <strong>{record.exporter} exported the consent register</strong>
+          <p><RecordTime at={record.exportedAt} timezone={timezone}/></p>
         </div>
-        <span>{record.students} {record.students===1?'student':'students'}</span>
+        <span>{record.students} {record.students===1?'student':'students'} included</span>
       </li>)}
     </ul>}
     {(page>0||data?.hasMore)&&<nav className="arts-assets-pagination" aria-label="Export history pages">

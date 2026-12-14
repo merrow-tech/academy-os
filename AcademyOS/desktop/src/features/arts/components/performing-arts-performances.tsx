@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {artsReservationChangeEvent,performanceKinds,performanceStatuses,type Performance,type PerformanceAction,type PerformanceChoice,
@@ -25,7 +26,6 @@ const copy:Record<PerformanceAction,[title:string,button:string,success:string]>
 };
 type View = keyof typeof viewLabels;
 type Editor = {action:PerformanceAction;id:string;performance?:Performance;kind?:PerformanceKind;resource?:PerformanceResource};
-const fullDate=(date:string)=>dateLabel(date,{day:'numeric',month:'short',year:'numeric'});
 
 export function PerformingArtsPerformances({workspaceId}:{workspaceId:string}) {
   const [view,setView]=useState<View>('upcoming');
@@ -99,8 +99,10 @@ export function PerformingArtsPerformances({workspaceId}:{workspaceId:string}) {
       {data.records.map(performance=><li className="arts-asset-row" key={performance.id}>
         <div className="arts-asset-main">
           <h3>{performance.title}</h3>
-          <p>{fullDate(performance.date)} · {performance.startsAt}–{performance.endsAt}</p>
-          <p>{performance.venue} · {campuses.get(performance.campusId)}</p>
+          <RecordFacts items={[
+            ['Date',<RecordDate day={performance.date}/>],['Time',<SchoolHours from={performance.startsAt} to={performance.endsAt}/>],
+            ['Venue',performance.venue],['Campus',campuses.get(performance.campusId)],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           <Badge tone="neutral">{performanceStatuses[performance.status]}</Badge>
@@ -166,7 +168,9 @@ function ResourceDetails({resource,performance}:{resource:PerformanceResource;pe
   if (resource.kind==='ensemble') return resource.archived?<p className="arts-performance-meta"><Badge tone="neutral">Archived</Badge></p>:null;
   if (resource.kind==='asset') {
     const label=resource.needsRepair?'Needs repair':resource.onLoanUntil?'On loan':'Available now';
-    return <><p className="arts-performance-meta">{resource.code}{resource.onLoanUntil && ' · Due back '+dateLabel(resource.onLoanUntil)}</p>
+    return <><RecordFacts items={[
+      ['Item code',resource.code],['Due back',resource.onLoanUntil&&<RecordDate day={resource.onLoanUntil}/>],
+    ]}/>
       <div className="arts-performance-badges">
         <Badge tone={resource.needsRepair||resource.onLoanUntil?'sand':'sage'}>{label}</Badge>
         {resource.reserved && <Badge tone="neutral">Reserved for this event</Badge>}
@@ -174,7 +178,9 @@ function ResourceDetails({resource,performance}:{resource:PerformanceResource;pe
   }
   if (!resource.sameCampus || !resource.date) return null;
   const late=resource.date>performance.date || (resource.date===performance.date && (resource.endsAt ?? '')>performance.startsAt);
-  return <><p className="arts-performance-meta">{dateLabel(resource.date)} · {resource.startsAt}–{resource.endsAt} · {resource.room}</p>
+  return <><RecordFacts items={[
+    ['Rehearsal date',<RecordDate day={resource.date}/>],['Time',resource.startsAt&&<SchoolHours from={resource.startsAt} to={resource.endsAt}/>],['Room',resource.room],
+  ]}/>
     {resource.cancelled?<Badge tone="neutral">Cancelled</Badge>:late && <Badge tone="sand">Ends after performance starts</Badge>}</>;
 }
 
@@ -221,7 +227,10 @@ function PerformanceEditor({editor,workspaceId,campuses,today,busy,error,onSave,
           Remove <strong>{resource?.name}</strong> from {performance?.title}?{resource?.reserved && ' This also releases its reservation.'}
         </p>}
         {(action==='reserve_asset'||action==='release_asset') && performance && resource && <>
-          <p className="arts-asset-context"><strong>{resource.name}</strong> · {performance.title} · {fullDate(performance.date)} · {performance.startsAt}–{performance.endsAt}</p>
+          <RecordFacts items={[
+            ['Item',resource.name],['Performance',performance.title],['Date',<RecordDate day={performance.date}/>],
+            ['Time',<SchoolHours from={performance.startsAt} to={performance.endsAt}/>],
+          ]}/>
           <p className="arts-asset-context">{action==='reserve_asset'
             ?'Loans must be due before the performance date while this reservation is active.'
             :'Release this item for other bookings and loans.'}</p>

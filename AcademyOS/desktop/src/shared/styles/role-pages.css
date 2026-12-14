@@ -295,11 +295,10 @@
     border-color: var(--app-accent);
     color: var(--app-accent-hover);
   }
-  & .school-calendar-entry { border-inline-start: 2px solid var(--register-rule); padding-inline-start: 12px; }
   & :is(.ptm-message-conversation, .ptm-message-composer, .school-calendar-agenda) { min-width: 0; }
   & :is(.ptm-message-composer, .ptm-message-search, .family-notice-search, .family-library-search) { gap: 10px; }
   & :is(.family-admin-form, .ptm-message-composer, .wellbeing-questions, .student-leave-details) { border-radius: 12px; }
-  & :is(.family-list > li, .student-leave-list > li, .school-calendar-entry, .ptm-message-conversation) {
+  & :is(.family-list > li, .student-leave-list > li, .ptm-message-conversation) {
     overflow-wrap: anywhere;
     border-block-color: var(--mac-separator);
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useId,useRef,useState,type FormEvent} from 'react';
 import {
   passwordResetFilters,passwordResetOutcomes,passwordResetReasons,
@@ -10,7 +11,7 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicRequest,useAcademicResource,type AcademicRequest} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
 import './it-password-reset-requests.css';
-import {dateFormat} from '@/shared/lib/dates';
+
 
 const endpoint='/api/staff/it/password-reset-requests';
 
@@ -26,12 +27,12 @@ function RequestStatus({record}:{record:PasswordResetRequest}) {
 }
 
 function RequestDates({record,timezone}:{record:PasswordResetRequest;timezone:string}) {
-  const date=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:timezone});
-  return <>
-    <p>Submitted <time dateTime={record.createdAt}>{date.format(new Date(record.createdAt))}</time></p>
-    {record.resolvedAt && <p>Resolved <time dateTime={record.resolvedAt}>{date.format(new Date(record.resolvedAt))}</time></p>}
-    {record.outcome && <p>{passwordResetOutcomes[record.outcome]}</p>}
-  </>;
+  return <RecordFacts items={[
+    ['Requested on',<RecordTime key="created" at={record.createdAt} timezone={timezone}/>],
+    ['Review started',record.reviewedAt&&<RecordTime key="review" at={record.reviewedAt} timezone={timezone}/>],
+    ['Resolved on',record.resolvedAt&&<RecordTime key="done" at={record.resolvedAt} timezone={timezone}/>],
+    ['Outcome',record.outcome&&passwordResetOutcomes[record.outcome]],
+  ]}/>;
 }
 
 export function PasswordResetHelp({workspaceId}:{workspaceId:string}) {
@@ -141,8 +142,9 @@ export function ItPasswordResetQueue({workspaceId}:{workspaceId:string}) {
       {data.records.map(record=><li className="arts-asset-row" key={record.id}>
         <div className="arts-asset-main">
           <h3>{record.requesterName}</h3>
-          <p>{record.requesterEmail}</p>
-          <p>{record.campusName} · {passwordResetReasons[record.reason]}</p>
+          <RecordFacts items={[
+            ['Email',record.requesterEmail],['Campus',record.campusName],['Reason',passwordResetReasons[record.reason]],
+          ]}/>
           <RequestDates record={record} timezone={data.timezone}/>
         </div>
         <div className="arts-asset-controls">
@@ -190,8 +192,10 @@ function ReviewRequest({workspaceId,action,onClose,onRefresh,onSaved}:{
     className="arts-asset-editor" closeOnBackdrop={!busy} onClose={()=>{if(!busy)onClose()}}>
     <form className="modal-body" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context"><strong>{record.requesterName}</strong> · {record.requesterEmail}</p>
-        <p className="arts-asset-context">{record.campusName} · {passwordResetReasons[record.reason]}</p>
+        <RecordFacts items={[
+          ['Requested by',record.requesterName],['Email',record.requesterEmail],
+          ['Campus',record.campusName],['Reason',passwordResetReasons[record.reason]],
+        ]}/>
         {kind==='resolve' && <>
           <p className="arts-asset-context">Record how you handled the request. Passwords are changed through the account provider.</p>
           <Field label="Outcome"><select name="outcome" required defaultValue="">

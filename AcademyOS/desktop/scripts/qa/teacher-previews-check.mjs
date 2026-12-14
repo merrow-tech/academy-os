@@ -491,6 +491,21 @@ async function previewActions(page) {
     await report.getByText('Awaiting leadership review').waitFor();
     ok((await report.innerText()).includes('7:53'), 'staff see the incident time in the school time zone');
   });
+  await step('follow an assigned task through completion', async () => {
+    await openRole(page,'facilities');
+    const work=page.locator('#sample-assigned-work');
+    const task=work.locator('article').first();
+    const toggle=task.getByRole('checkbox');
+    await task.getByText('Overdue',{exact:true}).waitFor();
+    ok(await task.locator('time').count()===2,'open work shows when it was assigned and when it is due');
+    await toggle.check();
+    await task.getByText('Completed',{exact:true}).waitFor();
+    ok(await task.locator('time').count()===3,'finished work includes a completion time');
+    ok((await work.innerText()).includes('2 of 3 still open'),'summary updates after completion');
+    await toggle.uncheck();
+    await task.getByText('Overdue',{exact:true}).waitFor();
+    ok(await task.locator('time').count()===2,'reopening the task removes the completion time');
+  });
   await step('check a visitor out', async () => {
     await openRole(page, 'school-office');
     const visitors = page.locator('.app-summary-strip > div').filter({hasText:'Visitors on site'});
@@ -549,6 +564,16 @@ async function previewActions(page) {
   });
   await step('navigate School Admin pages with one title per page', async () => {
     await openRole(page,'school-admin');
+    const actions=page.getByRole('complementary',{name:'School details and actions'});
+    for (const id of ['overview','operations']) {
+      if (id==='operations') {
+        await page.locator('.app-sidebar a[href="#setup-operations"]').click();
+        await actions.locator('.app-context-links').waitFor();
+      }
+      await actions.getByRole('link',{name:'School profile'}).waitFor();
+      ok(await actions.getByRole('link',{name:'Register a school'}).count()===0,id+' excludes new school registration');
+      ok(await actions.getByRole('link',{name:'Continue school setup'}).count()===1,id+' keeps unfinished setup accessible');
+    }
     for (const id of ['people','campuses','departments','school','academics','timetable','branding']) {
       await page.locator('.app-sidebar a[href="#setup-'+id+'"]').click();
       await page.locator('.app-sidebar a[href="#setup-'+id+'"][aria-current]').waitFor();
@@ -565,6 +590,19 @@ async function previewActions(page) {
     await page.getByText('Winter concert arrangements', {exact:true}).click();
     await page.getByRole('button', {name:'Acknowledge notice', exact:true}).click();
     await page.getByText('Acknowledged', {exact:false}).first().waitFor();
+  });
+  await step('keep teacher tasks in sync with the overview', async () => {
+    await openRole(page,'subject-teacher');
+    const open=page.locator('.app-summary-strip > div').filter({hasText:'Open tasks'});
+    await open.getByText('3',{exact:true}).waitFor();
+    await page.locator('.app-sidebar [href="#sample-work"]').click();
+    await page.getByRole('checkbox',{name:'Complete Review fraction practice'}).check();
+    await page.getByText('1 of 3 tasks complete',{exact:true}).waitFor();
+    await page.locator('.app-sidebar [href="#sample-today"]').click();
+    await open.getByText('2',{exact:true}).waitFor();
+    const task=page.locator('.tr-connected-task').filter({hasText:'Review fraction practice'});
+    ok((await task.innerText()).includes('Completed'),'task status updates after returning to My day');
+    ok((await task.innerText()).includes('8 Dec 2026'),'task deadline follows the sample school day');
   });
   await step('open teacher attendance without leaving the preview', async () => {
     await openRole(page,'subject-teacher');

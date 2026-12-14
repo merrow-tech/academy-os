@@ -24,7 +24,7 @@ export function CounsellingCaseThemes({workspaceId}:{workspaceId:string}) {
     {resource.data?.records.length===0&&<p className="counselling-message">No cases on this page.</p>}
     {!!resource.data?.records.length&&<ul className="counselling-rows" aria-label="Cases in your caseload">
       {resource.data.records.map(item=><li className="counselling-row" key={item.id+':'+item.theme}>
-        <div><h3>{item.studentName}</h3>{item.reference&&<p>{item.reference}</p>}</div>
+          <div><h3>{item.studentName}</h3>{item.reference&&<p>Admission no. {item.reference}</p>}</div>
         <CaseThemeForm workspaceId={workspaceId} item={item} onSaved={()=>{
           setMessage('Case theme saved.');resource.reload();
         }}/>

@@ -1,16 +1,17 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {mailDirections,mailFollowUpFilters,mailLimits,
   type MailDirection,type MailFollowUpFilter,type MailRecord,type MailRegister} from '@/features/front-office/lib/front-office-mail';
-import {dateLabel} from '@/shared/lib/dates';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest} from '@/shared/hooks/use-academic-resource';
 import './front-office-mail-register.css';
 
 const endpoint='/api/staff/mail-register';
-const dateFormat={day:'numeric',month:'short',year:'numeric'} as const;
+
 type Editor={campus:string;campusName:string;record?:MailRecord};
 type Snapshot={body:string;attempt:number;data?:MailRegister;error?:string};
 
@@ -117,7 +118,7 @@ export function FrontOfficeMailRegister({workspaceId}:{workspaceId:string}) {
     <header className="mail-register-row">
       <div>
         <h2 id="mail-register-title" ref={heading} tabIndex={-1}>Inward and dispatch register</h2>
-        {data?.campusId&&<p>{data.pendingCount} pending {data.pendingCount===1?'follow-up':'follow-ups'} · {data.overdueCount} overdue</p>}
+        {data?.campusId&&<RecordFacts items={[['Pending follow-ups',data.pendingCount],['Overdue follow-ups',data.overdueCount]]}/>}
       </div>
       <button className="button primary" type="button" disabled={loading||!data?.campusId}
         onClick={event=>open(event.currentTarget)}>Log correspondence</button>
@@ -162,13 +163,17 @@ export function FrontOfficeMailRegister({workspaceId}:{workspaceId:string}) {
           <div className="mail-register-row">
             <div>
               <h3>{record.subject}</h3>
-              <p>{record.direction==='inward'?'From':'To'} {record.correspondent}</p>
-              <p>{mailDirections[record.direction]} · {record.reference} · <time dateTime={record.date}>{dateLabel(record.date,dateFormat)}</time></p>
+              <p>{mailDirections[record.direction]} mail</p>
             </div>
             {record.followUpDueOn&&<Badge tone={status.tone}>{status.label}</Badge>}
           </div>
-          {record.followUpDueOn&&<p>Follow-up due <time dateTime={record.followUpDueOn}>{dateLabel(record.followUpDueOn,dateFormat)}</time></p>}
-          {record.followUpNote&&<p className="mail-register-note">{record.followUpNote}</p>}
+          <RecordFacts items={[
+            [record.direction==='inward'?'From':'To',record.correspondent],['Reference',record.reference],
+            [record.direction==='inward'?'Received on':'Sent on',<RecordDate key="date" day={record.date}/>],
+            [record.completedAt?'Follow-up deadline':'Follow-up due',record.followUpDueOn&&<RecordDate key="due" day={record.followUpDueOn}/>],
+            ['Follow-up completed',record.completedAt&&<SchoolTimestamp key="done" at={record.completedAt}/>],
+          ]}/>
+          {record.followUpNote&&<p className="mail-register-note"><strong>Follow-up note</strong> {record.followUpNote}</p>}
           <div className="mail-register-actions">
             <button type="button" className="button" disabled={loading}
               aria-label={(record.followUpDueOn?'Manage':'Set')+' follow-up for '+record.subject}
@@ -185,7 +190,11 @@ export function FrontOfficeMailRegister({workspaceId}:{workspaceId:string}) {
     {editor&&<Modal title={editor.record?'Manage follow-up':'Log correspondence'} eyebrow="" className="mail-register-dialog"
       closeOnBackdrop={!busy} returnFocus={trigger} onClose={()=>{if(!busy){setEditor(undefined);if(error)setAttempt(previous=>previous+1)}}}>
       <form className="modal-body mail-register-form" onSubmit={save} data-ph-no-capture data-ph-no-record>
-        {editor.record?<p><strong>{editor.record.subject}</strong> · {editor.record.reference}</p>:<>
+        {editor.record?<RecordFacts items={[
+          ['Subject',editor.record.subject],['Reference',editor.record.reference],
+          [editor.record.direction==='inward'?'From':'To',editor.record.correspondent],
+          [editor.record.direction==='inward'?'Received on':'Sent on',<RecordDate key="date" day={editor.record.date}/>],
+        ]}/>:<>
           <p>{editor.campusName}</p>
           <Field label="Direction"><select value={draftDirection} disabled={busy}
             onChange={event=>setDraftDirection(event.target.value as MailDirection)}>

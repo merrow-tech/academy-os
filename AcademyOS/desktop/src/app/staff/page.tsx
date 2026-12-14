@@ -70,11 +70,14 @@ import {AlumniOutreach} from '@/features/alumni/components/alumni-outreach';
 import {alumniRole} from '@/features/alumni/lib/alumni-outreach';
 import {UniformBookStore} from '@/features/store/components/uniform-book-store';
 import {uniformBookStoreRole} from '@/features/store/lib/uniform-book-store';
-import {AppEmpty,AppSection} from '@/shared/ui/workspace-data';
+
 import {WorkspaceHeader} from '@/shared/ui/application-shell';
 import {departmentSummary} from '@/features/staff-shell/server/department-summary';
 import './staff.css';
 import './department.css';
+import {SchoolTimeProvider} from '@/shared/ui/school-timestamp';
+import {AssignedWork} from '@/features/staff-shell/components/assigned-work';
+import {schoolDate} from '@/shared/lib/dates';
 import {departmentHeadings,readableNote} from '@/features/staff-shell/lib/department-metrics';
 export const metadata={title:'Your school dashboard · AcademyOS'};
 export default async function Page(){
@@ -115,8 +118,9 @@ export default async function Page(){
    userId:user.id,verified:!!user.email_confirmed_at}),
   accountProfilePhoto(user),
  ]);
+ const today=schoolDate(account.timezone);
  const ownPanels=office||admissions||finance||library||labs||arts||sports||facilities||transport||principal||medical||counsellor||safeguardingLead||it||hostel||canteen||alumni||uniformBookStore||account.member.role===hrRole||!!reports||!!certificates||account.hasCustomDepartment;
- return <TenantGate workspaceId={account.workspaceId} audience="staff"><StaffWorkspaceFrame workspaceId={account.workspaceId}
+ return <TenantGate workspaceId={account.workspaceId} audience="staff"><SchoolTimeProvider timezone={account.timezone}><StaffWorkspaceFrame workspaceId={account.workspaceId}
   school={account.school} session={account.academicYear} name={profileName(user)||account.member.name} role={account.member.role}
   email={user.email} photoUrl={photoUrl} department={account.department} campuses={account.campuses.map(campus=>campus.name)} anchors={[
   ...(reports==='exams'?[{id:'exam-datesheets',label:'Exam datesheets',href:'#exam-datesheets',icon:'calendar'}]:[]),
@@ -199,9 +203,9 @@ export default async function Page(){
  ]}>{alumni?<AlumniOutreach key={account.workspaceId} workspaceId={account.workspaceId}/>:uniformBookStore?<UniformBookStore key={account.workspaceId} workspaceId={account.workspaceId}/>:canteen?<Canteen key={account.workspaceId} workspaceId={account.workspaceId}/>:hostel?<HostelBoard key={account.workspaceId} workspaceId={account.workspaceId}/>:it?<SchoolIt key={account.workspaceId} workspaceId={account.workspaceId}/>:medical?<MedicalRoom key={account.workspaceId} workspaceId={account.workspaceId}/>:counsellor?<CounsellingDashboard key={account.workspaceId} workspaceId={account.workspaceId}/>:safeguardingLead?<><WorkspaceHeader role="Counselling" title="Safeguarding" description="Escalated wellbeing and safety concerns that need a designated lead’s attention."/><CounsellingSafeguarding key={account.workspaceId} workspaceId={account.workspaceId} audience="lead"/></>:<WorkspaceSummary role={account.member.role} context={account.school+' · '+account.academicYear} title={heading.title} description={heading.description} action={<a className="button" href="#assigned-work">View assigned work</a>} stats={departmentStats?.map(stat=>({...stat,note:readableNote(stat.note)}))??[
  {label:'Assigned campuses',value:account.campuses.length,note:account.campuses.map(c=>c.name).join(', ')||'No campus assigned'},
  ...(account.classes.length?[{label:'Assigned classes',value:account.classes.length,note:account.department}]:[]),
- {label:'Open tasks',value:account.tasks.filter(t=>t.status!=='Completed').length,note:'Work awaiting completion',href:'#assigned-work'},
- {label:'Overdue tasks',value:account.tasks.filter(t=>t.status!=='Completed'&&t.dueDate&&t.dueDate<new Date().toISOString().slice(0,10)).length,
-  note:'Past their due date',href:'#assigned-work'},
+ {label:'Open tasks',value:account.tasks.filter(t=>t.status!=='Completed').length,note:'Assigned or waiting for review',href:'#assigned-work'},
+ {label:'Overdue tasks',value:account.tasks.filter(t=>t.status!=='Completed'&&t.dueDate&&t.dueDate<today).length,
+  note:'Still open after the due date',href:'#assigned-work'},
  ]}/>}
   {reports==='exams'&&<ExamDatesheets key={account.workspaceId} workspaceId={account.workspaceId}/>}
   {account.hasCustomDepartment&&<CustomDepartmentWorkspace key={account.workspaceId} workspaceId={account.workspaceId}/>}
@@ -256,14 +260,8 @@ export default async function Page(){
   <StaffLeave key={account.workspaceId+'-leave'} workspaceId={account.workspaceId}/>
   <StaffPayslips key={account.workspaceId+'-payslips'} workspaceId={account.workspaceId}/>
   <div className="staff-overview-columns">
-   <AppSection id="assigned-work" className="staff-tasks" title="Your assigned work"
-    description={account.tasks.length ? `${account.tasks.filter(t=>t.status!=='Completed').length} open of ${account.tasks.length}` : undefined}>
-    {account.tasks.length ? account.tasks.map(task => <article key={task.id}>
-     <div><h3>{task.title}</h3>{task.description && <p>{task.description}</p>}{task.dueDate&&<small>Due {readableNote(task.dueDate)}</small>}</div>
-     <span data-task-status={task.status}>{task.status}</span>
-    </article>) : <AppEmpty compact title="No tasks assigned yet">Work from your school will appear here.</AppEmpty>}
-   </AppSection>
+   <AssignedWork tasks={account.tasks} today={today}/>
    <aside id="school-directory" aria-label="School directory"><SchoolDirectory school={account.slug}/></aside>
   </div>
- </StaffWorkspaceFrame></TenantGate>;
+ </StaffWorkspaceFrame></SchoolTimeProvider></TenantGate>;
 }

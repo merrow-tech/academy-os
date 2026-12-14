@@ -136,7 +136,7 @@ export function Canteen({workspaceId}:{workspaceId:string}) {
       </section>
       <section id="canteen-stock" className="arts-assets canteen-stock-panel" aria-labelledby="canteen-stock-title" aria-busy={loading}>
         <header className="arts-assets-heading">
-          <div><h2 id="canteen-stock-title">Stock register</h2><p>{selected.name} · low stock first</p></div>
+          <div><h2 id="canteen-stock-title">Stock register</h2><p>{selected.name}. Items at or below their reorder level appear first.</p></div>
           <button type="button" className="button" disabled={!canEdit} onClick={()=>editStock()}>Add stock item</button>
         </header>
         {data && data.stock.length===0 && <p className="arts-assets-message">

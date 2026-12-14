@@ -1,8 +1,9 @@
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useEffect,useState,type FormEvent} from 'react';
 import {admissionIdCardPath,studentIdCardChanged,type AdmissionIdCard} from '@/features/admissions/lib/admissions-id-card';
 import {certificateStages,staffCertificatesPath} from '@/features/front-office/lib/certificates';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 
@@ -66,7 +67,9 @@ export function AdmissionsStudentIdCard({workspaceId,admissionId}:{workspaceId:s
     {saved && <p role="status">ID card request submitted for approval.</p>}
     {data && !data.available && <p>ID card status is available to staff assigned to this student’s campus.</p>}
     {details && <>
-      {card?.serial && <p>{card.serial}{card.issuedOn && <> · Issued {dateLabel(card.issuedOn)}</>}</p>}
+      {card?.serial && <RecordFacts items={[
+        ['Card number',card.serial],['Issued on',card.issuedOn&&<RecordDate key="issued" day={card.issuedOn}/>],
+      ]}/>}
       {details.hasOtherCampusRequest && <p>Front Office must resolve the active request before starting another.</p>}
       <div className="admissions-actions">
         {details.canRequest && <button type="button" className="button" disabled={loading || !!error}

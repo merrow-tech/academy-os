@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 
 import {useEffect,useState,type FormEvent} from 'react';
@@ -9,7 +10,6 @@ import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {AppLoading} from '@/shared/ui/workspace-data';
-import {dateFormat} from '@/shared/lib/dates';
 
 const endpoint='/api/staff/hostel/leave';
 const labels:Record<HostelLeaveAction,string>={
@@ -47,8 +47,7 @@ export function HostelLeave({workspaceId,campus}:{workspaceId:string;campus:stri
   const [editor,setEditor]=useState<Editor>();
   const [notice,setNotice]=useState('');
   const {data,error,loading,reload}=useAcademicResource<HostelLeavePage>(leaveUrl(workspaceId,campus,view,page),true);
-  const clock=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:data?.timezone??'UTC'});
-  const time=(value:string)=><time dateTime={value}>{clock.format(new Date(value))}</time>;
+  const time=(at:string)=><RecordTime at={at} timezone={data?.timezone??'UTC'}/>;
 
   useEffect(()=>{
     const refresh=()=>{if (!document.hidden) reload()};
@@ -101,12 +100,13 @@ export function HostelLeave({workspaceId,campus}:{workspaceId:string;campus:stri
         const status=leaveStatus(record,view);
         return <li key={record.id} className="arts-asset-row">
           <div className="arts-asset-main">
-            <h3>{student}{record.reference && <> <small>{record.reference}</small></>}</h3>
-            <p>{data.campuses.find(item=>item.id===record.campusId)?.name}</p>
-            <p>Planned departure {time(record.startsAt)} · Expected return {time(record.expectedReturnAt)}</p>
-            {record.departedAt && <p>Left {time(record.departedAt)}{record.returnedAt && <> · Returned {time(record.returnedAt)}</>}</p>}
-            {record.reason && <p>{record.reason}</p>}
-            {record.declineReason && <p>Declined because {record.declineReason}</p>}
+            <h3>{student}</h3>
+            <RecordFacts items={[
+              ['Admission no.',record.reference],['Campus',data.campuses.find(item=>item.id===record.campusId)?.name],
+              ['Planned departure',time(record.startsAt)],['Expected return',time(record.expectedReturnAt)],
+              ['Left campus',record.departedAt&&time(record.departedAt)],['Returned',record.returnedAt&&time(record.returnedAt)],
+              ['Leave reason',record.reason],['Reason for declining',record.declineReason],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             <Badge tone={status.tone}>{status.label}</Badge>
@@ -141,7 +141,6 @@ function LeaveEditor({workspaceId,campus,editor,timezone,onClose,onSaved}:{
   const record='record' in editor?editor.record:undefined;
   const students=useAcademicResource<{records:HostelLeaveStudent[]}>(request && !student && search.length>=2
     ?leaveUrl(workspaceId,campus,'students',0,search):undefined);
-  const clock=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:timezone});
 
   async function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -162,8 +161,10 @@ function LeaveEditor({workspaceId,campus,editor,timezone,onClose,onSaved}:{
     closeOnBackdrop={!busy} onClose={()=>{if (!busy) onClose()}}>
     <form className="modal-body" onSubmit={save}>
       <fieldset disabled={busy}>
-        {record && <p className="arts-asset-context"><strong>{record.studentName??'Student no longer at this campus'}</strong>
-          {' · Expected return '}{clock.format(new Date(record.expectedReturnAt))}</p>}
+        {record && <RecordFacts items={[
+          ['Student',record.studentName??'Student no longer at this campus'],
+          ['Expected return',<RecordTime at={record.expectedReturnAt} timezone={timezone}/>],
+        ]}/>}
         {request && <>
           {student?<div className="arts-asset-controls">
             <strong>{student.name} · {student.campusName}</strong>
@@ -177,7 +178,9 @@ function LeaveEditor({workspaceId,campus,editor,timezone,onClose,onSaved}:{
               <button className="text-button" type="button" onClick={students.reload}>Retry</button></p>}
             {students.data && (students.data.records.length ? <ul className="arts-assets-list hostel-student-results" aria-label="Matching students">
               {students.data.records.map(item=><li key={item.assignmentId} className="arts-asset-row">
-                <div className="arts-asset-main"><h3>{item.name}</h3><p>{item.campusName}{item.reference && ' · '+item.reference}</p></div>
+                <div className="arts-asset-main"><h3>{item.name}</h3>
+                  <RecordFacts items={[[ 'Admission no.',item.reference],['Campus',item.campusName]]}/>
+                </div>
                 <button type="button" className="button" aria-label={'Select '+item.name+(item.reference?' '+item.reference:'')}
                   onClick={()=>setStudent(item)}>Select</button>
               </li>)}

@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import {
   maxStoreOrderItems,maxStoreOrderQuantity,maxStoreOrderReference,
@@ -10,7 +11,6 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
 import './uniform-book-store-orders.css';
-import {dateFormat} from '@/shared/lib/dates';
 
 const endpoint='/api/staff/uniform-book-store/orders';
 const views=[['pending','Pending'],['fulfilled','Fulfilled']] as const;
@@ -24,7 +24,7 @@ function OrderItems({order}:{order:UniformBookStoreOrder}) {
   return <ul className="uniform-order-items" aria-label="Order items">
     {order.items.map(item=><li key={item.itemId+':'+(item.size??'')}>
       <span>{item.quantity} ×</span> {item.name}{item.size && <small> · Size {item.size}</small>}
-      {item.quantity>remainingQuantity(order,item) && <small> · {item.quantity-remainingQuantity(order,item)} returned</small>}
+      {item.quantity>remainingQuantity(order,item) && <small> ({item.quantity-remainingQuantity(order,item)} of {item.quantity} returned)</small>}
     </li>)}
   </ul>;
 }
@@ -42,9 +42,6 @@ export function UniformBookStoreOrders({workspaceId,campus,onFulfilled}:{workspa
   const pendingButton=useRef<HTMLButtonElement|null>(null);
   const params=new URLSearchParams({workspaceId,campus:campus.id,view,page:String(page)});
   const {data,error,loading,reload}=useAcademicResource<UniformBookStoreOrderQueue>(endpoint+'?'+params,true);
-  const formatter=data && dateFormat('en-IN',{
-    dateStyle:'medium',timeStyle:'short',timeZone:data.timezone,
-  });
 
   function changeView(next:UniformBookStoreOrderView) {
     setView(next);
@@ -81,14 +78,16 @@ export function UniformBookStoreOrders({workspaceId,campus,onFulfilled}:{workspa
     {data && !data.orders.length && <p className="arts-assets-message">
       {page>0?'No orders on this page.':view==='pending'?'No pending orders at this campus.':'No fulfilled orders at this campus.'}
     </p>}
-    {data && formatter && data.orders.length>0 && <ul className="arts-assets-list uniform-order-list" aria-busy={loading}>
+    {data && data.orders.length>0 && <ul className="arts-assets-list uniform-order-list" aria-busy={loading}>
       {data.orders.map(order=>{
         const fulfilled=order.status==='fulfilled';
-        const timestamp=fulfilled?order.updatedAt:order.createdAt;
         return <li key={order.id} className="arts-asset-row">
           <div className="arts-asset-main">
             <h3>{order.reference}</h3>
-            <small>{fulfilled?'Fulfilled ':'Recorded '}<time dateTime={timestamp}>{formatter.format(new Date(timestamp))}</time></small>
+            <RecordFacts items={[
+              ['Recorded',<RecordTime at={order.createdAt} timezone={data.timezone}/>],
+              ['Fulfilled',fulfilled&&<RecordTime at={order.updatedAt} timezone={data.timezone}/>],
+            ]}/>
             <OrderItems order={order}/>
           </div>
           <Badge tone={fulfilled?'sage':'sand'}>{fulfilled?'Fulfilled':'Pending'}</Badge>
@@ -295,7 +294,7 @@ function FulfillOrder({workspaceId,campus,order,returnFocus,onClose,onSaved}:{
     returnFocus={returnFocus} closeOnBackdrop={!busy} onClose={()=>{if(!busy) onClose()}}>
     <form className="modal-body" onSubmit={save} data-ph-no-capture>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context"><strong>{order.reference}</strong> · {campus.name}</p>
+        <RecordFacts items={[[ 'Order',order.reference],['Campus',campus.name]]}/>
         <OrderItems order={order}/>
         <p className="muted">Confirm all items have been handed over. Their quantities will be deducted from campus stock.</p>
         {error && <p className="error" role="alert">{error}</p>}
@@ -342,7 +341,7 @@ function ReturnOrder({workspaceId,campus,order,returnFocus,onClose,onSaved}:{
     returnFocus={returnFocus} closeOnBackdrop={!busy} onClose={()=>{if(!busy) onClose()}}>
     <form className="modal-body" onSubmit={save} data-ph-no-capture>
       <fieldset disabled={busy}>
-        <p className="arts-asset-context"><strong>{order.reference}</strong> · {campus.name}</p>
+        <RecordFacts items={[[ 'Order',order.reference],['Campus',campus.name]]}/>
         <p className="muted">Enter the items received back. Their quantities will be restored to campus stock.</p>
         {order.items.map((item,index)=>{
           const remaining=remainingQuantity(order,item);

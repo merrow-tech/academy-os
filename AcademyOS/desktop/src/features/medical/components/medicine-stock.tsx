@@ -1,6 +1,7 @@
 
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useRef,useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import type {MedicalCampus} from '@/features/medical/lib/medical-room';
@@ -8,7 +9,6 @@ import {
   medicineQuantityLimit,medicineStockFilters,type MedicineBatch,type MedicineRegisterPage,type MedicineStockFilter,
   type MedicineStockItem,type MedicineStockPage,
 } from '@/features/medical/lib/medicine-stock';
-import {dateLabel} from '@/shared/lib/dates';
 import {Badge,Field} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import '@/shared/styles/department-surface.css';
@@ -18,7 +18,6 @@ import {AppLoading} from '@/shared/ui/workspace-data';
 
 const endpoint='/api/staff/medical-room/medicine-stock';
 const stockFilters=Object.keys(medicineStockFilters) as MedicineStockFilter[];
-const expiryDate=(date:string)=>dateLabel(date,{day:'numeric',month:'short',year:'numeric'});
 const number=new Intl.NumberFormat('en-IN');
 const batchId=(id:string)=>'medicine-batches-'+id;
 
@@ -113,8 +112,10 @@ export function MedicineStock({workspaceId,campuses,loading,error,onRetry}:{
         <div className="arts-asset-row">
           <div className="arts-asset-main">
             <h3>{item.name}</h3>
-            <p>{campuses.find(option=>option.id===item.campusId)?.name}</p>
-            <p>{number.format(item.available)} {item.unit} unexpired · Minimum {number.format(item.minimum)}</p>
+            <RecordFacts items={[
+              ['Campus',campuses.find(option=>option.id===item.campusId)?.name],
+              ['Unexpired stock',number.format(item.available)+' '+item.unit],['Minimum stock',number.format(item.minimum)+' '+item.unit],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             {item.available===0?<Badge tone="rose">Out of stock</Badge>:item.available<item.minimum&&<Badge tone="sand">Low stock</Badge>}
@@ -180,7 +181,10 @@ function MedicineBatches({workspaceId,medicine,onChanged}:{
       {data.records.map(batch=><li key={batch.id} className="arts-asset-row">
         <div className="arts-asset-main">
           <h5>Batch {batch.code}</h5>
-          <p>{number.format(batch.quantity)} {medicine.unit} · Expires <time dateTime={batch.expiresOn}>{expiryDate(batch.expiresOn)}</time></p>
+          <RecordFacts items={[
+            ['Quantity',number.format(batch.quantity)+' '+medicine.unit],
+            [batch.status==='expired'?'Expired on':'Expires on',<RecordDate day={batch.expiresOn}/>],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           {batch.status==='expired'&&<Badge tone="rose">Expired</Badge>}

@@ -1,12 +1,12 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import type {FacilitiesCampus} from '@/features/facilities/lib/facilities';
 import {facilitiesAssetCategories,facilitiesAssetConditions,facilitiesServiceKinds,type FacilitiesAsset,
   type FacilitiesAssetAction,type FacilitiesAssetPage,type FacilitiesAssetSummary,type FacilitiesService,
 } from '@/features/facilities/lib/facilities-assets';
-import {dateLabel} from '@/shared/lib/dates';
 import {FacilitiesError} from './facilities';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
@@ -31,7 +31,6 @@ const messages:Record<FacilitiesAssetAction,string>={
   schedule:'Service scheduled.',edit_service:'Service updated.',complete:'Service completed.',cancel:'Service cancelled.',
 };
 const health=(condition:FacilitiesAsset['condition'])=>condition==='operational'?'sage':condition==='out_of_service'?'sand':'neutral';
-const serviceDate=(date:string)=>dateLabel(date)+' '+date.slice(0,4);
 
 function assetsUrl(workspaceId:string,view:View|'summary',params:Record<string,string>={}) {
   return endpoint+'?'+new URLSearchParams({workspaceId,view,...params});
@@ -86,12 +85,15 @@ export function FacilitiesAssets({workspaceId}:{workspaceId:string}) {
       {data.records.map(record=><li key={record.id} className="arts-asset-row">
         {'assetId' in record?<>
           <div className="arts-asset-main">
-            <h3>{record.assetName} <small>{record.tag}</small></h3>
-            <p>{campusNames.get(record.campusId)} · {record.location}</p>
-            <p>{facilitiesServiceKinds[record.kind]} · Due {serviceDate(record.dueOn)}</p>
+            <h3>{record.assetName}</h3>
             <p>{record.purpose}</p>
-            {record.completedOn && <p>Completed {serviceDate(record.completedOn)} · {record.conditionAfter&&facilitiesAssetConditions[record.conditionAfter]}</p>}
-            {record.completionNote && <p className="facilities-note">{record.completionNote}</p>}
+            <RecordFacts items={[
+              ['Asset tag',record.tag],['Campus',campusNames.get(record.campusId)],['Location',record.location],
+              ['Service',facilitiesServiceKinds[record.kind]],['Due date',<RecordDate key="due" day={record.dueOn}/>],
+              ['Completed on',record.completedOn&&<RecordDate key="done" day={record.completedOn}/>],
+              ['Condition after service',record.conditionAfter&&facilitiesAssetConditions[record.conditionAfter]],
+              ['Completion note',record.completionNote],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             {record.status==='scheduled'?<>
@@ -105,10 +107,13 @@ export function FacilitiesAssets({workspaceId}:{workspaceId:string}) {
           </div>
         </>:<>
           <div className="arts-asset-main">
-            <h3>{record.name} <small>{record.tag}</small></h3>
-            <p>{facilitiesAssetCategories[record.category]} · {campusNames.get(record.campusId)} · {record.location}</p>
-            <p>{record.nextDue?'Next service '+serviceDate(record.nextDue):'No scheduled service'}
-              {record.lastService?' · Last serviced '+serviceDate(record.lastService):''}</p>
+            <h3>{record.name}</h3>
+            <RecordFacts items={[
+              ['Asset tag',record.tag],['Category',facilitiesAssetCategories[record.category]],
+              ['Campus',campusNames.get(record.campusId)],['Location',record.location],
+              ['Last serviced',record.lastService&&<RecordDate key="last" day={record.lastService}/>],
+              ['Next service',record.nextDue?<RecordDate key="next" day={record.nextDue}/>:'Not scheduled'],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             <Badge tone={record.archived?'neutral':health(record.condition)}>{record.archived?'Archived':facilitiesAssetConditions[record.condition]}</Badge>
@@ -173,7 +178,12 @@ function AssetEditor({workspaceId,editor,campusId,data,onSaved,onClose}:{
   return <Modal title={labels[action]} eyebrow="" className="arts-asset-editor" closeOnBackdrop={!busy} onClose={()=>{if(!busy)onClose()}}>
     <form className="modal-body" onSubmit={submit}>
       <fieldset disabled={busy}>
-        {!isAsset && <p className="arts-asset-context"><strong>{asset?.name??service?.assetName}</strong> · {asset?.tag??service?.tag}</p>}
+        {!isAsset && <RecordFacts items={[
+          ['Asset',asset?.name??service?.assetName],['Asset tag',asset?.tag??service?.tag],
+          ['Location',asset?.location??service?.location],
+          ['Service',!isSchedule&&service&&facilitiesServiceKinds[service.kind]],
+          ['Due date',!isSchedule&&service&&<RecordDate key="due" day={service.dueOn}/>],
+        ]}/>}
         {action==='register' && <Field label="Campus"><select name="campusId" required
           defaultValue={campusId??(data.campuses.length===1?data.campuses[0].id:'')}>
           <option value="">Choose a campus</option>
@@ -207,7 +217,7 @@ function AssetEditor({workspaceId,editor,campusId,data,onSaved,onClose}:{
         </select></Field>}
         {action==='archive' && <p>Archive this asset? Its service history will stay available.</p>}
         {action==='restore' && <p>Restore this asset so staff can schedule service again?</p>}
-        {action==='cancel' && <p>Cancel the service due {service&&serviceDate(service.dueOn)}? It will stay in the service history.</p>}
+        {action==='cancel' && <p>Cancel this service? It will stay in the service history.</p>}
       </fieldset>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="arts-asset-form-actions">

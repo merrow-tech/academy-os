@@ -1,10 +1,10 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {fitnessStatuses,fitnessUnits,validFitnessValue,type FitnessList,type FitnessProgress,
   type FitnessResult,type FitnessSheet,type FitnessStatus,type FitnessStudent,
 } from '@/features/sports/lib/sports-fitness';
-import {dateLabel} from '@/shared/lib/dates';
 import {SportsError} from './sports-pe';
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
@@ -76,7 +76,10 @@ export function SportsFitness({workspaceId,readOnly=false}:{workspaceId:string;r
         {data.records.map(test=><li key={test.id} className="arts-asset-row">
           <div className="arts-asset-main">
             <h3>{test.name}</h3>
-            <p>{campusNames.get(test.campusId)} · {test.className} · {dateLabel(test.date)} · {fitnessUnits[test.unit]}</p>
+            <RecordFacts items={[
+              ['Class',test.className],['Campus',campusNames.get(test.campusId)],
+              ['Test date',<RecordDate day={test.date}/>],['Unit',fitnessUnits[test.unit]],
+            ]}/>
             {test.classAvailable && <p><strong>{test.recorded} of {test.total}</strong> students recorded</p>}
           </div>
           <div className="arts-asset-controls">
@@ -219,7 +222,9 @@ function FitnessScores({workspaceId,data,refreshing,onSaved,onReload}:{
 
   return <form onSubmit={save} className="fitness-scores">
     <div className="arts-assets-heading">
-      <div><h3>{test.name}</h3><p>{test.className} · {dateLabel(test.date)} · {unit}</p></div>
+      <div><h3>{test.name}</h3><RecordFacts items={[
+        ['Class',test.className],['Test date',<RecordDate day={test.date}/>],['Unit',unit],
+      ]}/></div>
       {canEdit && <button className="button primary" type="submit" disabled={busy||refreshing||!drafts.size}>
         {busy?'Saving…':'Save results'}
       </button>}
@@ -251,7 +256,7 @@ function FitnessScores({workspaceId,data,refreshing,onSaved,onReload}:{
               {entry.status==='measured' && <input aria-label={'Result for '+student.name+' in '+unit.toLowerCase()}
                 type="number" min={0} max={1000000} step={decimalStep} inputMode={decimalStep===1?'numeric':'decimal'} required
                 value={entry.value} disabled={busy||refreshing} onChange={event=>setResult(student,{...entry,value:event.target.value})}/>}
-            </>:<Badge tone="neutral">{fitnessStatuses[entry.status]}{entry.value?' · '+entry.value:''}</Badge>}
+            </>:<Badge tone="neutral">{fitnessStatuses[entry.status]}{entry.value?' '+entry.value+' '+unit:''}</Badge>}
           </div>
         </li>;
       })}

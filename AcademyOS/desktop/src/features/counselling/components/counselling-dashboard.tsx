@@ -1,5 +1,6 @@
 'use client';
-
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
+import {SchoolTimestamp} from '@/shared/ui/school-timestamp';
 import {useId,useRef,useState,type FormEvent} from 'react';
 import type {
   CounsellingCase,CounsellingDashboard as DashboardData,CounsellingReferral,CounsellingReferralDetail,
@@ -103,10 +104,12 @@ export function CounsellingDashboard({workspaceId}:{workspaceId:string}) {
         const session = 'sessionOn' in item;
         return <li className="counselling-row" key={item.id}>
           <div><h3>{item.studentName}</h3>
-            <p>{session ? view==='followups' && item.followUpOn
-              ? (item.followUpOn<data.date?'Overdue · ':'Due ')+dateLabel(item.followUpOn)
-              : dateLabel(item.sessionOn)+' · '+item.startsAt
-              : new Date(item.createdAt).toLocaleDateString('en-IN',{dateStyle:'medium'})}</p>
+            {session?<RecordFacts items={[
+              ['Session',<><RecordDate day={item.sessionOn}/> at <SchoolHours from={item.startsAt}/></>],
+              [item.followUpOn&&item.followUpOn<data.date?'Follow-up overdue since':'Follow-up due',
+                item.followUpOn&&!item.followUpDone&&<RecordDate day={item.followUpOn}/>],
+              ['Follow-up',item.followUpDone&&'Completed'],
+            ]}/>:<RecordFacts items={[[ 'Referred',<SchoolTimestamp at={item.createdAt}/>]]}/>}
           </div>
           <div className="counselling-actions">
             <span className="counselling-status">{statusLabels[item.status]}</span>
@@ -214,7 +217,7 @@ function RecordDetails({url,workspaceId,today,onSaved}:{url:string;workspaceId:s
     {data&&<><div><h3 className="counselling-header">{data.studentName}</h3><p>{statusLabels[data.status]}</p></div>
       <CounsellingError error={error}/>
       {'sessionOn' in data ? <div className="counselling-form">
-        <p className="counselling-header">{dateLabel(data.sessionOn)} at {data.startsAt}</p>
+        <p className="counselling-header">Session on <RecordDate day={data.sessionOn}/> at <SchoolHours from={data.startsAt}/> (school time)</p>
         {data.status==='scheduled'&&data.sessionOn<=today&&<form className="counselling-form" onSubmit={complete} autoComplete="off">
           <fieldset disabled={busy}>
             <label>Private notes<textarea name="notes" maxLength={3000}/></label>
@@ -233,7 +236,7 @@ function RecordDetails({url,workspaceId,today,onSaved}:{url:string;workspaceId:s
             onClick={()=>void change('finish_followup','Follow-up completed.')}>Mark follow-up complete</button>}
         </div>
       </div> : <div>
-        {data.teacherName&&<p>Referred by {data.teacherName}</p>}
+        <RecordFacts items={[[ 'Referred by',data.teacherName],['Referred',<SchoolTimestamp at={data.createdAt}/>]]}/>
         <strong>Reason for referral</strong><p className="counselling-note">{data.reason}</p>
         <div className="counselling-actions">
           {data.status==='pending'&&<button type="button" className="button primary" disabled={busy}

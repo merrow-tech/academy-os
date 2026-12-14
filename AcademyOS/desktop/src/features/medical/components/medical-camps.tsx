@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,SchoolHours} from '@/shared/ui/record-facts';
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {medicalCampKinds,medicalCampViews,type MedicalCamp,type MedicalCampPage,type MedicalCampView} from '@/features/medical/lib/medical-camps';
@@ -14,8 +15,6 @@ import {useAcademicRequest,useAcademicResource,useSampleAcademicData,type Academ
 import './medical-camps.css';
 
 const endpoint='/api/staff/medical-room/camps';
-const timeLabel=new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
-const formatTime=(time:string)=>timeLabel.format(new Date('2000-01-01T'+time+':00Z'));
 
 type CampAction=
   | {kind:'schedule';id:string}
@@ -102,11 +101,13 @@ export function MedicalCamps({workspaceId,campuses,loading,error,onRetry}:{
       {data.records.map(camp=><li key={camp.id} className="arts-asset-row medical-camp-row">
         <div className="medical-camp-date">
           <time dateTime={camp.date}>{dateLabel(camp.date,{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</time>
-          <span>{formatTime(camp.startsAt)} – {formatTime(camp.endsAt)}</span>
+          <SchoolHours from={camp.startsAt} to={camp.endsAt}/>
         </div>
         <div className="arts-asset-main">
           <h3>{camp.title}</h3>
-          <p>{medicalCampKinds[camp.kind]} · {campuses.find(item=>item.id===camp.campusId)?.name} · {camp.venue}</p>
+          <RecordFacts items={[
+            ['Type',medicalCampKinds[camp.kind]],['Campus',campuses.find(item=>item.id===camp.campusId)?.name],['Venue',camp.venue],
+          ]}/>
         </div>
         <div className="arts-asset-controls">
           {!sample&&<><button type="button" className="button" disabled={controlsDisabled}

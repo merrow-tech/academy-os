@@ -1,3 +1,4 @@
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import type {FormEvent} from 'react';
@@ -5,7 +6,7 @@ import {
   admissionAppointmentKinds,admissionAppointmentOutcomes,
   type AdmissionAppointment,type AdmissionAppointmentCandidate,type AdmissionAppointmentKind,type AdmissionAppointmentQueue,
 } from '@/features/admissions/lib/admissions';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Field,Modal} from '@/shared/ui/primitives';
 
 type AppointmentDetails = Omit<AdmissionAppointment,'outcome'|'notes'>;
@@ -17,7 +18,7 @@ export type AppointmentEdit = {
 export type AppointmentPeriod = 'upcoming'|'outcomes_due';
 
 export function AppointmentTime({startsAt}:{startsAt:string}) {
-  return <time dateTime={startsAt}>{dateLabel(startsAt.slice(0,10),{day:'numeric',month:'short',year:'numeric'})} · {startsAt.slice(11,16)}</time>;
+  return <><RecordDate day={startsAt.slice(0,10)}/> at <SchoolHours from={startsAt.slice(11,16)}/></>;
 }
 
 export function AdmissionsAppointments({queue,timezone,period,page,onPeriod,onPage,choose}:{
@@ -31,7 +32,7 @@ export function AdmissionsAppointments({queue,timezone,period,page,onPeriod,onPa
     <div className="admissions-heading">
       <div>
         <h3 id="admissions-appointments-title">Appointments</h3>
-        <small>Interviews and entrance tests · times in {timeZoneName(timezone)}</small>
+        <small>Interview and entrance test times are shown in {timeZoneName(timezone)}.</small>
       </div>
       <Field label="Appointment view">
         <select value={period} onChange={event=>onPeriod(event.target.value as AppointmentPeriod)}>
@@ -46,14 +47,16 @@ export function AdmissionsAppointments({queue,timezone,period,page,onPeriod,onPa
       {data.records.map(({application,...appointment})=><li key={appointment.id}>
         <div>
           <strong>{application.student_name}</strong>
-          <span>{application.grade} · {admissionAppointmentKinds[appointment.kind]}</span>
-          <span><AppointmentTime startsAt={appointment.starts_at}/>{appointment.location && <> · {appointment.location}</>}</span>
+          <RecordFacts items={[
+            ['Grade',application.grade],['Appointment',admissionAppointmentKinds[appointment.kind]],
+            ['Scheduled for',<AppointmentTime key="time" startsAt={appointment.starts_at}/>],['Location',appointment.location],
+          ]}/>
         </div>
         <button type="button" className="button" onClick={()=>choose({
           action:due?'record_appointment_outcome':'schedule_appointment',record:application,appointment,
         })}>{due?'Record outcome':'Reschedule'}</button>
       </li>)}
-    </ul> : <p>{due?'No appointments awaiting an outcome.':'No upcoming appointments. Schedule one from an applied application.'}</p>)}
+    </ul> : <p>{due?'No appointment outcomes to record.':'No upcoming appointments. Open an application in the Applied or Interaction stage to schedule an interview or test.'}</p>)}
     {data && (page>0 || data.hasMore) && <div className="admissions-actions">
       <button type="button" className="button" disabled={!page} onClick={()=>onPage(page-1)}>Previous appointments</button>
       <span>Page {page+1}</span>
@@ -73,17 +76,21 @@ export function AdmissionAppointmentForm({edit,timezone,busy,error,save,close,re
     : appointment?'Record appointment outcome':'Record a past interview or test';
   return <Modal title={title} eyebrow="" onClose={close} closeOnBackdrop={!busy}>
     <form className="modal-body admissions-form" onSubmit={save}>
-      <p><strong>{edit.record.student_name}</strong> · {edit.record.grade}</p>
+      <RecordFacts items={[
+        ['Student',edit.record.student_name],['Grade',edit.record.grade],
+        ['Appointment',appointment&&admissionAppointmentKinds[appointment.kind]],
+        ['Scheduled for',appointment&&<AppointmentTime key="time" startsAt={appointment.starts_at}/>],
+        ['Location',appointment?.location],
+      ]}/>
       <fieldset disabled={busy}>
-        {appointment ? <p>{admissionAppointmentKinds[appointment.kind]} · <AppointmentTime startsAt={appointment.starts_at}/></p>
-          : <Field label="Appointment type">
+        {!appointment && <Field label="Appointment type">
             <select name="kind" defaultValue={kinds?.length===1?kinds[0]:''} required>
               <option value="">Choose a type</option>
               {kinds?.map(kind=><option key={kind} value={kind}>{admissionAppointmentKinds[kind]}</option>)}
             </select>
           </Field>}
         {(scheduling || !appointment) && <>
-          <Field label="Appointment date and time" hint={`School time zone · ${timeZoneName(timezone)}`}>
+          <Field label="Appointment date and time" hint={`Enter the time in ${timeZoneName(timezone)}.`}>
             <input type="datetime-local" name="startsAt" defaultValue={appointment?.starts_at.slice(0,16)} required/>
           </Field>
           <Field label="Location or meeting details (optional)"><input name="location" maxLength={160} defaultValue={appointment?.location}/></Field>

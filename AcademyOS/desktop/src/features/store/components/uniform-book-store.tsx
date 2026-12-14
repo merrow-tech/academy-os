@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import {
   maxStoreItemName,maxStoreSizeLabel,maxStoreSizes,maxStoreStock,
@@ -29,7 +30,7 @@ function StockTable({item}:{item:UniformBookStoreItem}) {
     <thead><tr>
       <th scope="col">Size</th>
       <th scope="col">On hand</th>
-      <th scope="col">Reorder at</th>
+      <th scope="col">Minimum</th>
       <th scope="col">Stock status</th>
     </tr></thead>
     <tbody>{item.sizes.map(size=><tr key={size.label}>
@@ -150,12 +151,11 @@ export function UniformBookStore({workspaceId}:{workspaceId:string}) {
             <button type="button" className="button" aria-label={'Edit '+item.name} disabled={!canEdit}
               onClick={event=>openEditor(event.currentTarget,item)}>Edit item</button>
           </div>
-          {item.category==='uniform'?<StockTable item={item}/>:<p>
-            On hand <strong>{quantityFormat.format(item.quantity??0)}</strong>
-             · Reorder level {item.minimum??0}
-            {item.quantity===0?<Badge tone="rose">Out of stock</Badge>:
-              item.quantity<item.minimum?<Badge tone="sand">Low stock</Badge>:null}
-          </p>}
+          {item.category==='uniform'?<StockTable item={item}/>:<RecordFacts items={[
+            ['On hand',quantityFormat.format(item.quantity??0)],['Reorder level',quantityFormat.format(item.minimum??0)],
+            ['Stock status',item.quantity===0?<Badge tone="rose">Out of stock</Badge>:
+              item.quantity<item.minimum?<Badge tone="sand">Low stock</Badge>:'In stock'],
+          ]}/>}
         </li>)}
       </ul>}
       {data && (page>0 || data.hasMore) && <nav className="arts-assets-pagination" aria-label="Catalogue pages">

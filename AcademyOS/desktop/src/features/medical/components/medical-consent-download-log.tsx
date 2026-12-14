@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useEffect, useRef, useState} from 'react';
 import {
   consentDownloadLogCsvFilename, consentDownloadLogExportCsvFilename,
@@ -7,7 +8,8 @@ import {
   type ConsentDownloadLogExport, type ConsentDownloadRecord, type MedicalCamp,
 } from '@/features/medical/lib/medical-camps';
 import {download} from '@/features/school-setup/lib/model';
-import {dateLabel,dateFormat} from '@/shared/lib/dates';
+import {dateLabel,dateFormat,validTaskDate} from '@/shared/lib/dates';
+import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {Field} from '@/shared/ui/primitives';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 
@@ -19,11 +21,17 @@ type DownloadPage = {records:ConsentDownloadRecord[]; hasMore:boolean; downloade
 const emptyFilters = {from:'',through:'',downloader:''};
 
 function dateRange(from:string|null, through:string|null) {
+  if ((from&&!validTaskDate(from))||(through&&!validTaskDate(through))) return 'Date range unavailable';
   const fullDate = (date:string) => dateLabel(date,{day:'numeric',month:'short',year:'numeric'});
   if (from && through) return from === through ? fullDate(from) : fullDate(from)+' – '+fullDate(through);
   if (from) return 'From '+fullDate(from);
   if (through) return 'Through '+fullDate(through);
   return 'All dates';
+}
+
+function AuditTime({at,format}:{at:string;format:Intl.DateTimeFormat}) {
+  if(!at||!Number.isFinite(Date.parse(at)))return <>Time not recorded</>;
+  return <time dateTime={at}>{format.format(new Date(at))}</time>;
 }
 
 function useMedicalCsvDownload(url:string,filename:string,ready:boolean) {
@@ -112,16 +120,18 @@ export function MedicalConsentDownloadLog({workspaceId,camp,timezone}:{
       </button>
     </form>
     {exportError && <p role="alert" className="error">{exportError}</p>}
-    <p className="medical-visit-meta">Download dates use the school time zone ({timezone.replaceAll('_',' ')}).</p>
+    <p className="medical-visit-meta">Download times shown in {timeZoneName(timezone)}.</p>
     {loading && <p role="status">Loading CSV downloads…</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {data && !data.records.length && <p>{page ? 'No downloads on this page.' : filtered ? 'No downloads match these filters.' : 'No one has downloaded the export history CSV for this camp yet.'}</p>}
     {!!data?.records.length && <ul aria-label="CSV downloads" className="arts-assets-list">
       {data.records.map(entry=><li key={entry.id} className="arts-asset-row">
         <div className="arts-asset-main">
-          <strong>{entry.downloadedBy}</strong>
-          <p><time dateTime={entry.downloadedAt}>{timestamp.format(new Date(entry.downloadedAt))}</time></p>
-          <p>{dateRange(entry.from,entry.through)} · {entry.exporter ? 'Exported by '+entry.exporter : 'All exporters'}</p>
+          <strong>{entry.downloadedBy} downloaded the export history CSV</strong>
+          <RecordFacts items={[
+            ['Downloaded at',<AuditTime at={entry.downloadedAt} format={timestamp}/>],
+            ['Export dates',dateRange(entry.from,entry.through)],['Exported by',entry.exporter||'All exporters'],
+          ]}/>
         </div>
         <span>{entry.exports} {entry.exports === 1 ? 'export' : 'exports'} included</span>
       </li>)}
@@ -185,7 +195,7 @@ function DownloadLogExportHistory({id,campId,query,timestamp}:{
       </button>
     </form>
     {exportError && <p role="alert" className="error">{exportError}</p>}
-    <p className="medical-visit-meta">Export dates use the school time zone ({timestamp.resolvedOptions().timeZone.replaceAll('_',' ')}).</p>
+    <p className="medical-visit-meta">Export times shown in {timeZoneName(timestamp.resolvedOptions().timeZone)}.</p>
     {loading && <p role="status">Loading download log exports…</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {data && !data.records.length && <p>{page ? 'No log exports on this page.' :
@@ -193,9 +203,11 @@ function DownloadLogExportHistory({id,campId,query,timestamp}:{
     {!!data?.records.length && <ul aria-label="Download log exports" className="arts-assets-list">
       {data.records.map(entry=><li key={entry.id} className="arts-asset-row">
         <div className="arts-asset-main">
-          <strong>{entry.exportedBy}</strong>
-          <p><time dateTime={entry.exportedAt}>{timestamp.format(new Date(entry.exportedAt))}</time></p>
-          <p>{dateRange(entry.from,entry.through)} · {entry.downloader ? 'Downloaded by '+entry.downloader : 'All downloaders'}</p>
+          <strong>{entry.exportedBy} exported the download log</strong>
+          <RecordFacts items={[
+            ['Exported at',<AuditTime at={entry.exportedAt} format={timestamp}/>],
+            ['Download dates',dateRange(entry.from,entry.through)],['Downloaded by',entry.downloader||'All downloaders'],
+          ]}/>
         </div>
         <span>{entry.entries} {entry.entries === 1 ? 'entry' : 'entries'} included</span>
       </li>)}
@@ -254,7 +266,7 @@ function ExportHistoryDownloads({id,campId,query,timestamp}:{
       </button>
     </form>
     {exportError && <p role="alert" className="error">{exportError}</p>}
-    <p className="medical-visit-meta">Download dates use the school time zone ({timestamp.resolvedOptions().timeZone.replaceAll('_',' ')}).</p>
+    <p className="medical-visit-meta">Download times shown in {timeZoneName(timestamp.resolvedOptions().timeZone)}.</p>
     {loading && <p role="status">Loading history CSV downloads…</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {data && !data.records.length && <p>{page ? 'No history CSV downloads on this page.' :
@@ -262,9 +274,11 @@ function ExportHistoryDownloads({id,campId,query,timestamp}:{
     {!!data?.records.length && <ul aria-label="Log export history CSV downloads" className="arts-assets-list">
       {data.records.map(entry=><li key={entry.id} className="arts-asset-row">
         <div className="arts-asset-main">
-          <strong>{entry.downloadedBy}</strong>
-          <p><time dateTime={entry.downloadedAt}>{timestamp.format(new Date(entry.downloadedAt))}</time></p>
-          <p>Export dates · {dateRange(entry.from,entry.through)} · {entry.exporter ? 'Exported by '+entry.exporter : 'All exporters'}</p>
+          <strong>{entry.downloadedBy} downloaded the history of log exports</strong>
+          <RecordFacts items={[
+            ['Downloaded at',<AuditTime at={entry.downloadedAt} format={timestamp}/>],
+            ['Export dates',dateRange(entry.from,entry.through)],['Exported by',entry.exporter||'All exporters'],
+          ]}/>
         </div>
         <span>{entry.rows} {entry.rows === 1 ? 'row' : 'rows'} included</span>
       </li>)}

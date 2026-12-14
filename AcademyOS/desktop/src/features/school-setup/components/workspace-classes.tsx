@@ -85,7 +85,7 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
      {seats.capacity!==null&&<div><dt>Admission seats</dt><dd>{seats.full?'Full':seats.available+' available'} · {seats.capacity} total</dd></div>}
      {seats.rteReserved>0&&<div><dt>RTE seats</dt><dd>{seats.rteAvailable} of {seats.rteReserved} available</dd></div>}
      {schoolClass.room&&<div><dt>Room</dt><dd>{schoolClass.room}</dd></div>}
-     {!!schoolClass.subjectTeachers?.length&&<div><dt>Subject teachers</dt><dd>{schoolClass.subjectTeachers.map(teacher=>`${memberName(state,teacher.memberId)} · ${teacher.subject}`).join('; ')}</dd></div>}
+     {!!schoolClass.subjectTeachers?.length&&<div><dt>Subject teachers</dt><dd>{schoolClass.subjectTeachers.map((teacher,index)=><div key={index}><strong>{teacher.subject}</strong> taught by {memberName(state,teacher.memberId)}</div>)}</dd></div>}
     </dl>
     {!!schoolClass.studentIds.length&&<p className="wc-roster">{schoolClass.studentIds.slice(0,4).map(studentId=>state.students.find(s=>s.id===studentId)?.name).filter(Boolean).join(', ')}{schoolClass.studentIds.length>4?` and ${schoolClass.studentIds.length-4} more`:''}</p>}
     <div className="wc-card-actions">

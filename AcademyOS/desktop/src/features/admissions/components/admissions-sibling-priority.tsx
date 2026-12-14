@@ -1,3 +1,4 @@
+import {RecordFacts} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {admissionSiblingPath,type AdmissionSiblingConfirmation} from '@/features/admissions/lib/admission-sibling-priority';
@@ -50,7 +51,10 @@ export function AdmissionsSiblingPriority({workspaceId,admissionId,applicant,ref
       <button type="button" className="text-button" onClick={confirmation.reload}>Retry</button>
     </p>}
     {data && <>
-      {data.sibling && <p><strong>{data.sibling.name}</strong> · {data.sibling.admissionNo} · {data.sibling.className || data.sibling.grade} · {data.sibling.campus}</p>}
+      {data.sibling && <RecordFacts items={[
+        ['Sibling',data.sibling.name],['Admission number',data.sibling.admissionNo],
+        ['Class',data.sibling.className || data.sibling.grade],['Campus',data.sibling.campus],
+      ]}/>}
       {data.status==='needs_recheck' && <p>The confirmed student no longer appears on the enrolled roster.</p>}
       {!data.status && <p>No enrolled sibling confirmed.</p>}
       {data.campusMissing && <p>Ask your School Admin to assign you to a campus to confirm siblings.</p>}
@@ -120,7 +124,9 @@ function EnrolledSiblingPicker({workspaceId,busy,onConfirm,onCancel}:{
     </p>}
     {results.data && (results.data.students.length ? <ul className="admissions-sibling-matches">
       {results.data.students.map(student=><li key={student.id}>
-        <div><strong>{student.name}</strong><span>{student.admissionNo} · {student.className || student.grade} · {student.campus}</span></div>
+        <div><strong>{student.name}</strong><RecordFacts items={[
+          ['Admission number',student.admissionNo],['Class',student.className || student.grade],['Campus',student.campus],
+        ]}/></div>
         <button type="button" className="button" disabled={busy} aria-pressed={selected?.id===student.id}
           aria-label={'Select '+student.name} onClick={()=>{setSelected(student);setConfirmed(false)}}>
           {selected?.id===student.id?'Selected':'Select'}

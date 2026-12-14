@@ -4,13 +4,13 @@ import {useEffect,useState} from 'react';
 import type {TransportAlert,TransportAlertPage} from '@/features/transport/lib/transport';
 import {Badge} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
-import {dateFormat} from '@/shared/lib/dates';
+import {RecordFacts,RecordTime} from '@/shared/ui/record-facts';
 
 const endpoint='/api/family/transport/alerts';
 const refreshInterval=15_000;
 
 function alertTitle(alert:TransportAlert) {
-  if(alert.state==='withdrawn') return alert.direction==='pickup'?'Pickup mark withdrawn':'Drop-off mark withdrawn';
+  if(alert.state==='withdrawn') return alert.direction==='pickup'?'Pickup confirmation withdrawn':'Drop-off confirmation withdrawn';
   return alert.direction==='pickup'?'Picked up':'Dropped off';
 }
 
@@ -51,7 +51,7 @@ export function FamilyTransportAlerts({link}:{link:string}) {
     }
   }
 
-  const dateTime=data&&dateFormat('en-IN',{timeZone:data.timezone,dateStyle:'medium',timeStyle:'short'});
+
   return <section className="family-panel" id="family-ride-alerts" aria-labelledby="family-ride-alerts-title">
     <header className="family-transport-heading">
       <h2 id="family-ride-alerts-title">Ride alerts</h2>
@@ -66,7 +66,10 @@ export function FamilyTransportAlerts({link}:{link:string}) {
       {data.records.map(alert=><li className="family-ride-alert" key={alert.id}>
         <div>
           <h3>{alertTitle(alert)}</h3>
-          <p><time dateTime={alert.at}>{dateTime?.format(new Date(alert.at))}</time> · {alert.stopName}</p>
+          <RecordFacts items={[
+            ['Stop',alert.stopName],
+            [alert.state==='withdrawn'?'Withdrawn':'Recorded',<RecordTime key="at" at={alert.at} timezone={data.timezone}/>],
+          ]}/>
         </div>
         {alert.unread&&<button className="button" type="button" disabled={!!pending}
           aria-label={'Mark '+alertTitle(alert).toLowerCase()+' alert as read'} onClick={()=>void markRead(alert)}>

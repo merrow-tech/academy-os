@@ -1,18 +1,18 @@
 'use client';
 
+import {RecordFacts,RecordTime,RecordDate} from '@/shared/ui/record-facts';
 import { AppLoading } from '@/shared/ui/workspace-data';
 import {useState,type FormEvent} from 'react';
 import {
   payrollPayoutEndpoint,payoutReason,payoutReasonMaxLength,payoutReference,payoutReferenceMaxLength,
   type PayrollPayout,type PayrollStaff,type PayoutAction,type PayoutDetail,type PayoutReceipt,
 } from '@/features/hr/lib/hr-payroll';
-import {validTaskDate,dateFormat,dateLabel} from '@/shared/lib/dates';
+import {validTaskDate,dateLabel} from '@/shared/lib/dates';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 
 function Receipt({receipt}:{receipt:PayoutReceipt}) {
-  return <><time dateTime={receipt.paidOn}>{dateLabel(receipt.paidOn,{day:'numeric',month:'short',year:'numeric'})}</time>
-    {' · '}<span>Ref. {receipt.reference}</span></>;
+  return <><RecordDate day={receipt.paidOn}/><br/>Reference {receipt.reference}</>;
 }
 
 export function PayoutStatus({payout}:{payout:PayrollPayout}) {
@@ -27,16 +27,17 @@ const historyLabels={record:'Payment recorded',correct:'Payment corrected',undo:
 
 function PayoutHistory({detail}:{detail:PayoutDetail}) {
   if(!detail.history.length)return null;
-  const timestamp=dateFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:detail.timeZone});
+
   return <details className="hr-payroll-history">
     <summary>Payment history</summary>
     <ol>
       {detail.history.map(event=><li key={event.revision}>
         <strong>{historyLabels[event.action]}</strong>
-        <p>{event.actor} · <time dateTime={event.changedAt}>{timestamp.format(new Date(event.changedAt))}</time></p>
-        {event.reason&&<p><strong>Reason</strong> · {event.reason}</p>}
-        {event.before&&<p><strong>Previous</strong> · <Receipt receipt={event.before}/></p>}
-        <p><strong>{event.after?'Recorded':'Status'}</strong> · {event.after?<Receipt receipt={event.after}/>:'Unpaid'}</p>
+        <RecordFacts items={[
+          ['Changed by',event.actor],['Changed on',<RecordTime key="changed" at={event.changedAt} timezone={detail.timeZone}/>],
+          ['Reason',event.reason],['Previous payment',event.before&&<Receipt key="before" receipt={event.before}/>],
+          [event.after?'Payment date and reference':'New status',event.after?<Receipt key="after" receipt={event.after}/>:'Unpaid'],
+        ]}/>
       </li>)}
     </ol>
   </details>;

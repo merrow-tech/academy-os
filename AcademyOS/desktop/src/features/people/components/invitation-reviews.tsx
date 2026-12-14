@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts} from '@/shared/ui/record-facts';
 import {useAcademicResource} from '@/shared/hooks/use-academic-resource';
 
 type Review={id:string;email:string;invitedEmail:string;role:string};
@@ -15,7 +16,9 @@ export function InvitationReviews({workspaceId}:{workspaceId:string}) {
     <p>Verify the requester with your school. To approve access, revoke the old invitation and issue a new one to their verified email.</p>
     <ul className="family-list">
      {data.requests.map(request=><li key={request.id} className="family-link-row">
-      <div><strong>{request.email}</strong><small>Originally sent to {request.invitedEmail} · {request.role}</small></div>
+      <div><strong>{request.role} invitation</strong>
+       <RecordFacts items={[['Requested by',request.email],['Original recipient',request.invitedEmail]]}/>
+      </div>
      </li>)}
     </ul>
    </>:<p>No invite requests are waiting for review.</p>}

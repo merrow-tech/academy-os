@@ -1,9 +1,10 @@
 'use client';
 
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {useEffect,useState,type FormEvent} from 'react';
 import {licenceFilters,type LicenceFilter,type SoftwareLicence,type SoftwareLicencePage} from '@/features/it/lib/it-software-licences';
 import type {ItCampus} from '@/features/it/lib/school-it';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Pagination} from '@/shared/ui/pagination';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {useAcademicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -53,7 +54,7 @@ export function SchoolItLicences({workspaceId,campuses,campusId,active,onReview}
     <div role="status" aria-atomic="true">
       {data && (data.expiring>0 || data.expired>0) && <div className="school-it-licence-alert" data-expired={data.expired>0}>
         <div><strong>Software licence expiry reminders</strong>
-          <p>{data.expiring} due within 30 days · {data.expired} expired</p></div>
+          <RecordFacts items={[['Expiring within 30 days',data.expiring],['Already expired',data.expired]]}/></div>
         {(!active || filter!=='attention') && <button className="button" type="button" onClick={()=>{
           chooseFilter('attention');onReview();
         }}>Review expiries</button>}
@@ -79,11 +80,10 @@ export function SchoolItLicences({workspaceId,campuses,campusId,active,onReview}
         {data.records.map(record=><li className="arts-asset-row school-it-row" key={record.id}>
           <div className="arts-asset-main">
             <h3>{record.software}</h3>
-            <p>{campuses.find(campus=>campus.id===record.campusId)?.name}{record.vendor && ' · '+record.vendor}
-              {record.seats!==null && ' · '+record.seats+' '+(record.seats===1?'seat':'seats')}</p>
-            <p>Expiry <time dateTime={record.expiresOn}>
-              {dateLabel(record.expiresOn,{day:'numeric',month:'short',year:'numeric'})}
-            </time></p>
+            <RecordFacts items={[
+              ['Campus',campuses.find(campus=>campus.id===record.campusId)?.name],
+              ['Vendor',record.vendor],['Licensed seats',record.seats],['Expiry date',<RecordDate key="expiry" day={record.expiresOn}/>],
+            ]}/>
           </div>
           <div className="arts-asset-controls">
             <Badge tone={record.archived?'neutral':record.daysLeft<0?'rose':record.daysLeft<=30?'sand':'sage'}>{expiryLabel(record)}</Badge>

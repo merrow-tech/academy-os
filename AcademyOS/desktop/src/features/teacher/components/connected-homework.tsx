@@ -2,7 +2,7 @@
 
 import {useState,type FormEvent} from 'react';
 import {type Homework, type HomeworkDetail, type HomeworkDraft, type HomeworkList, type HomeworkReview, type HomeworkScope, type HomeworkStudent} from '@/features/academics/lib/homework';
-import {dateLabel} from '@/shared/lib/dates';
+import {RecordFacts,RecordDate} from '@/shared/ui/record-facts';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import {Modal} from '@/shared/ui/primitives';
@@ -119,7 +119,7 @@ export function ConnectedHomework({workspaceId}:{workspaceId:string}) {
         {list.data.items.length ? <ul className="homework-list">
           {list.data.items.map(item => <li key={item.id}>
             <button type="button" className="homework-item" onClick={() => open({type:'detail',id:item.id})}>
-              <span className="homework-item-title">{item.title}<small>Due {dateLabel(item.dueDate)} · {item.maxPoints} points</small></span>
+              <span className="homework-item-title">{item.title}<small>Due <RecordDate day={item.dueDate}/> · {item.maxPoints} points</small></span>
               <TeacherBadge tone={item.status === 'published' ? 'sage' : 'neutral'}>{homeworkLabels[item.status]}</TeacherBadge>
               <Icon name="arrow" size={16}/>
             </button>
@@ -137,7 +137,10 @@ export function ConnectedHomework({workspaceId}:{workspaceId:string}) {
 
       {view?.type === 'detail' && current && homework && <>
         <div className="homework-detail-meta">
-          <span>{current.scope.className} · {homework.subject} · Due {dateLabel(homework.dueDate)} · {homework.maxPoints} points</span>
+          <RecordFacts items={[
+            ['Class',current.scope.className],['Subject',homework.subject],
+            ['Due date',<RecordDate key="due" day={homework.dueDate}/>],['Points',homework.maxPoints],
+          ]}/>
           <TeacherBadge tone={homework.status === 'published' ? 'sage' : 'neutral'}>{homeworkLabels[homework.status]}</TeacherBadge>
         </div>
         <p className="homework-instructions">{homework.instructions}</p>
@@ -155,7 +158,7 @@ export function ConnectedHomework({workspaceId}:{workspaceId:string}) {
           {student ? <>
             <label className="tr-field homework-filter">Student
               <select value={student.id} disabled={pending} onChange={event => {setStudentId(event.target.value);setError('');setMessage('')}}>
-                {current.students.map(item => <option value={item.id} key={item.id}>{item.name} · {item.admissionNo} · {reviewLabels[item.review?.status ?? 'not_received']}</option>)}
+                {current.students.map(item => <option value={item.id} key={item.id}>{item.name} (Admission no. {item.admissionNo}) — {reviewLabels[item.review?.status ?? 'not_received']}</option>)}
               </select>
             </label>
             <ReviewEditor key={student.id+':'+(student.review?.revision ?? 0)} student={student} maxPoints={homework.maxPoints} pending={pending} save={saveReview}/>
@@ -166,8 +169,9 @@ export function ConnectedHomework({workspaceId}:{workspaceId:string}) {
     {confirmation && homework && <Modal title={confirmation === 'publish' ? 'Publish homework?' : 'Close homework?'}
       eyebrow="" className="teacher-dialog" closeOnBackdrop={!pending} onClose={() => {if (!pending) {setConfirmation(undefined);setError('')}}}>
       <div className="modal-body">
+        <RecordFacts items={[['Homework',homework.title],['Class',current?.scope.className],['Subject',homework.subject]]}/>
         <p>{confirmation === 'publish'
-          ? 'Publishing fixes the instructions, due date and points. You can then record handed-in work and grades.'
+          ? 'After publishing, you can record submissions and grades. You won’t be able to change the instructions, due date or points.'
           : 'This marks the homework closed. You can still grade work you collected.'}</p>
         {error && <p className="tr-error" role="alert">{error}</p>}
         <div className="form-actions">

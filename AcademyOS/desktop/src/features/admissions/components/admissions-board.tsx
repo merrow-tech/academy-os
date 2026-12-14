@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordTime,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {
   admissionActivityFilters,admissionAppointmentKinds,admissionAppointmentOutcomes,admissionDocumentKeys,admissionDocumentLabels,
@@ -8,7 +9,7 @@ import {
   type AdmissionResponseMetrics,type AdmissionSeatCategory,type AdmissionSection,type AdmissionSummary,
 } from '@/features/admissions/lib/admissions';
 import {admissionOfferNumber,admissionOffersPath,type AdmissionOfferRegister as OfferRegister} from '@/features/admissions/lib/admission-offers';
-import {dateLabel} from '@/shared/lib/dates';
+
 import {Field,Modal} from '@/shared/ui/primitives';
 import {
   AdmissionAppointmentForm,AdmissionsAppointments,AppointmentTime,type AppointmentEdit,type AppointmentPeriod,
@@ -183,7 +184,7 @@ export function AdmissionsBoard({workspaceId}:{workspaceId:string}) {
         </optgroup>
       </select></Field></div>
       {data.records.length ? <ul className="admissions-list">{data.records.map(record=><AdmissionRow key={record.id} record={record}
-        workspaceId={workspaceId} today={data.today} responseCutoff={data.responseCutoff} choose={choose} refresh={resource.reload}/>)}</ul>
+        workspaceId={workspaceId} today={data.today} timezone={data.timezone} responseCutoff={data.responseCutoff} choose={choose} refresh={resource.reload}/>)}</ul>
         : <p>{stage ? 'No applications match this filter.' : 'Add the first enquiry to start tracking admissions.'}</p>}
       {(page>0 || data.hasMore) && <div className="admissions-actions">
         <button type="button" className="button" disabled={!page} onClick={()=>setPage(page-1)}>Previous</button>
@@ -206,8 +207,8 @@ export function AdmissionsBoard({workspaceId}:{workspaceId:string}) {
   </AppSection>;
 }
 
-function AdmissionRow({record,workspaceId,today,responseCutoff,choose,refresh}:{
-  record:Admission;workspaceId:string;today:string;responseCutoff:string;choose:(edit:Edit)=>void;refresh:()=>void;
+function AdmissionRow({record,workspaceId,today,timezone,responseCutoff,choose,refresh}:{
+  record:Admission;workspaceId:string;today:string;timezone:string;responseCutoff:string;choose:(edit:Edit)=>void;refresh:()=>void;
 }) {
   const [expanded,setExpanded] = useState(false);
   const createdAt = Date.parse(record.created_at);
@@ -229,28 +230,31 @@ function AdmissionRow({record,workspaceId,today,responseCutoff,choose,refresh}:{
     <details onToggle={event=>setExpanded(event.currentTarget.open)}>
       <summary><strong>{record.student_name}</strong> <span>{record.grade} · {admissionLabels[record.stage]}</span>
         <SiblingPriorityBadge status={record.siblingPriority}/>
-        {overdue && <small className="admissions-response-flag">Unanswered for 24 hours</small>}
-        {responseTime && record.first_response_channel && <small>
-          First response in {responseTime} · {admissionResponseChannels[record.first_response_channel]}
+        {overdue && <small className="admissions-response-flag">No response for 24 hours or more</small>}
+        {responseTime && <small>First response in {responseTime}
+          {record.first_response_channel && <> ({admissionResponseChannels[record.first_response_channel]})</>}
         </small>}
-        {record.follow_up_on && <small>{record.follow_up_on<=today?'Follow-up due':'Follow up'} · {dateLabel(record.follow_up_on)}</small>}
+        {record.follow_up_on && <small>{record.follow_up_on<today?'Follow-up overdue since':record.follow_up_on===today?'Follow-up due today,':'Follow up on'} <RecordDate day={record.follow_up_on}/></small>}
         {open && record.stage!=='enquiry' && <small className={missing?'admissions-document-flag':undefined}>
           {missing ? missing+(missing===1?' document missing':' documents missing') : 'All checklist documents received'}
         </small>}
       </summary>
-      <p>{record.guardian_name} · {record.guardian_email}</p>
-      {record.source && <p>Source · {record.source}</p>}
-      {record.receipt_reference && <p>Receipt reference · {record.receipt_reference}</p>}
-      {record.admission_number && <p>Admission number · {record.admission_number}</p>}
+      <RecordFacts items={[
+        ['Guardian',record.guardian_name],['Contact email',record.guardian_email],['Enquiry source',record.source],
+        ['Enquiry received',record.created_at&&<RecordTime key="created" at={record.created_at} timezone={timezone}/>],
+        ['First response',record.first_response_at?<RecordTime key="response" at={record.first_response_at} timezone={timezone}/>:'No response recorded'],
+        ['Receipt reference',record.receipt_reference],['Admission number',record.admission_number],
+      ]}/>
       {(canManageAppointments || appointments.length>0) && <section aria-label="Application appointments">
         <h3 className="admissions-checklist-heading">Appointments</h3>
         {appointments.length>0 && <ul className="admissions-appointment-list">
           {[...appointments].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).map(appointment=><li key={appointment.id}>
             <div>
               <strong>{admissionAppointmentKinds[appointment.kind]}</strong>
-              <span><AppointmentTime startsAt={appointment.starts_at}/>{appointment.location && <> · {appointment.location}</>}</span>
-              <span>{appointment.outcome?admissionAppointmentOutcomes[appointment.outcome]:'Scheduled'}</span>
-              {appointment.notes && <p>{appointment.notes}</p>}
+              <RecordFacts items={[
+                ['Scheduled for',<AppointmentTime key="time" startsAt={appointment.starts_at}/>],['Location',appointment.location],
+                ['Outcome',appointment.outcome?admissionAppointmentOutcomes[appointment.outcome]:'No result recorded'],['Notes',appointment.notes],
+              ]}/>
             </div>
             {canManageAppointments && !appointment.outcome && <div className="admissions-actions">
               <button type="button" className="button" onClick={()=>choose({action:'schedule_appointment',record,appointment})}>Reschedule</button>
@@ -276,7 +280,7 @@ function AdmissionRow({record,workspaceId,today,responseCutoff,choose,refresh}:{
           <button type="button" className="text-button" onClick={refresh}>Check for a decision</button>
         </div>}
         {record.stage==='interaction' && canOffer && !offer && needsReview &&
-          <p>A not-recommended assessment needs approval before an offer can be issued.</p>}
+          <p>An assessor did not recommend this applicant. Get approval before issuing an offer.</p>}
         {record.stage==='interaction' && offer?.status==='declined' && <p>Exception declined{offer.decision_note?'. '+offer.decision_note:'.'}</p>}
         {record.stage==='interaction' && canOffer && offer?.status!=='pending' && <div className="admissions-actions">
           {(!needsReview || offer?.status==='approved') && <button type="button" className="button primary"
@@ -330,7 +334,7 @@ function AdmissionForm({edit,data,busy,error,save,close,reload}:{
     : edit.action==='withdraw' ? 'Withdraw application?' : 'Schedule follow-up';
   return <Modal title={title} eyebrow="" onClose={close} closeOnBackdrop={!busy}>
     <form className="modal-body admissions-form" onSubmit={save}>
-      {record && <p><strong>{record.student_name}</strong> · {record.grade}</p>}
+      {record && <RecordFacts items={[['Student',record.student_name],['Grade',record.grade]]}/>}
       <fieldset disabled={busy}>
         {edit.action==='create' && <>
           <Field label="Student name"><input name="studentName" minLength={2} maxLength={120} required/></Field>

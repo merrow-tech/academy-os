@@ -1,5 +1,6 @@
 'use client';
 
+import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {useDebouncedValue} from '@/shared/hooks/use-debounced-value';
 import {
@@ -7,7 +8,6 @@ import {
   type TransportExpiry,type TransportPage,type TransportRecord,type TransportRoute,type TransportStop,type TransportVehicle,type TransportView,
 } from '@/features/transport/lib/transport';
 import type {TransportCampus} from '@/features/transport/lib/transport';
-import {dateLabel} from '@/shared/lib/dates';
 import {TransportAllocations} from './transport-allocations';
 import {TransportCompliance} from './transport-compliance';
 import {TransportTrips} from './transport-trips';
@@ -24,7 +24,6 @@ type RegisterTab=keyof typeof registerTabs;
 const headings={vehicles:'Vehicle register',drivers:'Driver register',routes:'Routes & stops'} as const;
 const searchLabels={vehicles:'Registration number',drivers:'Driver name',routes:'Route name or code'} as const;
 const emptyStop=():TransportStop=>({id:crypto.randomUUID(),name:'',landmark:'',pickup:'',dropoff:''});
-const formatDate=(date:string)=>dateLabel(date)+' '+date.slice(0,4);
 
 function transportUrl(workspaceId:string,view:TransportView|'options',campus:string,page=0,query='') {
   return endpoint+'?'+new URLSearchParams({workspaceId,view,page:String(page),q:query,...(campus?{campus}:{})});
@@ -114,26 +113,32 @@ function TransportRecordDetails({record,campus}:{record:TransportRecord;campus?:
   if('registration' in record) {
     const dates=(Object.keys(vehicleDates) as (keyof typeof vehicleDates)[]).filter(key=>record[key]);
     return <div className="arts-asset-main">
-      <h3>{record.registration}</h3><p>{campus} · {vehicleTypes[record.type]} · {record.capacity} seats</p>
-      {record.gpsReference&&<p>GPS device {record.gpsReference}</p>}
-      {dates.length>0&&<details className="transport-details"><summary>Document dates</summary><ul>
-        {dates.map(key=><li key={key}>{vehicleDates[key]} · {formatDate(record[key]!)}</li>)}
-      </ul></details>}
+      <h3>{record.registration}</h3>
+      <RecordFacts items={[
+        ['Campus',campus],['Vehicle',vehicleTypes[record.type]],['Seats',record.capacity],['GPS device',record.gpsReference],
+      ]}/>
+      {dates.length>0&&<details className="transport-details"><summary>Document dates</summary>
+        <RecordFacts items={dates.map(key=>[vehicleDates[key],<RecordDate day={record[key]!}/>] as const)}/>
+      </details>}
     </div>;
   }
   if('licence' in record) return <div className="arts-asset-main">
-    <h3>{record.name}</h3><p>{campus} · Licence {record.licence}</p>
-    {record.phone&&<p>{record.phone}</p>}
-    {record.licenceUntil&&<p>Licence expiry {formatDate(record.licenceUntil)}</p>}
-    {record.verificationOn&&<p>Police verification {formatDate(record.verificationOn)}</p>}
+    <h3>{record.name}</h3>
+    <RecordFacts items={[
+      ['Campus',campus],['Phone',record.phone],['Licence number',record.licence],
+      ['Licence expiry',record.licenceUntil&&<RecordDate day={record.licenceUntil}/>],
+      ['Police verification',record.verificationOn&&<RecordDate day={record.verificationOn}/>],
+    ]}/>
   </div>;
 
   return <div className="arts-asset-main">
-    <h3>{record.name} <small>{record.code}</small></h3><p>{campus} · {record.stops.length} {record.stops.length===1?'stop':'stops'}</p>
-    <p>{record.vehicleLabel??'Vehicle unassigned'} · {record.driverLabel??'Driver unassigned'}</p>
+    <h3>{record.name} <small>{record.code}</small></h3>
+    <RecordFacts items={[
+      ['Campus',campus],['Stops',record.stops.length],['Vehicle',record.vehicleLabel??'Not assigned'],['Driver',record.driverLabel??'Not assigned'],
+    ]}/>
     <details className="transport-details"><summary>View stops</summary><ol>
       {record.stops.map(stop=><li key={stop.id}><strong>{stop.name}</strong>{stop.landmark&&<> · {stop.landmark}</>}
-        <span>{stop.pickup&&<>Pickup {stop.pickup}</>}{stop.pickup&&stop.dropoff&&' · '}{stop.dropoff&&<>Drop-off {stop.dropoff}</>}</span>
+        <span>{stop.pickup&&<>Pickup at <SchoolHours from={stop.pickup}/></>}{stop.pickup&&stop.dropoff&&', '}{stop.dropoff&&<>Drop-off at <SchoolHours from={stop.dropoff}/></>}</span>
       </li>)}
     </ol></details>
   </div>;
