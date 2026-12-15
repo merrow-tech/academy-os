@@ -18,8 +18,9 @@ function source(file, local = {}) {
 
 const routing = source('src/features/account/lib/account-routing.ts');
 const onboarding = source('src/features/account/server/account-onboarding.ts', {
-  'server-only': {}, '@/lib/account-routing': routing, '@/lib/workspace-roles': {schoolAdminRole:'School Admin'},
-  './account-access': {}, './admin': {}, './family-access': {}, '@/lib/invite-code-format':{}, './invite-codes':{},
+  'server-only': {}, '@/features/account/lib/account-routing': routing, '@/features/people/lib/workspace-roles': {schoolAdminRole:'School Admin'},
+  '@/server/auth/account-access': {}, '@/server/supabase/admin': {}, '@/server/tenancy/family-access': {},
+  '@/features/people/lib/invite-code-format':{}, '@/features/people/server/invite-codes':{}, '@/features/admin/server/admin-lookup':{},
 });
 
 const workspace = {workspaceId:'test-school',school:'Test school',destination:'/teacher',role:'Teacher',kind:'staff'};
@@ -31,6 +32,15 @@ test('verified entry uses a dashboard, picker, invite confirmation, or purpose i
   assert.deepEqual(routing.accountRouting(true,[],[invite]),{kind:'invitation',invites:[invite]});
   assert.deepEqual(routing.accountRouting(true,[workspace],[invite]),{kind:'workspace',option:workspace});
   assert.equal(routing.accountRouting(true,[workspace,{...workspace,role:'Director'}],[]).kind,'picker');
+});
+
+test('a student already linked to a school goes to their workspace or picker, even with an outstanding invite', () => {
+  const student = {...workspace,kind:'family',role:'Student',destination:'/family'};
+  const pending = {...invite,kind:'family',role:'Student'};
+  assert.equal(routing.accountRouting(true,[],[pending]).kind,'invitation');
+  assert.deepEqual(routing.accountRouting(true,[student],[pending]),{kind:'workspace',option:student});
+  const options = [student,{...student,workspaceId:'second-school'}];
+  assert.deepEqual(routing.accountRouting(true,options,[pending]),{kind:'picker',options});
 });
 
 test('Google or email must own the current verified address', async () => {
@@ -56,10 +66,10 @@ test('paused signup still admits a valid invite without creating an account or r
   const cookie = {get:()=>({value:invited})};
   const names = [];
   const helpers = source('src/features/people/server/invite-codes.ts', {
-    'server-only':{}, 'next/headers':{cookies:async()=>cookie}, './signup-source':{},
-    '@/lib/invite-code-format':{inviteCodeValid:s=>s===invited,invitationTokenValid:s=>typeof s==='string'&&/^\d{24}$/.test(s)},
-    '@/lib/invitations':{invitationIdValid:()=>false},
-    './admin':{adminSupabase:()=>({rpc:async(name,args)=>{
+    'server-only':{}, 'next/headers':{cookies:async()=>cookie}, '@/features/account/server/signup-source':{},
+    '@/features/people/lib/invite-code-format':{inviteCodeValid:s=>s===invited,invitationTokenValid:s=>typeof s==='string'&&/^\d{24}$/.test(s)},
+    '@/features/people/lib/invitations':{invitationIdValid:()=>false},
+    '@/server/supabase/admin':{adminSupabase:()=>({rpc:async(name,args)=>{
       names.push(name);
       return {data:args.p_hash===helpers.hashInviteCode(invited),error:null};
     }})},

@@ -10,10 +10,10 @@ import '@/features/account/styles/account-signup-mac.css';
 import './account-home.css';
 
 const uses=[
- {label:'Student',icon:GraduationCap},
- {label:'Teacher',icon:BookOpen},
- {label:'Parent',icon:Users},
-];
+ {label:'Student',icon:GraduationCap,step:'student-invite'},
+ {label:'Teacher',icon:BookOpen,step:'school-invite'},
+ {label:'Parent',icon:Users,step:'school-invite'},
+] as const;
 
 type Route={kind:'picker';options:WorkspaceOption[]}|{kind:'invitation';invites:readonly PendingSchoolInvite[];confirmedCode?:boolean}|{kind:'purpose'}|{kind:'pending-approval'};
 
@@ -31,13 +31,14 @@ async function post(path:string,body:object) {
 }
 
 export function AccountHome({route,invitationCode}:{route:Route;invitationCode?:string}){
- const [step,setStep]=useState<'start'|'school-invite'|'approval'>(invitationCode&&!(route.kind==='invitation'&&route.confirmedCode)?'school-invite':route.kind==='pending-approval'?'approval':'start');
+ const [step,setStep]=useState<'start'|'school-invite'|'student-invite'|'approval'>(invitationCode&&!(route.kind==='invitation'&&route.confirmedCode)?'school-invite':route.kind==='pending-approval'?'approval':'start');
  const [family,setFamily]=useState<{school:string;role:string;request:object}>();
  const [familyConsent,setFamilyConsent]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const invites=route.kind==='invitation'?route.invites:[];
- const title=family?'Join '+family.school+' as '+family.role+'?':step==='approval'?'Waiting for school approval':step==='school-invite'?'Join your school':
+ const title=family?'Join '+family.school+' as '+family.role+'?':step==='approval'?'Waiting for school approval':
+  step==='student-invite'?'Use a school invitation':step==='school-invite'?'Join your school':
   route.kind==='picker'?'Choose your workspace':route.kind==='invitation'?
    (invites.length===1?'Join '+invites[0].school+' as '+invites[0].role+'?':'Choose a school invitation'):'How will you use AcademyOS?';
 
@@ -90,7 +91,7 @@ export function AccountHome({route,invitationCode}:{route:Route;invitationCode?:
      <p role="status">This code was issued to a different email. The school needs to check your request before you can join.</p>
      <button className="text-button" type="button" disabled={busy} onClick={()=>setStep('school-invite')}>Enter a different invite code</button>
     </>
-    :step==='school-invite'?<>
+    :(step==='school-invite'||step==='student-invite')?<>
      <p className="account-join-intro">Enter the code your school shared with you.</p>
      <form onSubmit={submitCode} aria-busy={busy}>
       <div className="account-signup-field">
@@ -124,12 +125,12 @@ export function AccountHome({route,invitationCode}:{route:Route;invitationCode?:
       </button></li>)}
      </ul>
     </>:<ul className="account-choice-list">
-     {uses.map(({label,icon:Icon})=><li key={label}><button type="button" disabled={busy} onClick={()=>{setError('');setStep('school-invite')}}>
+     {uses.map(({label,icon:Icon,step:next})=><li key={label}><button type="button" disabled={busy} onClick={()=>{setError('');setStep(next)}}>
       <Icon size={18} aria-hidden="true"/><span>{label}</span><ArrowRight size={16} aria-hidden="true"/>
      </button></li>)}
      <li><a href="/register-school"><Building2 size={18} aria-hidden="true"/><span>I’m setting up a school</span><ArrowRight size={16} aria-hidden="true"/></a></li>
     </ul>}
-    {!family&&step==='start'&&route.kind!=='purpose'&&<button className="text-button account-join-help" type="button" disabled={busy} onClick={()=>setStep('school-invite')}>Enter a different invite code</button>}
+    {!family&&step==='start'&&route.kind==='invitation'&&<button className="text-button account-join-help" type="button" disabled={busy} onClick={()=>setStep('school-invite')}>Enter a different invite code</button>}
     {error&&<p className="account-signup-error" role="alert">{error}</p>}
    </section>
    </EntryWindow>

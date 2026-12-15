@@ -41,7 +41,6 @@ const ActivityRow = memo(function ActivityRow({ text, recordedAt, timezone, redu
 const quickActions = [
   { href: '/workspace/school', label: 'School profile', icon: 'building' },
   { href: '/workspace/campuses', label: 'Manage school locations', icon: 'globe' },
-  { href: '/signup/join', label: 'Use a school invitation', icon: 'mail' },
 ];
 
 export function SchoolOverviewTabs({ current, hrefFor }: { current: 0 | 1 | 2; hrefFor?: (href:string)=>string }) {

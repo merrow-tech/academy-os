@@ -134,7 +134,6 @@ const schoolGroups=[
 const adminPages = schoolGroups.flatMap(group=>[...group[3]]);
 
 function adminHref(href:string) {
-  if(href==='/signup/join') return previewHref('access')+'#join';
   const location=new URL(href,'https://sample.invalid');
   const page=location.pathname.split('/')[2]||'overview';
   return '#setup-'+ (adminPages.some(id=>id===page)?page:'operations') + location.search;

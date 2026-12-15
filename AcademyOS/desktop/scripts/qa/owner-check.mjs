@@ -258,6 +258,10 @@ async function shellChecks(page) {
   });
   await step('summary quick actions and empty-state links', async () => {
     await goto(page, '/workspace');
+    const actions = page.getByRole('list', {name: 'Quick actions'});
+    await actions.waitFor();
+    expect(await actions.getByRole('link', {name: 'Manage school locations'}).count() === 1, 'Missing campus management');
+    expect(await actions.locator('a[href="/signup/join"], a[href="/register-school"]').count() === 0, 'Joined owners should not see onboarding links');
     await page.getByRole('link', {name: 'School profile'}).last().click();
     await page.waitForURL(/\/workspace\/school/);
     await goto(page, '/workspace');
