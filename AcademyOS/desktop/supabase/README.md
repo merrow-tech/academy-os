@@ -173,3 +173,16 @@ The school owner opens **Academic year → Student promotion & rollover**. Activ
 5. Add holidays for the new year. Subjects, working days, grades, sections and teaching assignments carry forward. Batch history keeps the original and destination placements, outcomes, actions and timestamps. Reads and individual placement changes are logged in `academyos_student_rollover_events`.
 
 Run `node scripts/qa/student-rollover-db.cjs` from the desktop directory with `PGLITE_MODULE` pointing to a local `@electric-sql/pglite` installation. For the interactive sample tests, start the local dev server with Supabase disabled on port 3289 and run `node scripts/qa/student-rollover-ui.mjs`. Set `EDGE=1` to use installed Edge. The samples only change in memory.
+
+## Student record corrections and duplicate merges
+
+Apply `migrations/20261215042836_student_corrections.sql` after the student rollover migration and the school modules it checks. The migration creates no requests and changes no student records.
+
+Open **Student Master Register → Corrections & merges** in Admissions or Front Office. Choose **New request** or start from an enrolled student’s details. For a correction, compare the student’s name, date of birth and admission number against the original documents. For a merge, choose the record to keep first. Explain the reason for the request. The register stays unchanged until another active Admissions or Front Office staff member assigned to the campus approves. A decline requires a reason.
+
+- Birth dates stay in a private register table. An approved correction updates the current roster and any corresponding admitted application. Issued documents, historical reports and attendance retain the original details.
+- Merges require matching campus, grade and seat category. Keep the record that holds the admission, family access or an earlier merge. Resolve pending transfers, conflicting records and active assignments first. The system checks these conditions again when the reviewer approves.
+- Approval archives the duplicate, carries over compatible SR numbers, identifiers, birth dates, document versions and sibling links, and closes the old placement. Enrolment history labels previously merged records with their original admission numbers, subject to both current and historical campus access. The archived student ID cannot be reused.
+- **History** shows both identities, the reason, reviewer, time and decision. A move away from the original campus automatically closes pending requests. The private corrections table holds the snapshots and source references. `academyos_student_correction_events` logs reads, submissions, decisions and automatic closures.
+
+Run `node scripts/qa/student-corrections-db.cjs` with `PGLITE_MODULE` set as above. Run `node scripts/qa/student-corrections-ui.mjs` against the local sample server on port 3289 with Supabase disabled. The browser tests cover the Admissions and Front Office previews without using live student data.

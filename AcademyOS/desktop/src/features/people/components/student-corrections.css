@@ -1,0 +1,132 @@
+.student-register-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 12px;
+  margin:4px 0 12px;
+}
+html .workspace-ui .button.corrections-open {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  white-space:normal;
+  min-height:38px;
+}
+html .workspace-ui dialog.modal.corrections-dialog {
+  width:min(704px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 32px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:88px 20px;
+  padding:0;
+}
+html .workspace-ui dialog.corrections-dialog > .modal-head {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:var(--app-surface-raised);
+  border-bottom:1px solid var(--app-line);
+  margin:0;
+  padding:18px 24px;
+}
+.student-register .corrections-dialog > .modal-head h2 { margin:0; }
+.corrections {
+  padding:20px 24px 24px;
+  color:var(--app-text);
+  font-size:14px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+  text-align:start;
+}
+.corrections.cr-stack, .corrections .cr-stack {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:16px;
+}
+.corrections :is(p,h3,.field) { margin:0; }
+.corrections h3 { font-size:17px; font-weight:650; }
+.corrections p { font-size:13px; color:var(--app-muted); line-height:1.5; }
+.corrections .cr-reason { color:var(--app-text); font-size:14px; white-space:pre-wrap; margin-block:4px; }
+.corrections .cr-note, .corrections .cr-success {
+  padding:10px 12px;
+  font-size:13px;
+  border-radius:8px;
+  color:var(--app-text);
+  background:var(--app-subtle);
+}
+.corrections .cr-success { color:var(--app-verified-text); background:var(--app-verified-fill); }
+.corrections .cr-note[role="alert"] { border-inline-start:3px solid var(--app-warning); }
+.corrections .cr-bar, .corrections .cr-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.corrections .cr-actions { justify-content:flex-end; }
+.corrections .cr-back, .corrections .cr-tabs {
+  display:inline-flex;
+  justify-self:start;
+  align-items:center;
+  gap:3px;
+}
+.corrections .cr-tabs { border-radius:9px; padding:3px; background:var(--mac-control-track); }
+.corrections .cr-tabs button {
+  min-height:30px;
+  padding:4px 12px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--app-text);
+  font-size:13px;
+  font-weight:550;
+  cursor:pointer;
+}
+.corrections .cr-tabs button:hover { background:var(--mac-hover); }
+.corrections .cr-tabs button[aria-pressed="true"] {
+  background:var(--mac-control-thumb);
+  box-shadow:var(--app-card-shadow);
+  font-weight:650;
+}
+.corrections .cr-search, .corrections .cr-fields {
+  display:grid;
+  align-items:end;
+  gap:12px;
+  grid-template-columns:minmax(0,1fr) auto;
+}
+.corrections .cr-fields { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); }
+.corrections :is(.field,input,textarea) { min-width:0; width:100%; }
+.corrections .field { display:grid; gap:5px; }
+.corrections textarea { resize:vertical; }
+.corrections .app-inset-list { max-height:min(48dvh,440px); overflow:auto; }
+.corrections .app-inset-row { padding-block:12px; }
+.corrections .app-inset-row:focus-visible { outline-offset:-3px; }
+.corrections .cr-comparison {
+  width:100%;
+  table-layout:fixed;
+  text-align:start;
+  border:1px solid var(--app-line);
+  border-radius:10px;
+  overflow:hidden;
+}
+.corrections .cr-comparison :is(th,td) { text-align:start; white-space:normal; overflow-wrap:anywhere; }
+.corrections .cr-comparison th:first-child { width:28%; }
+.corrections .cr-comparison th { font-weight:550; }
+.corrections .cr-comparison td.cr-result { background:var(--app-active); font-weight:600; }
+.corrections :is(button,input,textarea):focus-visible { outline:2px solid var(--app-accent); outline-offset:2px; }
+
+@media (max-width:600px) {
+  .student-register-actions > button { flex:1 1 100%; }
+  html .workspace-ui dialog.corrections-dialog > .modal-head, .corrections { padding:16px; }
+  .corrections .cr-fields { grid-template-columns:minmax(0,1fr); }
+  .corrections .cr-actions .button { flex:1 1 auto; white-space:normal; }
+  .corrections .cr-tabs { width:100%; }
+  .corrections .cr-tabs button { flex:1; padding-inline:6px; }
+  html .workspace-ui .corrections :is(button,.cr-tabs button,.button) { min-height:42px; }
+  html .workspace-ui .app-content .corrections .field :is(input,textarea) { min-height:42px; font-size:16px; }
+  html .workspace-ui .app-content .corrections table.cr-comparison tr :is(th,td) { padding:8px 6px; }
+  .corrections .app-inset-row { gap:8px; padding-inline:9px; }
+  .corrections .app-inset-icon { display:none; }
+  .corrections .app-inset-value { font-size:12px; }
+}

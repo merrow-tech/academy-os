@@ -21,7 +21,7 @@ import {StaffWorkspaceFrame} from '@/features/staff-shell/components/staff-works
 import {TransportIncidentInbox} from '@/features/transport/components/transport-incidents';
 import {TransportRegister} from '@/features/transport/components/transport-register';
 import {WorkspaceTimetable} from '@/features/academics/components/workspace-timetable';
-import {SampleAcademicContext} from '@/shared/hooks/use-academic-resource';
+import {SampleAcademicContext,type SampleAcademicSource} from '@/shared/hooks/use-academic-resource';
 import {AssignedWork} from '../assigned-work';
 import {addDays} from '@/features/teacher/lib/model';
 import {AppSection} from '@/shared/ui/workspace-data';
@@ -30,8 +30,11 @@ import {PreviewRolePicker} from './preview-navigation';
 import {createSampleAcademicSource,type SampleRegisters} from './sample-registers';
 import {SchoolTimeProvider} from '@/shared/ui/school-timestamp';
 import {StudentRollover} from '@/features/people/components/student-rollover';
+import {StudentCorrections} from '@/features/people/components/student-corrections';
+import {studentRegisterPath} from '@/features/people/lib/student-register';
+import type {CorrectionAction,CorrectionRequest,StudentIdentity} from '@/features/people/lib/student-corrections';
 import {sampleRegister} from '@/features/people/lib/student-rollover';
-import {createSampleSchool,sampleCampuses,sampleSchool,sampleWorkspace,sampleZone,sampleDate} from './sample-school';
+import {createSampleSchool,sampleCampuses,sampleClasses,sampleStudents,sampleSchool,sampleWorkspace,sampleZone,sampleDate} from './sample-school';
 import {AccessPreview,FamilyPreview,SampleSetupProvider,SchoolAdminPreview,TeacherPreview} from './special-previews';
 import {WorkspaceSummary} from './workspace-summary';
 import {departmentHeadings,readableNote} from '../../lib/department-metrics';
@@ -57,12 +60,81 @@ const workspaceTimetable=register('staff-timetable','School timetable','calendar
 </div>);
 const approvals=register('approvals-inbox','Approvals inbox','check',({workspaceId})=><ApprovalsInbox workspaceId={workspaceId} view="principal"/>);
 const admissions=register('staff-admissions','Admissions','addperson',AdmissionsBoard);
-const promotion=register('student-master-register','Student Master Register','people',({workspaceId})=>
-  <section id="student-master-register" className="staff-card student-register">
+// Use the same request and review screens without exposing the live register in a public preview.
+function createCorrectionPreview():SampleAcademicSource {
+  let students:StudentIdentity[]=sampleStudents.map(({id,name,grade,classId,admissionNo},i)=>{
+    const group=sampleClasses.find(c=>c.id===classId)!;
+    const campus=sampleCampuses.find(c=>c.id===group.campusId)!;
+    return {id,name,grade,admissionNo,className:group.name,campusId:campus.id,campus:campus.name,
+      srNumber:'SR-10'+(i+1),birthDate:['2015-08-12','2014-03-01','2013-11-14'][i]};
+  });
+  const [aarav,anika,diya]=students;
+  const duplicate={...diya,id:'s4',admissionNo:'GF-004',srNumber:null};
+  students.push(duplicate,{...anika,id:'s5',admissionNo:'GF-005',srNumber:null});
+  const pending={status:'pending',requestedBy:'Riya Shah',requestedAt:sampleDate+'T04:00:00Z',
+    canReview:true,reviewedBy:null,reviewedAt:null,comment:null} as const;
+  let requests:CorrectionRequest[]=[
+    {...pending,id:'r1',kind:'correct',before:aarav,after:{...aarav,birthDate:'2015-08-21'},duplicate:null,
+      reason:'The birth certificate confirms 21 August. The day was transposed at enrolment.'},
+    {...pending,id:'r2',kind:'merge',before:diya,after:diya,duplicate,requestedBy:'Maya Rao',
+      linked:{documents:2,identifiers:1,siblings:0},
+      reason:'The same admission was entered twice. The family account is linked to GF-003.'},
+  ];
+  let revision=1;
+  const listeners=new Set<()=>void>();
+  return {
+    subscribe:listener=>{listeners.add(listener);return ()=>listeners.delete(listener)},
+    version:()=>revision,
+    read<T>(url:string) {
+      const {pathname,searchParams:params}=new URL(url,'https://preview.example');
+      if(pathname===studentRegisterPath) {
+        const q=params.get('q')?.toLowerCase()??'';
+        const matches=students.filter(s=>s.id!==params.get('excludeStudent')&&(!params.has('campus')||s.campusId===params.get('campus'))&&
+          [s.name,s.admissionNo,s.srNumber].some(v=>v?.toLowerCase().includes(q)));
+        return {students:matches,campuses:sampleCampuses,hasMore:false} as T;
+      }
+      const id=params.get('studentId');
+      return {revision,timezone:sampleZone,student:students.find(s=>s.id===id)??null,
+        requests:requests.filter(r=>!id||r.before.id===id||r.duplicate?.id===id)} as T;
+    },
+    async request<T>(_url:string,options?:RequestInit) {
+      const action:CorrectionAction=JSON.parse(String(options?.body));
+      const now=new Date().toISOString();
+      if('requestId' in action) {
+        const item=requests.find(r=>r.id===action.requestId&&r.canReview&&r.status==='pending');
+        if(!item)throw new Error('This request needs another reviewer.');
+        if(action.action==='approve')students=students.filter(s=>s.id!==item.duplicate?.id).map(s=>s.id===item.before.id?item.after:s);
+        requests=[{...item,status:action.action==='approve'?'approved':'declined',canReview:false,reviewedBy:'You',
+          reviewedAt:now,comment:action.comment},...requests.filter(r=>r!==item)];
+      } else {
+        const before=students.find(s=>s.id===action.studentId)!;
+        const duplicate=action.action==='merge'?students.find(s=>s.id===action.duplicateId)??null:null;
+        const after=action.action==='correct'?{...before,name:action.name,admissionNo:action.admissionNo,birthDate:action.birthDate}:
+          {...before,birthDate:before.birthDate??duplicate?.birthDate??null,srNumber:before.srNumber??duplicate?.srNumber??null};
+        if(students.some(s=>s.id!==before.id&&s.admissionNo.toLowerCase()===after.admissionNo.toLowerCase()))
+          throw new Error('This admission number is already in use.');
+        requests=[{...pending,id:crypto.randomUUID(),kind:action.action,before,after,duplicate,requestedAt:now,
+          reason:action.reason,canReview:false,requestedBy:'You'},...requests];
+      }
+      revision++;
+      listeners.forEach(listener=>listener());
+      return {requestId:requests[0].id,status:requests[0].status} as T;
+    },
+  };
+}
+
+function RegisterPreview({workspaceId}:{workspaceId:string}) {
+  const [source]=useState(createCorrectionPreview);
+  return <section id="student-master-register" className="staff-card student-register">
     <h2>Student Master Register</h2>
-    <p>Plan the next academic year with sample students from both campuses.</p>
-    <StudentRollover workspaceId={workspaceId} access="staff" sample={sampleRegister(createSampleSchool())}/>
-  </section>);
+    <p>Plan the next academic year or review record changes with sample students from both campuses.</p>
+    <div className="student-register-actions">
+      <StudentRollover workspaceId={workspaceId} access="staff" sample={sampleRegister(createSampleSchool())}/>
+      <SampleAcademicContext.Provider value={source}><StudentCorrections workspaceId={workspaceId}/></SampleAcademicContext.Provider>
+    </div>
+  </section>;
+}
+const promotion=register('student-master-register','Student Master Register','people',RegisterPreview);
 const visits=register('medical-room-summary','Medical Room activity','shield',({workspaceId})=><MedicalRoomSummary workspaceId={workspaceId} audience="principal"/>);
 const counselling=register('counselling-leadership-trends','Counselling trends','chat',({workspaceId})=><CounsellingLeadershipTrends workspaceId={workspaceId} audience="principal"/>);
 const exams=register('exam-datesheets','Exam datesheets','calendar',ExamDatesheets);

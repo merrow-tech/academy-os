@@ -9,6 +9,7 @@ import {Badge,Field,Modal} from '@/shared/ui/primitives';
 import {StudentIdentifierSection} from './student-identifiers';
 import {StudentTransfers} from './student-transfers';
 import {StudentRollover} from './student-rollover';
+import {StudentCorrections} from './student-corrections';
 import {StudentDocuments} from './student-documents';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
 import './student-master-register.css';
@@ -63,7 +64,10 @@ export function StudentMasterRegister({workspaceId,campuses}:{
     data-ph-no-capture data-ph-no-record>
     <h2 id="student-register-title">Student Master Register</h2>
     <p>Every enrolled student with their admission and SR numbers. Open a record to see or update their details.</p>
-    <StudentRollover key={workspaceId} workspaceId={workspaceId} access="staff" onApplied={result.reload}/>
+    <div className="student-register-actions" key={workspaceId}>
+      <StudentRollover workspaceId={workspaceId} access="staff" onApplied={result.reload}/>
+      <StudentCorrections workspaceId={workspaceId} onApplied={result.reload}/>
+    </div>
     <div className="student-register-controls">
       <RegisterSearch label="Search enrolled students" onSearch={query=>{
         if (query===term && !page) result.reload();
@@ -163,9 +167,17 @@ function StudentRegisterDetails({workspaceId,student,trigger,onClose,onSaved}:{
             <button type="submit" className="button primary" disabled={!canEdit}>Save SR number</button>
             <button type="button" className="button" disabled={busy} onClick={reset}>Cancel</button>
           </div>
-        </form> : <button type="button" className="button" disabled={!canEdit} onClick={()=>{reset();setEdit('sr')}}>
-          {data.srNumber?'Edit SR number':'Set SR number'}
-        </button>}
+        </form> : <div className="student-register-actions">
+          <button type="button" className="button" disabled={!canEdit} onClick={()=>{reset();setEdit('sr')}}>
+            {data.srNumber?'Edit SR number':'Set SR number'}
+          </button>
+          {!record.error && <StudentCorrections workspaceId={workspaceId} studentId={student.id} disabled={!canEdit}
+            onApplied={archivedId=>{
+              if (archivedId===student.id) onClose();
+              else {reset();record.reload()}
+              onSaved();
+            }}/>}
+        </div>}
 
         {!record.error && data.transfersReady && <StudentTransfers workspaceId={workspaceId} studentId={student.id}
           onSaved={()=>{record.reload();onSaved()}}/>}

@@ -129,6 +129,14 @@ export async function PATCH(request:NextRequest){
   if(state.students.some(student=>student.graduatedOn!==graduationDates.get(student.id))||
      current.students.some(student=>student.graduatedOn&&!rosterIds.has(student.id)))
    return academicReply({error:'Graduation records must match the approved academic year rollover.'},409);
+  // Identity corrections and duplicate retirements require a reviewed register request.
+  const original=new Map(current.students.map(s=>[s.id,s]));
+  if(rosterIds.size!==state.students.length||current.students.some(s=>!rosterIds.has(s.id))||
+     state.students.some(s=>{
+       const prior=original.get(s.id);
+       return Object.hasOwn(s,'birthDate')||!!prior&&(s.name!==prior.name||s.admissionNo!==prior.admissionNo);
+     }))
+   return academicReply({error:'Use the Student Master Register to request identity corrections or merge duplicate students.'},409);
   if(!preservesDepartmentRecords(current,state))
    return academicReply({error:'A department with existing records must keep its workspace type and cannot be removed from setup.'},409);
   if(!validSetupFileChanges(current,state,selected))

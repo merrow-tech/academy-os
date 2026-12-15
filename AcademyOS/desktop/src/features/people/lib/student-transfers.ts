@@ -8,14 +8,14 @@ export type Placement = {
 };
 
 export type Transfer = {
-  id:string; source:Placement; destination:Placement; effectiveOn:string; reason:string;
+  id:string; mergedFrom?:string|null; source:Placement; destination:Placement; effectiveOn:string; reason:string;
   requestedBy:string; requestedAt:string; appliedAt:string|null;
   cancelledAt:string|null; cancelledBy:string|null;
 };
 
 export type EnrolmentHistory = {
   today:string; yearStart:string|null; yearEnd:string|null; current:Placement|null; rte:boolean;
-  placements:(Placement & {startsOn:string|null;endsOn:string|null})[];
+  placements:(Placement & {mergedFrom?:string|null;startsOn:string|null;endsOn:string|null})[];
   destinations:(Placement & {available:number; capacity:number|null})[];
   history:Transfer[]; pending:boolean; revision:number;
 };

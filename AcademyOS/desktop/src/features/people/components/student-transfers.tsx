@@ -62,6 +62,7 @@ function TransferPanel({workspaceId,studentId,onSaved}:Props) {
             {place.endsOn?' until '+dateLabel(place.endsOn):' to present'}</span>
           <strong>{label(place)}</strong>
         </div>
+        {place.mergedFrom && <Badge tone="neutral">Merged from {place.mergedFrom}</Badge>}
         {!place.endsOn && <Badge tone="neutral">Current · {data.rte?'RTE':'General'}</Badge>}
       </div>)}
       {!data.current && <p>Assign the student to a class before transferring them.</p>}
@@ -79,6 +80,7 @@ function TransferPanel({workspaceId,studentId,onSaved}:Props) {
             <div className="transfer-path"><span>{label(t.source)}</span>
               <ArrowRight size={16} aria-label="to"/><span>{label(t.destination)}</span></div>
             <RecordFacts items={[
+              ['Merged from',t.mergedFrom],
               ['Academic year',t.source.year],
               ['Reason for transfer',t.reason],
               ['Requested by',t.requestedBy],
