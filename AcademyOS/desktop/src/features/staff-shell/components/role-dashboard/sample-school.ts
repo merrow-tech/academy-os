@@ -6,6 +6,19 @@ export const sampleSchool = 'Greenfield School';
 export const sampleDate = '2026-12-07';
 export const sampleZone = 'Asia/Kolkata';
 export const sampleCampuses = [{id:'c1',name:'Main campus'},{id:'c2',name:'North campus'}];
+export const sampleAcademic = {
+  ...initialState.academic,
+  grades:[...initialState.academic.grades,'Grade 7','Grade 8'],
+  terms:[
+    {id:'t1',name:'Term 1',start:'2026-06-01',end:'2026-09-30'},
+    {id:'t2',name:'Term 2',start:'2026-10-01',end:'2027-01-08'},
+  ],
+  assessmentPeriods:[{id:'a2',termId:'t2',name:'Winter assessments',start:'2026-12-14',end:'2026-12-18'}],
+  campusExceptions:[
+    {id:'e1',campusId:'c1',kind:'working_day',date:'2026-12-12',name:'Science exhibition'},
+    {id:'e2',campusId:'c2',kind:'holiday',date:'2026-12-21',name:'Campus maintenance'},
+  ],
+} satisfies State['academic'];
 export const sampleClasses = [
   {id:'6a',campusId:'c1',name:'Grade 6 A',grade:'Grade 6',section:'A',stream:''},
   {id:'7b',campusId:'c1',name:'Grade 7 B',grade:'Grade 7',section:'B',stream:''},
@@ -26,6 +39,7 @@ export const sampleStaff: State['members'] = [
 export function createSampleSchool(): State {
   return {
     ...structuredClone(initialState),
+    academic:structuredClone(sampleAcademic),
     activity:[
       {id:'a1',text:'Riya Shah assigned Maya Rao to Grade 6 A.',recordedAt:sampleDate+'T03:00:00Z'},
       {id:'a2',text:'Riya Shah invited Arjun Rao to join Finance.',recordedAt:'2026-12-04T10:25:00Z'},

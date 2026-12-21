@@ -9,7 +9,7 @@ import {
   ArrowUpRight, BookOpen, Building2, CalendarClock, ClipboardCheck, Clock3, FileCheck2,
   ListChecks, NotebookPen, Presentation, RefreshCw, Send, UsersRound,
 } from 'lucide-react';
-import {directorCampus,directorCampusAttendance,type DailyAttendance,type DirectorAbsences,type DirectorDay,type DirectorPeriod} from '@/features/director/lib/director-today';
+import {directorCampus,directorCampusAttendance,directorHolidays,type DailyAttendance,type DirectorAbsences,type DirectorDay,type DirectorPeriod} from '@/features/director/lib/director-today';
 import {dateLabel} from '@/shared/lib/dates';
 import {schoolAdminRole} from '@/features/people/lib/workspace-roles';
 import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-resource';
@@ -96,6 +96,7 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
   const [absences,setAbsences] = useState<{period:DirectorPeriod;loading:boolean;result?:DirectorAbsences;error?:string}>();
   const campusId = day.campuses.some(item=>item.id===preferredCampus)?preferredCampus:'';
   const view = directorCampus(day,campusId);
+  const holidays = directorHolidays(day,campusId);
   const teacherId = view.teachers.some(item=>item.id===preferredTeacher)?preferredTeacher:'';
   const date = dateLabel(day.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const className = (classId:string) => day.classes[classId]?.name??'Former class';
@@ -162,7 +163,8 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
   }
 
   function noPeriods() {
-    if (!day.periods.length) return <TimetableEmpty workspaceId={workspaceId} holiday={day.holidays.find(item=>item.date===day.date)?.name}/>;
+    const holiday = holidays.find(item=>item.date===day.date);
+    if (!day.periods.length || holiday) return <TimetableEmpty workspaceId={workspaceId} holiday={holiday?.name}/>;
     return <EmptyState icon={CalendarOff} title="No periods scheduled for this campus">Choose another campus or view all campuses.</EmptyState>;
   }
 
@@ -291,8 +293,8 @@ export function DirectorDayView({day,workspaceId,section,campus,teacher,initialF
           : <EmptyState icon={CircleCheck} title="No attendance follow-ups">Teachers have submitted attendance for all classes that have ended.</EmptyState>}
         {shownPeriods.length>periodLimit && <button className="director-button" type="button" onClick={()=>setPeriodLimit(limit=>limit+periodsPageSize)}>Show more periods</button>}
       </Card>
-      {day.holidays.length>0 && <Card title="Upcoming holidays"><ul className="director-holidays">
-        {day.holidays.map(item=><li key={item.id}><time dateTime={item.date}>{dateLabel(item.date)}</time>{item.name}</li>)}
+      {holidays.length>0 && <Card title="Upcoming holidays"><ul className="director-holidays">
+        {holidays.map(item=><li key={item.id}><time dateTime={item.date}>{dateLabel(item.date)}</time>{item.name}</li>)}
       </ul></Card>}
     </>}
 

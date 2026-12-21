@@ -1,4 +1,6 @@
 .school-calendar {
+  --calendar-term: color-mix(in srgb, var(--app-accent, var(--action)) 64%, var(--app-surface, var(--surface)));
+  --calendar-assessment: #d85b83;
   container-type: inline-size;
   min-width: 0;
   padding: clamp(14px, 3vw, 24px);
@@ -65,6 +67,49 @@
   background: var(--app-subtle, var(--surface));
   color: inherit;
 }
+.school-calendar-grid button[data-has-events="false"]:not([aria-pressed="true"]) {
+  font-weight: 500;
+  background: transparent;
+  border-color: transparent;
+}
+.school-calendar-grid td[data-period] button:hover { background: var(--app-subtle); }
+.school-calendar-grid td[data-period="term"],.school-calendar :is(.calendar-legend,.school-calendar-periods) [data-kind="term"] {
+  --kind: var(--calendar-term);
+}
+.school-calendar-grid td[data-period="assessment"],.school-calendar :is(.calendar-legend,.school-calendar-periods) [data-kind="assessment"] {
+  --kind: var(--calendar-assessment);
+}
+.school-calendar-grid td[data-period] button::before {
+  content: '';
+  position: absolute;
+  inset: 4px 12% auto;
+  height: 3px;
+  border-radius: 10px;
+  background: var(--kind);
+}
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .8125rem;
+}
+.calendar-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.calendar-legend li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--app-accent, var(--action));
+}
+.calendar-legend li[data-kind]::before,.school-calendar-periods .agenda-kind::before {
+  width: 18px;
+  height: 3px;
+  border-radius: 10px;
+  background: var(--kind);
+}
 .school-calendar-grid td[data-today='true'] { font-weight: 650; outline: 1px solid var(--app-accent, var(--action)); }
 .school-calendar-grid td[data-selected='true'] > button {
   color: var(--app-text, var(--ink));
@@ -86,6 +131,19 @@
 }
 .school-calendar-agenda-heading { margin-bottom: 8px; }
 .school-calendar-agenda .agenda-count { color: var(--app-muted); font-size: .8125rem; }
+.school-calendar-periods { list-style: none; margin: 0; padding: 0; }
+.school-calendar-periods li {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 12px 10px;
+  border-top: 1px solid var(--app-line);
+  line-height: 1.45;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+.school-calendar-periods .agenda-meta { gap: 4px; font-variant-numeric: tabular-nums; }
 .school-calendar-days,.school-calendar-days ul { margin: 0; padding: 0; list-style: none; }
 .school-calendar-days .agenda-day {
   display: flex;
@@ -112,9 +170,9 @@
 .agenda-date [aria-current="date"] { background: var(--app-active); color: var(--app-accent-hover); }
 .agenda-date [aria-current="date"] b { color: inherit; }
 .agenda-entry { --kind: var(--app-accent); overflow-wrap: anywhere; }
-.agenda-entry[data-kind="staff_meeting"] { --kind: #159a89; }
-.agenda-entry[data-kind="holiday"] { --kind: #da8828; }
-.agenda-entry[data-kind="exam"] { --kind: #d85b83; }
+.agenda-entry:is([data-kind="staff_meeting"],[data-kind="working_day"]) { --kind: #159a89; }
+.agenda-entry:is([data-kind="holiday"],[data-kind="campus_holiday"]) { --kind: #da8828; }
+.agenda-entry[data-kind="exam"] { --kind: var(--calendar-assessment); }
 .agenda-entry[data-kind="ptm"] { --kind: #3986de; }
 .agenda-entry[data-kind="academic"] { --kind: var(--app-muted); }
 .agenda-entry + .agenda-entry { margin-top: 3px; }
@@ -162,6 +220,8 @@
 .school-calendar-zone { display: block; margin-top: 10px; }
 .school-calendar :is(button, a, summary):focus-visible { outline: 2px solid var(--app-accent, var(--action)); outline-offset: 2px; }
 @container agenda (max-width: 455px) {
+  .school-calendar-periods li { grid-template-columns: minmax(0,1fr); padding: 10px 8px; }
+  .school-calendar-periods .agenda-meta { flex-direction: row; }
   .school-calendar-days .agenda-day { gap: 4px; }
   .school-calendar .agenda-summary { grid-template-columns: minmax(0,1fr) 16px; padding: 10px 8px; gap: 5px 6px; }
   .agenda-kind { grid-column: 1; grid-row: 1; }

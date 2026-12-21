@@ -10,6 +10,7 @@ import {validDepartmentConfiguration} from '@/features/school-setup/lib/departme
 import {validAchievementConfiguration} from '@/features/school-setup/lib/school-achievements';
 import {validCampusConfiguration,validSchoolImage} from '@/features/school-setup/lib/campuses';
 import {validClassConfiguration} from '@/features/school-setup/lib/classes';
+import {academicPeriodError} from '@/features/school-setup/lib/academic-periods';
 import {validMemberPhotos} from '@/features/people/lib/member-photos';
 import {validStudentPortalGrade} from '@/features/family-portal/lib/family-portals';
 import {readParentTeacherReplyHours} from '@/features/communications/lib/parent-teacher-messages';
@@ -115,6 +116,20 @@ export async function PATCH(request:NextRequest){
   const stale=()=>academicReply({error:'This workspace changed in another tab. Reload before saving further changes.'},409);
   if(!row)return stale();
   const current=row.configuration as StoredWorkspaceConfiguration;
+  // Old workspaces may still be setting up their year. Validate calendar changes
+  // and any campus references without blocking unrelated edits to those schools.
+  const year = state.academic;
+  const previous = current.academic;
+  // Older setup clients may omit these lists. Clearing a saved list requires an explicit [].
+  if((previous.terms?.length && year.terms===undefined) ||
+    (previous.assessmentPeriods?.length && year.assessmentPeriods===undefined) ||
+    (previous.campusExceptions?.length && year.campusExceptions===undefined))return stale();
+  if(year.terms!==undefined || year.assessmentPeriods!==undefined || year.campusExceptions!==undefined ||
+    year.start!==previous.start || year.end!==previous.end || JSON.stringify(year.week)!==JSON.stringify(previous.week) ||
+    JSON.stringify(year.holidays)!==JSON.stringify(previous.holidays)){
+   const calendarError=academicPeriodError(year,state.campuses);
+   if(calendarError)return academicReply({error:calendarError},400);
+  }
   // Plan limits: growth past the school's plan is refused.
   const blocked=await tenantWriteCheck(selected,
    {students:current.students?.length??0,staff:current.members?.length??0,campuses:current.campuses?.length??0},
@@ -147,6 +162,7 @@ export async function PATCH(request:NextRequest){
    .update({configuration:schoolAdminConfiguration(current,state,user.email),school_name:state.school.name,revision:body.revision+1,updated_at:new Date().toISOString()})
    .eq('id',selected).eq('owner_id',user.id).eq('revision',body.revision).select('revision').maybeSingle();
   if(error?.code==='P0001'&&[
+   'Move or remove scheduled classes on the affected campus before making this a day off.',
    'A custom department or campus with records cannot be removed or change workspace type.',
    'Return all issued stock before disabling Inventory or Issue and Return.',
    'Cancel upcoming bookings before disabling the calendar or removing or moving a booked resource.',

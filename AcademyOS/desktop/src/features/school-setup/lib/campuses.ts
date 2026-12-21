@@ -64,6 +64,8 @@ export function saveCampus(state:State,campus:Campus):State{
 }
 export function removeCampus(state:State,campusId:string):State{
  if(state.campuses[0]?.id===campusId)throw new Error('The primary campus cannot be removed.');
+ if(state.academic.campusExceptions?.some(item=>item.campusId===campusId))
+  throw new Error('Remove this campus’s calendar exceptions in Academic year before removing the campus.');
  return {...state,campuses:state.campuses.filter(campus=>campus.id!==campusId)};
 }
 export function saveCampusWithInCharge(state:State,campus:Campus,person?:CampusInChargeDraft):State{

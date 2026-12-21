@@ -1,4 +1,5 @@
 import { schoolClassName } from '@/features/school-setup/lib/classes';
+import { campusWorkingDay } from '@/features/school-setup/lib/academic-periods';
 import { validSchoolTimezone } from '@/shared/lib/school-timezones';
 import { schoolDate, validTaskDate } from '@/shared/lib/dates';
 import { assignedWorkspaceRoles, type WorkspaceRoleConfiguration } from '@/features/people/lib/workspace-roles';
@@ -33,7 +34,6 @@ export type AttendanceRegister = {
   today: string;
 };
 
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hhmm = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 export function academicTimezone(state: WorkspaceRoleConfiguration) {
@@ -78,12 +78,12 @@ export function validatePeriod(state: WorkspaceRoleConfiguration, value: unknown
   if (period.room.trim().length > 60) throw new Error('Use 60 characters or fewer for the room.');
   if (!periodTeacherSubjects(state, period.classId, period.teacherId).includes(period.subject))
     throw new Error('Choose a teacher assigned to this class and subject.');
-  const {start, end, week, holidays} = state.academic;
-  const weekday = weekdays[new Date(period.date + 'T00:00:00Z').getUTCDay()];
+  const {start, end} = state.academic;
+  const campusId = state.classes?.find(item => item.id === period.classId)?.campusId;
   if ((validTaskDate(start) && period.date < start) || (validTaskDate(end) && period.date > end))
     throw new Error('Choose a date in the school’s academic year.');
-  if ((week.length && !week.includes(weekday)) || holidays.some(holiday => holiday.date === period.date))
-    throw new Error('Choose a school working day.');
+  if (!campusWorkingDay(state.academic, campusId, period.date))
+    throw new Error('Choose a working day for this class’s campus.');
   return {classId: period.classId, teacherId: period.teacherId, subject: period.subject, date: period.date,
     startsAt: period.startsAt, endsAt: period.endsAt, room: period.room.trim()};
 }

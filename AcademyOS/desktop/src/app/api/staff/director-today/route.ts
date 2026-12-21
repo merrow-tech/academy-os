@@ -47,7 +47,9 @@ export async function GET(request: NextRequest) {
         students:cls.studentIds?.filter(id=>studentIds.has(id)).length ?? 0}])),
       teachers:Object.fromEntries(state.members.filter(member=>teacherIds.has(member.id)).map(({id,name})=>[id,name])),
       holidays:state.academic.holidays.filter(holiday=>validTaskDate(holiday.date) && holiday.date>=date && holiday.date<=until)
-        .sort((first,second)=>first.date.localeCompare(second.date)).slice(0,5),
+        .map(({id,date,name})=>({id,date,name})),
+      campusExceptions:state.academic.campusExceptions?.filter(item=>item.date>=date && item.date<=until)
+        .map(({id,campusId,date,name,kind})=>({id,campusId,date,name,kind})),
     };
     return academicReply(snapshot);
   } catch (error) {

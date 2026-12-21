@@ -199,3 +199,13 @@ Apply `migrations/20261215060000_alumni_consent.sql` after student rollover, Adm
 The account shows the graduate’s own **Consent history**. The private `academyos_alumni_consent_events` table records each change with the actor, school, campus, student, link, profile, purpose, revision and time. A contact fingerprint prevents re-adding a withdrawn address manually. Academic records stay unchanged.
 
 Run `node scripts/qa/alumni-consent-db.cjs` with `PGLITE_MODULE` set as above and `node scripts/qa/alumni-consent-api.cjs` from the desktop directory. Run `node scripts/qa/alumni-consent-ui.mjs` against a local preview server on port 3289 with Supabase disabled and Edge installed.
+
+## Academic year and school calendar
+
+Apply `migrations/20261215070000_academic_periods.sql` after the shared school calendar, exams, PTM and student rollover migrations, before deploying the app. Existing years can keep their current dates with no terms, assessment periods or campus exceptions.
+
+In **Academic year**, add terms and select the term for each assessment period. Both end dates are inclusive. Two terms or two assessment periods cannot share a day. An assessment period must fit in its term. Use **Campus exceptions** for a local holiday or an extra working day, including reopening one campus on a school holiday. The reason is visible on that campus’s calendar. Move any scheduled classes before closing a campus.
+
+The workspace save validates the full year. Calendar reads return only the periods intersecting the requested month and the exceptions for visible campuses. The timetable checks each class’s campus. Rollover preserves the previous calendar in the year snapshot and carries the working week into the new year with empty date lists.
+
+From the desktop directory, run `node scripts/academic-timetable-review.cjs`, `node scripts/qa/academic-periods-api.cjs` and `node scripts/qa/academic-periods-db.cjs` with `PGLITE_MODULE` set as above for the database test. Run `node scripts/qa/academic-periods-ui.mjs` with Edge and a local preview server on port 3289 with Supabase disabled.

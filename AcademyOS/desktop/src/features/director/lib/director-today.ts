@@ -1,3 +1,5 @@
+import type {CampusException} from '@/features/school-setup/lib/academic-periods';
+
 export type DailyAttendance = {present: number; late: number; absent: number; excused: number};
 type ClassRecord = {classId: string};
 type TeacherRecord = ClassRecord & {teacherId: string};
@@ -17,7 +19,31 @@ export type DirectorDay = DirectorRecords & {
   classes: Record<string,{name: string; campusId: string | null; students: number}>;
   teachers: Record<string,string>;
   holidays: {id: string; name: string; date: string}[];
+  campusExceptions?: CampusException[];
 };
+
+export function directorHolidays(day: Pick<DirectorDay,'holidays'|'campusExceptions'|'campuses'>, campusId: string) {
+  const campuses = new Map(day.campuses.filter(c=>!campusId || c.id===campusId).map(c=>[c.id,c.name]));
+  const openings = new Map<string,string[]>();
+  const holidays: DirectorDay['holidays'] = [];
+  for (const item of day.campusExceptions ?? []) {
+    const campus = campuses.get(item.campusId);
+    if (!campus) continue;
+    if (item.kind==='holiday')
+      holidays.push({id:'campus-'+item.id,date:item.date,name:campusId?item.name:campus+' · '+item.name});
+    else {
+      const open = openings.get(item.date) ?? [];
+      open.push(campus);
+      openings.set(item.date,open);
+    }
+  }
+  for (const holiday of day.holidays) {
+    const open = openings.get(holiday.date);
+    if (!open) holidays.push(holiday);
+    else if (open.length<campuses.size) holidays.push({...holiday,name:holiday.name+' (open at '+open.join(', ')+')'});
+  }
+  return holidays.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+}
 export type DirectorAbsences = {className: string; students: {id: string; name: string; admissionNo: string}[]};
 
 export const emptyAttendance = (): DailyAttendance => ({present:0,late:0,absent:0,excused:0});

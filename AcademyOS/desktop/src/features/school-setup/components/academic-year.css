@@ -28,7 +28,7 @@
   gap: 8px;
   margin-block-end: 16px;
 }
-.academic-card-heading > div { display: flex; align-items: center; gap: 6px; }
+.academic-card-heading > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .academic-card-heading h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.012em; }
 .academic-count-chip {
   padding: 2px 8px;
@@ -172,12 +172,46 @@
 .academic-holiday-fields .button { justify-self: start; }
 .academic-completion { display: flex; justify-content: flex-end; }
 
+.academic-date-help, .academic-date-editor > p:not(.academic-error), .academic-period-range {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.academic-periods, .academic-periods ul { margin: 0; padding: 0; list-style: none; }
+.academic-periods { margin-block-start: 14px; }
+.academic-periods > li { padding-block: 9px; }
+.academic-periods > li + li { border-top: 1px solid var(--app-line); }
+.academic-periods > li:last-child { padding-block-end: 0; }
+.academic-periods ul { margin: 8px 0 8px 5px; padding-inline-start: 14px; border-inline-start: 2px solid var(--academic-selected-line); }
+.academic-periods ul li + li { margin-block-start: 12px; }
+.academic-period-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.academic-period-row > :first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.academic-period-row strong { color: var(--app-text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.academic-period-label { color: var(--app-accent-hover); font-size: 12px; font-weight: 550; }
+.academic-period-range { flex-basis: 100%; font-variant-numeric: tabular-nums; }
+.academic-period-range time { white-space: nowrap; }
+.academic-date-buttons, .academic-date-actions { display: flex; align-items: center; justify-content: end; }
+.academic-date-buttons { gap: 8px; flex-wrap: wrap; }
+.academic-date-actions .academic-quiet { color: var(--app-accent-hover); }
+.academic-date-actions .app-icon-button:hover { color: var(--app-danger); }
+.academic-date-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.academic-date-editor .field { min-width: 0; margin: 0; }
+.academic-date-editor .field :is(input, select) { width: 100%; min-width: 0; }
+.academic-date-editor .academic-error { overflow-wrap: anywhere; }
+.academic-date-editor .academic-date-buttons { padding-top: 14px; border-top: 1px solid var(--app-line); }
+
 .academic-summary { display: grid; gap: 16px; }
 .academic-summary header { display: flex; align-items: center; gap: 10px; }
 .academic-summary h2 { margin: 0; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .academic-summary p { margin: 4px 0 0; color: var(--app-muted); font-size: 13px; }
 .academic-timeline { height: 6px; position: relative; margin-inline: 3px; border-radius: 999px; background: var(--app-subtle); }
+.academic-timeline i { position: absolute; inset-block: 0; border-radius: inherit; background: color-mix(in srgb, var(--app-accent) 38%, transparent); }
 .academic-timeline span { position: absolute; width: 6px; height: 6px; translate: -50% 0; border-radius: 50%; background: var(--app-accent); }
+.academic-calendar-counts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--app-muted); font-size: 13px; }
+.academic-calendar-counts span { display: flex; justify-content: space-between; gap: 6px; }
+.academic-calendar-counts strong { font-weight: 600; color: var(--app-text); font-variant-numeric: tabular-nums; }
 .academic-summary dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .academic-summary dl > div { padding: 8px; border: 1px solid var(--app-line); border-radius: 10px; }
 .academic-summary dt { color: var(--app-muted); font-size: 12px; }
@@ -214,7 +248,7 @@
   pointer-events: auto;
 }
 .academic-save-bar:has(.academic-error) { border-radius: var(--app-radius); }
-.academic-save-bar .academic-error { flex-basis: 100%; padding: 4px 8px 0 0; }
+.academic-save-bar .academic-error { flex-basis: 100%; padding: 4px 8px 0 0; overflow-wrap: anywhere; }
 .academic-save-bar[data-saved="true"] { width: auto; min-width: 120px; justify-content: center; padding-inline: 16px; }
 .academic-save-status, .academic-save-actions { display: flex; align-items: center; gap: 7px; }
 .academic-save-status { font-size: 13px; font-weight: 550; }
@@ -242,11 +276,12 @@
   .academic-rail { grid-area: 1 / 2; position: sticky; top: 12px; }
   .academic-card { padding: 24px; }
   .academic-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .academic-calendar-counts { flex-direction: column; }
 }
 @media (width >= 1280px) { .academic-layout { grid-template-columns: minmax(0, 1fr) 320px; } }
 @media (width < 1024px) {
   .academic-summary { padding: 0; border: 0; box-shadow: none; }
-  .academic-summary :is(header, .academic-timeline) { display: none; }
+  .academic-summary :is(header, .academic-timeline, .academic-timeline-caption) { display: none; }
   .academic-summary dl > div { background: var(--app-subtle); }
   .academic-summary dd { font-size: 20px; }
 }
@@ -268,6 +303,9 @@
   }
   .academic-save-bar[data-saved="true"] { width: 100%; }
   .academic-save-actions .button, .academic-save-actions .academic-quiet { padding-inline: 8px; }
+  .academic-periods ul { margin-left: 0; padding-inline-start: 8px; }
+  .academic-period-row { align-items: start; }
+  .academic-date-editor .field :is(input, select) { font-size: 16px; }
 }
 @media (hover: hover) and (pointer: fine) {
   .academic-holiday-remove { opacity: 0; }

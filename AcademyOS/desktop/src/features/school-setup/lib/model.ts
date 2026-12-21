@@ -9,6 +9,7 @@ import {canteenRole} from '@/features/canteen/lib/canteen';
 import {alumniRole} from '@/features/alumni/lib/alumni-outreach';
 import {uniformBookStoreRole} from '@/features/store/lib/uniform-book-store';
 import type {ParentTeacherReplyHours} from '@/features/communications/lib/parent-teacher-messages';
+import type {AcademicTerm,AssessmentPeriod,CampusException} from './academic-periods';
 import type {SchoolAchievement} from './school-achievements';
 import type {StaffTask,TaskAttachment} from '@/features/staff-shell/lib/staff-tasks';
 import type {DepartmentRecord} from './department-workspaces';
@@ -26,7 +27,10 @@ export type SchoolClass={
 export type Member={departmentId?:string;id:string;name:string;email:string;role:string;photo?:TaskAttachment;additionalRoles?:AdditionalWorkspaceRole[];status:'Active'|'Invited'|'Revoked'};
 export type Student={id:string;name:string;admissionNo:string;grade:string;graduatedOn?:string};
 export type School={name:string;legalName:string;slug:string;email:string;phone:string;board:string;timezone:string;language:string;address:string};
-export type Academic={name:string;start:string;end:string;grades:string[];subjects:string[];week:string[];holidays:{id:string;name:string;date:string}[]};
+export type Academic={
+ name:string;start:string;end:string;grades:string[];subjects:string[];week:string[];holidays:{id:string;name:string;date:string}[];
+ terms?:AcademicTerm[];assessmentPeriods?:AssessmentPeriod[];campusExceptions?:CampusException[];
+};
 export type Brand={logo?:TaskAttachment;color:string;initials:string;dateFormat:string;numberFormat:string;receiptPrefix:string;reportPrefix:string;parentPortal:boolean;studentPortal:boolean;studentPortalMinGrade?:number};
 export type State={version:1;parentTeacherReplyHours?:ParentTeacherReplyHours|null;departmentRecords?:DepartmentRecord[];achievements?:SchoolAchievement[];staffTasks?:StaffTask[];departments?:Department[];classes?:SchoolClass[];school:School;campuses:Campus[];academic:Academic;members:Member[];students:Student[];brand:Brand;completed:string[];checks:string[];domain:string;domainVerified:boolean;activated:boolean;pause:boolean;deletionScheduled:boolean;retentionHold:boolean;activity:{id:string;text:string;recordedAt?:string}[]};
 export const initialState:State={version:1,school:{name:'Greenfield School',legalName:'Greenfield Education Society',slug:'greenfield',email:'office@greenfield.example',phone:'+91 98765 43210',board:'CBSE',timezone:'Asia/Kolkata',language:'English',address:'42, Lake Road, Bengaluru, Karnataka'},campuses:[{id:'c1',name:'Main campus',city:'Bengaluru',code:'MAIN'},{id:'c2',name:'North campus',city:'Bengaluru',code:'NORTH'}],academic:{name:'2026–27',start:'2026-06-01',end:'2027-03-31',grades:['Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6'],subjects:['English','Mathematics','Science','Social Studies'],week:['Mon','Tue','Wed','Thu','Fri'],holidays:[{id:'h1',name:'Winter break begins',date:'2026-12-24'}]},members:[{id:'m3',name:'Arjun Rao',email:'arjun@greenfield.example',role:'Finance',status:'Invited'}],students:[{id:'s1',name:'Aarav Mehta',admissionNo:'GF-001',grade:'Grade 6'},{id:'s2',name:'Anika Patel',admissionNo:'GF-002',grade:'Grade 3'}],brand:{color:'#28654f',initials:'GF',dateFormat:'DD MMM YYYY',numberFormat:'Indian (1,00,000)',receiptPrefix:'RCPT',reportPrefix:'RPT',parentPortal:true,studentPortal:true},completed:['school'],checks:[],domain:'',domainVerified:false,activated:false,pause:false,deletionScheduled:false,retentionHold:false,activity:[{id:'a1',text:'School profile prepared'},{id:'a2',text:'Main campus and North campus added'},{id:'a3',text:'2026–27 academic year drafted'}]};

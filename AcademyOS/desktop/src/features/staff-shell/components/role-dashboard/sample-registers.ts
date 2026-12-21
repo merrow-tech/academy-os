@@ -3,7 +3,7 @@ import {addDays} from '@/features/teacher/lib/model';
 import {vehicleDates,type TransportExpiry} from '@/features/transport/lib/transport';
 import type {SampleAcademicSource} from '@/shared/hooks/use-academic-resource';
 import {departmentMetrics,type DepartmentMetric} from '../../lib/department-metrics';
-import {sampleCampuses as campuses,sampleClasses,sampleDate as today,sampleNotice,samplePeriods,sampleStaff,sampleStudents,sampleZone as timezone} from './sample-school';
+import {sampleAcademic,sampleCampuses as campuses,sampleClasses,sampleDate as today,sampleNotice,samplePeriods,sampleStaff,sampleStudents,sampleZone as timezone} from './sample-school';
 
 type Fields = Record<string, unknown>;
 type Row = Fields & {id:string};
@@ -431,9 +431,19 @@ export function createSampleAcademicSource(): SampleRegisters {
       case '/api/staff/school-calendar':
       case '/api/family/school-calendar': {
         const month=params.get('month')||today.slice(0,7);
-        return {month,today,timezone,campuses,academic:{name:'2026–27',start:'2026-06-01',end:'2027-03-31'},
-          holidays:[{id:'break',name:'Winter break begins',date:'2026-12-24'}].filter(row=>row.date.startsWith(month)),
-          events:data.events.filter(row=>String(row.date).startsWith(month)&&(path!=='/api/family/school-calendar'||row.kind!=='staff_meeting'))};
+        const family=path==='/api/family/school-calendar';
+        const student=sampleStudents.find(row=>row.id===params.get('link'));
+        const campusId=sampleClasses.find(row=>row.id===student?.classId)?.campusId;
+        if(family&&!campusId) throw notAvailable();
+        const {name,start,end,terms,assessmentPeriods,campusExceptions,holidays}=sampleAcademic;
+        const intersects=({start,end}:{start:string;end:string})=>start.slice(0,7)<=month&&end.slice(0,7)>=month;
+        return {month,today,timezone,campuses:family?[]:campuses,academic:{name,start,end},
+          terms:terms.filter(intersects),assessmentPeriods:assessmentPeriods.filter(intersects),
+          campusExceptions:campusExceptions.filter(row=>row.date.startsWith(month)&&(!family||row.campusId===campusId))
+            .map(row=>({...row,campusName:campusName(row.campusId)})),
+          holidays:holidays.filter(row=>row.date.startsWith(month)),
+          events:data.events.filter(row=>String(row.date).startsWith(month)&&
+            (!family||(row.kind!=='staff_meeting'&&(!row.campusId||row.campusId===campusId))))};
       }
       case '/api/family':
       case '/api/staff/department-notices':

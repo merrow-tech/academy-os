@@ -4,6 +4,7 @@ import {SampleAcademicContext,type SampleAcademicSource} from '@/shared/hooks/us
 import {createSampleAcademicSource} from '@/features/staff-shell/components/role-dashboard/sample-registers';
 import {sampleWorkspace} from '@/features/staff-shell/components/role-dashboard/sample-school';
 import {TransportIncidentInbox} from '@/features/transport/components/transport-incidents';
+import {SchoolCalendar} from '@/features/academics/components/school-calendar';
 import {useState,useSyncExternalStore,type ReactNode} from 'react';
 import {AccountProfile} from '@/features/account/components/account-profile';
 import {DirectorDayView, type DirectorDaySection} from '@/features/director/components/director-today';
@@ -14,7 +15,8 @@ import {previewDirectorDay, readPreviewAbsences} from './director-preview-data';
 import '@/app/director/director.css';
 
 const previewPrefix = '#director-preview-';
-const previewSections:ReadonlySet<string> = new Set<DirectorDaySection|'transport-incidents'>(['transport-incidents','today','classes-today','attendance-by-campus','teacher-activity']);
+type PreviewSection = DirectorDaySection|'transport-incidents'|'school-calendar';
+const previewSections:ReadonlySet<string> = new Set<PreviewSection>(['school-calendar','transport-incidents','today','classes-today','attendance-by-campus','teacher-activity']);
 const relatedPreviews:Record<string,string> = {
   'marks-windows':'exams',
   'assigned-work':'academic-head',
@@ -48,7 +50,7 @@ export function ProductPreview({previewActions,sample}:{previewActions?:ReactNod
   const {theme} = useTheme();
   const hash = useSyncExternalStore(subscribeToLocation,()=>window.location.hash,()=>'');
   const [sectionName,search] = hash.startsWith(previewPrefix)?hash.slice(previewPrefix.length).split('?'):[];
-  const section = previewSections.has(sectionName)?sectionName as DirectorDaySection|'transport-incidents':'today';
+  const section = previewSections.has(sectionName)?sectionName as PreviewSection:'today';
   const query = new URLSearchParams(search);
 
   return <WorkspaceNavigationShell label="Director workspace preview" school="Greenfield School" year="2026–27 · Term 2"
@@ -56,8 +58,9 @@ export function ProductPreview({previewActions,sample}:{previewActions?:ReactNod
       <AccountProfile name="Riya Shah" role="Director" school="Greenfield School" academicYear="2026–27" readOnly sessionActions={previewActions}/>
     }>
     <div className="director-page">
-      {section==='transport-incidents'?<SampleAcademicContext.Provider value={source}>
-        <TransportIncidentInbox workspaceId={sampleWorkspace} audience="director"/>
+      {section==='transport-incidents'||section==='school-calendar'?<SampleAcademicContext.Provider value={source}>
+        {section==='school-calendar'?<SchoolCalendar workspaceId={sampleWorkspace}/>:
+          <TransportIncidentInbox workspaceId={sampleWorkspace} audience="director"/>}
       </SampleAcademicContext.Provider>:<DirectorDayView key={hash} day={previewDirectorDay} section={section} campus={query.get('campus')??undefined}
         teacher={query.get('teacher')??undefined} initialFilter={query.get('view')??undefined}
         previewHref={sectionHref} readAbsences={readPreviewAbsences}/> }

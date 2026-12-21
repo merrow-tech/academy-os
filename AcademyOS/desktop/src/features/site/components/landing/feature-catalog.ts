@@ -51,8 +51,8 @@ export const featureGroups:LandingFeatureGroup[]=[
   id:'learning',name:'Learning with a clear plan',label:'Learning',icon:'book',
   description:'Set the year in motion, then build towards connected learning.',
   features:[
-   {id:'academic-foundations',name:'Academic foundations',description:'School year dates, grades, subjects, teaching days and holidays.',status:'available'},
-   {id:'curriculum',name:'Curriculum & academic planning',description:'Terms, class groups, teacher allocations, board profiles and published calendars.',status:'planned'},
+   {id:'academic-foundations',name:'Academic foundations',description:'Terms, assessment periods, grades, subjects, school holidays and campus working days.',status:'available'},
+   {id:'curriculum',name:'Curriculum & academic planning',description:'Class groups, teacher allocations, board profiles and published calendars.',status:'planned'},
    {id:'timetables',name:'Timetables & substitutions',description:'Class schedules, room and teacher conflict checks, cover assignments and timetable sharing.',status:'planned'},
    {id:'learning-workflows',name:'Teaching, homework & learning',description:'Lesson plans, assignments, student submissions, feedback, learning resources and quizzes.',status:'planned'},
    {id:'examinations',name:'Examinations & report cards',description:'Assessment rules, exam schedules, marks entry, moderation and published report cards.',status:'planned'},

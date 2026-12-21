@@ -1,5 +1,6 @@
 import type {CalendarExam} from '@/features/exams/lib/exam-datesheets';
 import type {CalendarMeeting} from '@/features/communications/lib/parent-teacher-meetings';
+import type {AcademicTerm,AssessmentPeriod,CampusException} from '@/features/school-setup/lib/academic-periods';
 import {validTaskDate} from '@/shared/lib/dates';
 
 export const firstCalendarMonth='1900-01';
@@ -13,6 +14,9 @@ export type CalendarEventInput={
 export type SchoolCalendarEvent=CalendarEventInput & {id:string;revision:number;campusName:string|null};
 export type SchoolCalendarData={
   academic:{name:string|null;start:string|null;end:string|null};
+  terms?:AcademicTerm[];
+  assessmentPeriods?:AssessmentPeriod[];
+  campusExceptions?:(CampusException & {campusName:string})[];
   holidays:{id:string;name:string;date:string}[];
   events:SchoolCalendarEvent[];
   exams?:CalendarExam[];
