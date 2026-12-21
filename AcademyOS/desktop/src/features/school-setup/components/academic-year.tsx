@@ -3,11 +3,14 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { id, type Academic } from '@/features/school-setup/lib/model';
-import { academicPeriodError } from '@/features/school-setup/lib/academic-periods';
+import { academicPeriodError, type AcademicTerm } from '@/features/school-setup/lib/academic-periods';
+import { academicLockError, lockedPeriodOn, saveDemoPeriods, type PeriodKind } from '../lib/academic-locks';
 import { canonicalSubject, normalizeSubject } from '@/features/school-setup/lib/subject-suggestions';
 import { DashIcon as Icon } from '@/shared/ui/dashboard-icons';
 import { useSetup } from './setup-context';
 import { AcademicDateEditor, type DateEditor } from './academic-date-editor';
+import { PeriodHistory, PeriodLockDialog, PeriodStatus } from './academic-period-locks';
+import { usePeriodLocks } from './use-period-locks';
 import { SubjectAutocomplete } from './subject-autocomplete';
 import { Field } from '@/shared/ui/primitives';
 import { AnimatedCount } from '@/shared/ui/animated-count';
@@ -109,6 +112,7 @@ function YearSummary({ draft, children }: { draft: Academic; children:ReactNode 
 
 export function AcademicsScreen() {
   const { state, update, saving, storageError, cloud, workspaceId, syncCloud } = useSetup();
+  const { today, busy, changeLock, readHistory } = usePeriodLocks();
   const [draftBase, setDraftBase] = useState(state.academic);
   const [draft, setDraft] = useState<Academic>(state.academic);
   const [subject, setSubject] = useState('');
@@ -117,6 +121,7 @@ export function AcademicsScreen() {
   const [holiday, setHoliday] = useState(emptyHoliday);
   const [addingHoliday, setAddingHoliday] = useState(false);
   const [editor, setEditor] = useState<DateEditor>();
+  const [lockTarget, setLockTarget] = useState<{ kind: PeriodKind; period: AcademicTerm; base: Academic }>();
   const [blockedTerm, setBlockedTerm] = useState<string>();
   const editorTrigger = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
@@ -137,9 +142,10 @@ export function AcademicsScreen() {
   const invalidRange = !!draft.start && !!draft.end && draft.start >= draft.end;
   const terms = draft.terms ?? [];
   const assessments = draft.assessmentPeriods ?? [];
+  const hasOpenTerm = terms.some(term => !term.lockedAt);
   const exceptions = draft.campusExceptions ?? [];
   const validYear = !!draft.start && !!draft.end && !invalidRange;
-  const calendarError = validYear ? academicPeriodError(draft, state.campuses) : null;
+  const calendarError = validYear ? academicLockError(state.academic, draft) ?? academicPeriodError(draft, state.campuses) : null;
   const saveFinished = saveRequested && !saving && !storageError;
   const showSaved = saveFinished && !dirty;
   const showSaveBar = dirty || saving || showSaved || !!error || (storageError && saveRequested);
@@ -190,7 +196,7 @@ export function AcademicsScreen() {
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (saving || storageError || changedElsewhere || editor || pendingHoliday || calendarError) return;
+    if (saving || busy || storageError || changedElsewhere || editor || lockTarget || pendingHoliday || calendarError) return;
     let next = draft;
     const pending = canonicalSubject(subject);
     if (pending) {
@@ -221,7 +227,7 @@ export function AcademicsScreen() {
     setDraft(next);
     setSaveRequested(true);
     update(current => ({
-      ...current, academic: next, completed: Array.from(new Set([...current.completed, 'academics'])),
+      ...(cloud ? current : saveDemoPeriods(current, next)), academic: next, completed: Array.from(new Set([...current.completed, 'academics'])),
     }), 'Academic foundations saved.');
   }
 
@@ -231,13 +237,25 @@ export function AcademicsScreen() {
     setEditor(entry);
   }
 
-  function dateActions(entry: DateEditor, remove: () => void, linked = false) {
+  function dateActions(entry: DateEditor, remove: () => void, linked = false, parent?: AcademicTerm) {
+    const { kind, initial } = entry;
+    if (!initial) return null;
+    const locked = kind === 'exception' ? !!lockedPeriodOn(draft, initial.date) : !!(initial.lockedAt || parent?.lockedAt);
     return <div className="academic-date-actions">
-      <button type="button" className="academic-quiet" aria-label={'Edit ' + entry.initial?.name}
-        disabled={saving || !validYear} onClick={event => openEditor(event.currentTarget, entry)}>Edit</button>
-      <button type="button" className="app-icon-button" aria-label={'Remove ' + entry.initial?.name}
-        disabled={saving} onClick={() => {
-          if (linked) { setBlockedTerm(entry.initial?.id); return; }
+      {kind !== 'exception' && !parent?.lockedAt && (locked || initial.end < today) &&
+        <button type="button" className="academic-quiet academic-lock-action" aria-haspopup="dialog"
+          aria-label={(locked ? 'Reopen ' : 'Lock ') + initial.name}
+          disabled={busy || saving || storageError || dirty || changedElsewhere}
+          onClick={event => {
+            setBlockedTerm(undefined);
+            editorTrigger.current = event.currentTarget;
+            setLockTarget({ kind, period: initial, base: state.academic });
+          }}>{locked ? 'Reopen' : 'Lock'}</button>}
+      <button type="button" className="academic-quiet" aria-label={'Edit ' + initial.name}
+        disabled={locked || saving || !validYear} onClick={event => openEditor(event.currentTarget, entry)}>Edit</button>
+      <button type="button" className="app-icon-button" aria-label={'Remove ' + initial.name}
+        disabled={locked || saving} onClick={() => {
+          if (linked) { setBlockedTerm(initial.id); return; }
           setBlockedTerm(undefined);
           setError('');
           remove();
@@ -260,11 +278,12 @@ export function AcademicsScreen() {
 
   const holidayOutsideYear = holiday.date < draft.start || holiday.date > draft.end;
   const duplicateHoliday = draft.holidays.some(item => item.date === holiday.date);
+  const holidayLock = holiday.date && lockedPeriodOn(draft, holiday.date);
   const saveMessage = storageError ? 'Changes could not be saved.' : saving ? 'Saving changes…' : showSaved ? 'Saved' : 'Unsaved changes';
   return <div className="academic-layout">
     <YearSummary draft={draft}>
       {workspaceId && <StudentRollover key={workspaceId} workspaceId={workspaceId} access="owner"
-        disabled={dirty||saving||storageError} sample={!cloud?sampleRegister(state):undefined}
+        disabled={dirty||saving||busy||storageError} sample={!cloud?sampleRegister(state):undefined}
         onApplied={async()=>{
           try {
             const workspace = await loadCloudWorkspace();
@@ -281,7 +300,7 @@ export function AcademicsScreen() {
         }}/>}
       {dirty&&<p className="muted small">Save or discard changes before planning promotions.</p>}
     </YearSummary>
-    <form className="academic-form" id={formId} onSubmit={save}>
+    <form className="academic-form" id={formId} onSubmit={save} inert={busy}>
       <AcademicCard id="academic-year-heading" title="Year">
         <div className="academic-fields">
           <div className="academic-field-wide"><Field label="Academic year name"><input required maxLength={40} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })}/></Field></div>
@@ -300,30 +319,40 @@ export function AcademicsScreen() {
       <AcademicCard id="academic-terms-heading" title="Terms & assessments" action={<>
         <button type="button" className="academic-quiet" disabled={!validYear || saving}
           onClick={event => openEditor(event.currentTarget, { kind: 'term' })}><Icon name="plus" size={16}/>Add term</button>
-        {terms.length > 0 && <button type="button" className="academic-quiet" disabled={!validYear || saving}
+        {terms.length > 0 && <button type="button" className="academic-quiet" disabled={!validYear || saving || !hasOpenTerm}
           onClick={event => openEditor(event.currentTarget, { kind: 'assessment' })}><Icon name="plus" size={16}/>Add assessment period</button>}
       </>}>
         <p className="academic-date-help">{!validYear ? 'Set the start and end of your year first.' :
           !terms.length ? 'Add your first term, then schedule assessment periods within it.' :
-          'These dates appear on the shared calendar for all campuses.'}</p>
+          'These dates appear on all campus calendars. You can lock a period after its last day.'}</p>
+        {terms.length > 0 && !hasOpenTerm && <p className="academic-date-help">Reopen a term before adding an assessment.</p>}
         {terms.length > 0 && <ul className="academic-periods">
           {terms.map(term => {
             const linked = assessments.filter(period => period.termId === term.id);
             return <li key={term.id}>
               <div className="academic-period-row">
-                <div><strong>{term.name}</strong>{dateRange(term.start, term.end)}</div>
+                <div><strong>{term.name}</strong><PeriodStatus period={term}/>{dateRange(term.start, term.end)}</div>
                 {dateActions({ kind: 'term', initial: term }, () => setDraft({ ...draft, terms: terms.filter(item => item.id !== term.id) }), !!linked.length)}
               </div>
               {linked.length > 0 && blockedTerm === term.id && <p className="academic-error" role="alert">Move or remove the assessment periods in this term before removing it.</p>}
               {linked.length > 0 && <ul aria-label={`Assessment periods in ${term.name}`}>
                 {linked.map(period => <li key={period.id} className="academic-period-row">
-                  <div><span className="academic-period-label">Assessment</span><strong>{period.name}</strong>{dateRange(period.start, period.end)}</div>
-                  {dateActions({ kind: 'assessment', initial: period }, () => setDraft({ ...draft, assessmentPeriods: assessments.filter(item => item.id !== period.id) }))}
+                  <div>
+                    <span className="academic-period-label">Assessment</span><strong>{period.name}</strong>
+                    <PeriodStatus period={period} parent={term}/>
+                    {dateRange(period.start, period.end)}
+                    {period.lockedAt && term.lockedAt && <span className="academic-date-help">Reopen the term first, then this assessment.</span>}
+                  </div>
+                  {dateActions({ kind: 'assessment', initial: period }, () => setDraft({ ...draft, assessmentPeriods: assessments.filter(item => item.id !== period.id) }), false, term)}
                 </li>)}
               </ul>}
             </li>;
           })}
         </ul>}
+        <div className="academic-period-footer">
+          <PeriodHistory key={workspaceId} readHistory={readHistory} timezone={state.school.timezone}/>
+          {dirty && terms.length > 0 && <p className="academic-date-help">Save or discard changes before locking or reopening a period.</p>}
+        </div>
       </AcademicCard>
       <AcademicCard id="academic-grades-heading" title="Grades" action={<>
         <span className="academic-count-chip">{draft.grades.length} selected</span>
@@ -360,12 +389,16 @@ export function AcademicsScreen() {
       <AcademicCard id="academic-holidays-heading" title="School holidays & breaks" action={draft.holidays.length > 0 && !addingHoliday &&
         <button type="button" className="academic-quiet" onClick={() => setAddingHoliday(true)}><Icon name="plus" size={16}/>Add holiday</button>}>
         {draft.holidays.length ? <ul className="academic-holidays">
-          {draft.holidays.map(holiday => <li key={holiday.id}>
-            <time dateTime={holiday.date}>{formatDate(holiday.date)}</time><strong>{holiday.name}</strong>
-            <button type="button" className="app-icon-button academic-holiday-remove" aria-label={`Remove ${holiday.name}`} onClick={() => setDraft(current => ({
-              ...current, holidays: current.holidays.filter(item => item.id !== holiday.id),
-            }))}><Icon name="close" size={16}/></button>
-          </li>)}
+          {draft.holidays.map(holiday => {
+            const lock = lockedPeriodOn(draft, holiday.date);
+            return <li key={holiday.id}>
+              <time dateTime={holiday.date}>{formatDate(holiday.date)}</time><strong>{holiday.name}
+                {lock && <span className="academic-locked-day">Locked by {lock.name}</span>}</strong>
+              <button type="button" className="app-icon-button academic-holiday-remove" disabled={!!lock} aria-label={`Remove ${holiday.name}`} onClick={() => setDraft(current => ({
+                ...current, holidays: current.holidays.filter(item => item.id !== holiday.id),
+              }))}><Icon name="close" size={16}/></button>
+            </li>;
+          })}
         </ul> : !addingHoliday && <div className="academic-holiday-empty">
           <span><Icon name="calendar" size={22}/></span><p>No school holidays yet</p>
           <button type="button" className="academic-quiet" onClick={() => setAddingHoliday(true)}><Icon name="plus" size={16}/>Add holiday</button>
@@ -373,12 +406,13 @@ export function AcademicsScreen() {
         {addingHoliday && <div className="academic-holiday-fields">
           <Field label="Holiday name"><input ref={holidayName} value={holiday.name} maxLength={60} onChange={event => setHoliday({ ...holiday, name: event.target.value })} placeholder="e.g. Founders’ Day"/></Field>
           <DateField label="Date" min={draft.start} max={draft.end} value={holiday.date} onChange={event => setHoliday({ ...holiday, date: event.target.value })}/>
-          {holiday.date && (holidayOutsideYear || duplicateHoliday) && <p className="academic-error academic-field-wide" role="alert">
-            {duplicateHoliday ? 'There’s already a school holiday on this date.' : 'Choose a date within this academic year.'}
+          {holiday.date && (holidayOutsideYear || duplicateHoliday || holidayLock) && <p className="academic-error academic-field-wide" role="alert">
+            {holidayLock ? 'Reopen ' + holidayLock.name + ' before adding a holiday on this date.' :
+              duplicateHoliday ? 'There’s already a school holiday on this date.' : 'Choose a date within this academic year.'}
           </p>}
           <div className="academic-date-buttons academic-field-wide">
             <button type="button" className="academic-quiet" onClick={() => { setHoliday(emptyHoliday); setAddingHoliday(false); }}>Cancel</button>
-            <button type="button" className="button" disabled={!holiday.name.trim() || !holiday.date || holidayOutsideYear || duplicateHoliday} onClick={() => {
+            <button type="button" className="button" disabled={!holiday.name.trim() || !holiday.date || holidayOutsideYear || duplicateHoliday || !!holidayLock} onClick={() => {
               setDraft(current => ({ ...current, holidays: [...current.holidays, { ...holiday, name: holiday.name.trim(), id: id() }] }));
               setHoliday(emptyHoliday);
               setAddingHoliday(false);
@@ -392,20 +426,27 @@ export function AcademicsScreen() {
         <p className="academic-date-help">{!state.campuses.length ? 'Add a campus first.' : !validYear ? 'Set the start and end of your year first.' :
           'Mark a holiday or an extra working day for one campus. Other campuses keep their usual schedule.'}</p>
         {exceptions.length > 0 && <ul className="academic-periods">
-          {exceptions.map(item => <li key={item.id} className="academic-period-row">
-            <div>
-              <strong>{state.campuses.find(campus => campus.id === item.campusId)?.name ?? 'Missing campus'}</strong>
-              <span className="academic-period-label">{item.kind === 'holiday' ? 'Holiday' : 'Extra working day'}</span>
-              <span className="academic-period-range"><time dateTime={item.date}>{formatDate(item.date)}</time> · {item.name}</span>
-            </div>
-            {dateActions({ kind: 'exception', initial: item }, () => setDraft({ ...draft, campusExceptions: exceptions.filter(value => value.id !== item.id) }))}
-          </li>)}
+          {exceptions.map(item => {
+            const lock = lockedPeriodOn(draft, item.date);
+            return <li key={item.id} className="academic-period-row">
+              <div>
+                <strong>{state.campuses.find(campus => campus.id === item.campusId)?.name ?? 'Missing campus'}</strong>
+                <span className="academic-period-label">{item.kind === 'holiday' ? 'Holiday' : 'Extra working day'}</span>
+                <span className="academic-period-range"><time dateTime={item.date}>{formatDate(item.date)}</time> · {item.name}</span>
+                {lock && <span className="academic-locked-day">Locked by {lock.name}</span>}
+              </div>
+              {dateActions({ kind: 'exception', initial: item }, () => setDraft({ ...draft, campusExceptions: exceptions.filter(value => value.id !== item.id) }))}
+            </li>;
+          })}
         </ul>}
       </AcademicCard>
       {!completed && !showSaveBar && <div className="academic-completion">
         <button type="submit" className="button" disabled={storageError || !!calendarError}>Save & complete step<Icon name="check" size={16}/></button>
       </div>}
     </form>
+    {lockTarget && <PeriodLockDialog kind={lockTarget.kind} period={lockTarget.period} changeLock={changeLock}
+      returnFocus={editorTrigger} onClose={() => setLockTarget(undefined)}
+      stale={JSON.stringify(lockTarget.base) !== JSON.stringify(state.academic)}/>}
     {editor && <AcademicDateEditor editor={editor} academic={draft} campuses={state.campuses} returnFocus={editorTrigger}
       onClose={() => setEditor(undefined)} onApply={next => { setDraft(next); setError(''); setEditor(undefined); }}/>}
     <div className="academic-save-position">
@@ -423,7 +464,7 @@ export function AcademicsScreen() {
           </span>
           {!showSaved && <div className="academic-save-actions">
             <button type="button" className="academic-quiet" disabled={saving || (!!storageError && saveRequested)} onClick={discard}>Discard</button>
-            <button type="submit" form={formId} className="button primary" disabled={saving || storageError || changedElsewhere || pendingHoliday || !!calendarError} aria-busy={saving}>
+            <button type="submit" form={formId} className="button primary" disabled={saving || busy || storageError || changedElsewhere || pendingHoliday || !!calendarError} aria-busy={saving}>
               {saving ? 'Saving…' : 'Save changes'}{saving && <RainbowLoader size="inline"/>}
             </button>
           </div>}

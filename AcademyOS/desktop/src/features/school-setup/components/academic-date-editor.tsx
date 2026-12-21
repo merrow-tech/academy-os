@@ -5,6 +5,7 @@ import { id, type Academic, type Campus } from '@/features/school-setup/lib/mode
 import { academicPeriodError, type AcademicTerm, type AssessmentPeriod, type CampusException } from '@/features/school-setup/lib/academic-periods';
 import { Field, Modal } from '@/shared/ui/primitives';
 import { RecordDate } from '@/shared/ui/record-facts';
+import { academicLockError } from '../lib/academic-locks';
 
 export type DateEditor =
   | { kind: 'term'; initial?: AcademicTerm }
@@ -27,7 +28,7 @@ export function AcademicDateEditor({ editor, academic, campuses, returnFocus, on
 }) {
   const { initial, kind } = editor;
   const terms = academic.terms ?? [];
-  const [termId, setTermId] = useState(kind === 'assessment' ? initial?.termId ?? terms[0]?.id : '');
+  const [termId, setTermId] = useState(kind === 'assessment' ? initial?.termId ?? terms.find(term => !term.lockedAt)?.id ?? '' : '');
   const [error, setError] = useState('');
   const title = (initial ? 'Edit ' : 'Add ') + labels[kind];
   const bounds = kind === 'assessment' ? terms.find(term => term.id === termId) ?? academic : academic;
@@ -50,7 +51,7 @@ export function AcademicDateEditor({ editor, academic, campuses, returnFocus, on
         ? { ...academic, terms: replace(terms, range, row => row.start) }
         : { ...academic, assessmentPeriods: replace(academic.assessmentPeriods, { ...range, termId }, row => row.start) };
     }
-    const issue = academicPeriodError(next, campuses);
+    const issue = academicLockError(academic, next) ?? academicPeriodError(next, campuses);
     if (issue) { setError(issue); return; }
     onApply(next);
   }
@@ -59,7 +60,9 @@ export function AcademicDateEditor({ editor, academic, campuses, returnFocus, on
     <form className="modal-body academic-date-editor" onSubmit={submit} onChange={() => setError('')} noValidate>
       {kind === 'assessment' && <Field label="Term">
         <select required value={termId} onChange={event => setTermId(event.target.value)}>
-          {terms.map(term => <option key={term.id} value={term.id}>{term.name}</option>)}
+          {terms.map(term => <option key={term.id} value={term.id} disabled={!!term.lockedAt}>
+            {term.name}{term.lockedAt ? ' (locked)' : ''}
+          </option>)}
         </select>
       </Field>}
       {kind === 'exception' ? <>

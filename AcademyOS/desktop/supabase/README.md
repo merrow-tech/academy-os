@@ -209,3 +209,15 @@ In **Academic year**, add terms and select the term for each assessment period. 
 The workspace save validates the full year. Calendar reads return only the periods intersecting the requested month and the exceptions for visible campuses. The timetable checks each class’s campus. Rollover preserves the previous calendar in the year snapshot and carries the working week into the new year with empty date lists.
 
 From the desktop directory, run `node scripts/academic-timetable-review.cjs`, `node scripts/qa/academic-periods-api.cjs` and `node scripts/qa/academic-periods-db.cjs` with `PGLITE_MODULE` set as above for the database test. Run `node scripts/qa/academic-periods-ui.mjs` with Edge and a local preview server on port 3289 with Supabase disabled.
+
+### Locking completed academic periods
+
+After the academic periods migration, apply `migrations/20261215080000_academic_period_locks.sql` and then `migrations/20261215090000_locked_academic_records.sql` before deploying the app. Existing periods start open. The second migration installs the record guards and requires the timetable, attendance, homework, gradebook, report cards, lessons, calendar and exam tables.
+
+In **Academic year → Terms & assessments**, the School Admin who owns the workspace can lock a saved period starting the day after its end date in the school’s timezone. A term protects all its assessments. Reopen the term first, then any independently locked assessment that needs changes. Each reopening requires a reason of 5–500 characters. Lock the period again after corrections.
+
+The database checks both the previous and proposed dates, including both ends of a range. This covers changes to the school week, holidays, campus exceptions, calendar events, timetable, attendance, lessons, exam sessions, homework and reviews by due date, marks windows and their marks and reports. A marks window overlapping any locked day is protected in full. Complete corrections before applying a year rollover. Periods that are locked at rollover remain read-only in the archive.
+
+**Period history** lists creations, edits, removals, locks, reopenings and archives from installation onward. The history stores the actor, time, prior and new values, and any reopening reason in the same transaction as the change. The shared school calendar shows the lock status. Only the workspace owner can read the history through the app.
+
+Run `node scripts/qa/academic-period-locks-db.cjs` and `node scripts/qa/locked-academic-records-db.cjs` in addition to the academic year checks above. Both database suites use local PGlite.

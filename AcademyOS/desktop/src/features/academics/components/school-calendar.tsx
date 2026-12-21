@@ -4,7 +4,8 @@ import {SchoolHours} from '@/shared/ui/record-facts';
 
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from 'react';
-import {ChevronDown,ChevronLeft,ChevronRight,Clock3,FileCheck2,MapPin,Pencil,Plus} from 'lucide-react';
+import {ChevronDown,ChevronLeft,ChevronRight,Clock3,FileCheck2,LockKeyhole,LockKeyholeOpen,MapPin,Pencil,Plus} from 'lucide-react';
+import {lockedPeriodOn} from '@/features/school-setup/lib/academic-locks';
 import {shiftSchoolDate} from '@/features/academics/lib/academic-timetable';
 import type {AcademicTerm} from '@/features/school-setup/lib/academic-periods';
 import type {CalendarExam} from '@/features/exams/lib/exam-datesheets';
@@ -52,7 +53,8 @@ function calendarWeeks(month:string) {
 function monthPeriods(data:SchoolCalendarData):CalendarPeriod[] {
   return [
     ...(data.terms??[]).map(term=>({...term,kind:'term' as const})),
-    ...(data.assessmentPeriods??[]).map(period=>({...period,kind:'assessment' as const})),
+    ...(data.assessmentPeriods??[]).map(period=>({...period,kind:'assessment' as const,
+      lockedAt:period.lockedAt ?? data.terms?.find(term=>term.id===period.termId)?.lockedAt})),
   ].filter(period=>period.start.slice(0,7)<=data.month&&period.end.slice(0,7)>=data.month)
     .sort((a,b)=>a.start.localeCompare(b.start));
 }
@@ -64,12 +66,15 @@ function includesDate(period:CalendarPeriod,date:string) {
 function PeriodList({periods}:{periods:CalendarPeriod[]}) {
   if (!periods.length) return null;
   return <ul className="school-calendar-periods" aria-label="Academic periods">
-    {periods.map(period=><li key={period.kind+'-'+period.id} data-kind={period.kind}>
+    {periods.map(period=><li key={period.kind+'-'+period.id} data-kind={period.kind} data-locked={!!period.lockedAt}>
       <span className="agenda-title">{period.name}</span>
       <span className="agenda-kind">{period.kind==='term'?'Term':'Assessment period'}</span>
       <span className="agenda-meta">
         <time dateTime={period.start}>{dateLabel(period.start,dateFormat)}</time>
         {period.start!==period.end&&<> – <time dateTime={period.end}>{dateLabel(period.end,dateFormat)}</time></>}
+        <span className="calendar-lock">{period.lockedAt
+          ? <><LockKeyhole size={13} aria-hidden="true"/>Locked</>
+          : <><LockKeyholeOpen size={13} aria-hidden="true"/>Open</>}</span>
       </span>
     </li>)}
   </ul>;
@@ -157,6 +162,7 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
   const days=data?monthAgenda(data):new Map<string,AgendaItem[]>();
   const periods=data?monthPeriods(data):[];
   const visiblePeriods=selectedDate?periods.filter(period=>includesDate(period,selectedDate)):periods;
+  const selectedLock=selectedDate&&data&&lockedPeriodOn(data,selectedDate);
   const agenda=selectedDate?new Map([[selectedDate,days.get(selectedDate)??[]]]):days;
   const dayCount=[...agenda.values()].reduce((total,items)=>total+items.length,0);
   const entryCount=dayCount+visiblePeriods.length;
@@ -182,6 +188,10 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
 
   async function save(action:'save'|'cancel',event:CalendarEventInput|null) {
     if (!editor||busy||!manage||!workspaceId) return;
+    if (data && event && lockedPeriodOn(data,event.date)) {
+      setFormError('This date belongs to a locked academic period. Choose another date.');
+      return;
+    }
     setBusy(true);
     setFormError('');
     try {
@@ -231,9 +241,10 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
           {data.academic.end&&<time dateTime={data.academic.end}>{dateLabel(data.academic.end,dateFormat)}</time>}
         </p>}
       </div>
-      {manage&&<button className="button primary" type="button" disabled={!data}
+      {manage&&<button className="button primary" type="button" disabled={!data||!!selectedLock}
         onClick={event=>openEditor(event.currentTarget)}><Plus size={16} aria-hidden="true"/> Add event</button>}
     </header>
+    {manage&&selectedLock&&<p className="school-calendar-feedback">“{selectedLock.name}” is locked. Ask School Admin to reopen it before changing events.</p>}
     {message&&<p role="status" className="school-calendar-feedback">{message}</p>}
     {resource.error&&<p className="error" role="alert">{resource.error}{' '}
       <button type="button" className="text-button" onClick={resource.reload}>Retry</button>
@@ -293,7 +304,7 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
               </time>
             </h4>}
             <ul>{items.map(item=><AgendaEntry key={item.id} item={item} actions={manage&&item.event&&<>
-              <button className="button" type="button" aria-label={'Edit '+item.title}
+              <button className="button" type="button" disabled={!!lockedPeriodOn(data,date)} aria-label={'Edit '+item.title}
                 onClick={event=>openEditor(event.currentTarget,item.event)}><Pencil size={14} aria-hidden="true"/> Edit</button>
               {item.event.kind==='event'&&<button className="button" type="button"
                 aria-label={'Permission slip for '+item.title} onClick={event=>{

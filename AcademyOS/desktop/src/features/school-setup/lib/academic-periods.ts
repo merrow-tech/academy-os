@@ -1,7 +1,7 @@
 import {dateLabel, validTaskDate} from '@/shared/lib/dates';
 import type {Academic} from './model';
 
-export type AcademicTerm = {id: string; name: string; start: string; end: string};
+export type AcademicTerm = {id: string; name: string; start: string; end: string; lockedAt?: string};
 export type AssessmentPeriod = AcademicTerm & {termId: string};
 export type CampusException = {
   id: string; campusId: string; name: string; date: string; kind: 'holiday' | 'working_day';

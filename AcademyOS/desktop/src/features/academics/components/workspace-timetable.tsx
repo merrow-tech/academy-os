@@ -4,6 +4,7 @@ import {SchoolHours,RecordDate} from '@/shared/ui/record-facts';
 import {useState,type FormEvent} from 'react';
 import {periodTeacherSubjects,validatePeriod,type PeriodDetails,type Timetable,type TimetablePeriod} from '@/features/academics/lib/academic-timetable';
 import {schoolClassName} from '@/features/school-setup/lib/classes';
+import {lockedPeriodOn} from '@/features/school-setup/lib/academic-locks';
 import type {State} from '@/features/school-setup/lib/model';
 import {validTaskDate} from '@/shared/lib/dates';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
@@ -29,7 +30,8 @@ export function WorkspaceTimetable(){
   if (date) params.set('date',date);
   const resource = useAcademicResource<Timetable>(workspaceId ? endpoint+'?'+params : undefined);
   const selectedDate = date || resource.data?.from || '';
-  const blocked = saving || storageError;
+  const lock = lockedPeriodOn(state.academic,selectedDate);
+  const blocked = saving || storageError || !!lock;
   function saved(message:string,newDate?:string){
     setEditor(undefined);
     setRemove(undefined);
@@ -39,7 +41,7 @@ export function WorkspaceTimetable(){
   }
   async function deletePeriod(event:FormEvent){
     event.preventDefault();
-    if (!remove || removing || !workspaceId) return;
+    if (!remove || removing || !workspaceId || blocked) return;
     setRemoving(true);
     setRemoveError('');
     try {
@@ -63,9 +65,10 @@ export function WorkspaceTimetable(){
       </button>
     </div>
     {resource.loading&&<AppLoading label="Loading periods…"/>}
+    {lock&&<p role="status">“{lock.name}” is locked. Reopen it in Academic year to change this timetable.</p>}
     {resource.error&&<p className="error" role="alert">{resource.error} <button className="text-button" onClick={resource.reload}>Retry</button></p>}
     {resource.data&&(!resource.data.periods.length
-      ?<Empty title="No periods scheduled" body="Add a period for an assigned class and teacher."/>
+      ?<Empty title="No periods scheduled" body={lock?'No classes were scheduled for this day.':'Add a period for an assigned class and teacher.'}/>
       :<ul className="academic-period-list">{resource.data.periods.map(period=><li key={period.id}>
         <span className="academic-period-time"><SchoolHours from={period.startsAt} to={period.endsAt}/></span>
         <div className="academic-period-info"><strong>{period.className} · {period.subject}</strong>

@@ -13,7 +13,10 @@ export const sampleAcademic = {
     {id:'t1',name:'Term 1',start:'2026-06-01',end:'2026-09-30'},
     {id:'t2',name:'Term 2',start:'2026-10-01',end:'2027-01-08'},
   ],
-  assessmentPeriods:[{id:'a2',termId:'t2',name:'Winter assessments',start:'2026-12-14',end:'2026-12-18'}],
+  assessmentPeriods:[
+    {id:'a1',termId:'t1',name:'Midyear assessment',start:'2026-09-21',end:'2026-09-25'},
+    {id:'a2',termId:'t2',name:'Winter assessments',start:'2026-12-14',end:'2026-12-18'},
+  ],
   campusExceptions:[
     {id:'e1',campusId:'c1',kind:'working_day',date:'2026-12-12',name:'Science exhibition'},
     {id:'e2',campusId:'c2',kind:'holiday',date:'2026-12-21',name:'Campus maintenance'},

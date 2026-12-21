@@ -11,6 +11,7 @@ import {validAchievementConfiguration} from '@/features/school-setup/lib/school-
 import {validCampusConfiguration,validSchoolImage} from '@/features/school-setup/lib/campuses';
 import {validClassConfiguration} from '@/features/school-setup/lib/classes';
 import {academicPeriodError} from '@/features/school-setup/lib/academic-periods';
+import {academicLockError} from '@/features/school-setup/lib/academic-locks';
 import {validMemberPhotos} from '@/features/people/lib/member-photos';
 import {validStudentPortalGrade} from '@/features/family-portal/lib/family-portals';
 import {readParentTeacherReplyHours} from '@/features/communications/lib/parent-teacher-messages';
@@ -129,6 +130,8 @@ export async function PATCH(request:NextRequest){
     JSON.stringify(year.holidays)!==JSON.stringify(previous.holidays)){
    const calendarError=academicPeriodError(year,state.campuses);
    if(calendarError)return academicReply({error:calendarError},400);
+   const locked=academicLockError(previous,year);
+   if(locked)return academicReply({error:locked},409);
   }
   // Plan limits: growth past the school's plan is refused.
   const blocked=await tenantWriteCheck(selected,
@@ -161,7 +164,9 @@ export async function PATCH(request:NextRequest){
   const {data,error}=await admin.from('academyos_workspaces')
    .update({configuration:schoolAdminConfiguration(current,state,user.email),school_name:state.school.name,revision:body.revision+1,updated_at:new Date().toISOString()})
    .eq('id',selected).eq('owner_id',user.id).eq('revision',body.revision).select('revision').maybeSingle();
+  if(error?.code==='40001')return stale();
   if(error?.code==='P0001'&&[
+   'Choose academic year dates that do not overlap a locked period from a previous year.',
    'Move or remove scheduled classes on the affected campus before making this a day off.',
    'A custom department or campus with records cannot be removed or change workspace type.',
    'Return all issued stock before disabling Inventory or Issue and Return.',

@@ -71,5 +71,95 @@ async function run() {
   assert.deepEqual(row.configuration.academic.terms,[]);
   assert.equal(writes,2);
   console.log('PASS owner saves, malformed dates and references, stale and partial updates, explicit clearing');
+
+  const prior={id:'p',name:'Autumn term',start:'2019-08-01',end:'2019-12-31'};
+  const child={id:'test',name:'Finals',termId:'p',start:'2019-12-01',end:'2019-12-05'};
+  const year={...initialState.academic,start:'2019-01-01',end:'2020-01-01',holidays:[],
+    terms:[prior],assessmentPeriods:[child]};
+  await save(year,200);
+  const locked={...year,terms:[{...prior,lockedAt:'2020-01-01T00:00:00Z'}]};
+  await save(locked,409);
+  row.configuration.academic=locked;
+  await save(year,409);
+  await save({...locked,assessmentPeriods:[]},409);
+  await save({...locked,holidays:[{id:'h',date:child.start,name:'Day off'}]},409);
+  await save({...locked,week:['Mon']},409);
+  await save({...locked,terms:[],assessmentPeriods:[]},409);
+  await save({...locked,subjects:['Maths']},200);
+  assert.equal(writes,4);
+  console.log('PASS normal workspace saves cannot forge or clear locks, mutate locked children or drop protected dates');
+
+  const calls=[];
+  let authorized=true, suspended=false, dbError=null, read;
+  const rpcAdmin={
+    rpc(name,args) {
+      calls.push({name,args});
+      return {data:{revision:row.revision+1},error:dbError};
+    },
+    from(table) {
+      read={table};
+      return {
+        select(){return this;},
+        eq(key,value){read[key]=value;return this;},
+        order(key,{ascending}){read.order={key,ascending};return this;},
+        limit(n){read.n=n;return this;},
+        lt(key,value){read.before=value;return this;},
+        get data(){return Array.from({length:read.n},(_,i)=>({
+          id:read.before-i-1,period_kind:'term',actor_name:'School owner',recorded_at:'2020-01-01T00:00:00Z',
+          before_entry:prior,after_entry:locked.terms[0],action:'lock',actor_id:'private',reason:null,
+        }));},
+      };
+    },
+  };
+  const {academicReply}=require('../../src/server/http/reply.ts');
+  mocks['@/server/tenancy/academic-scope']={academicScope:(workspace,role)=>{
+    assert.equal(workspace,workspaceId);
+    assert.equal(role,'owner');
+    return authorized?{admin:rpcAdmin,state:row.configuration,userId:user.id,revision:row.revision}:
+      {failure:academicReply({error:'Ask the School Admin.'},403)};
+  }};
+  mocks['@/features/admin/server/tenant-access'].tenantWriteCheck=()=>suspended?{status:403,error:'Read only'}:null;
+  const {POST,GET}=require('../../src/app/api/workspace/period-locks/route.ts');
+  const route=origin+'/api/workspace/period-locks';
+  const request={workspaceId,kind:'term',id:'p',action:'reopen',revision:row.revision,reason:'Correct dates'};
+  const post=(patch={},source=origin)=>POST(new NextRequest(route,{
+    method:'POST',headers:{origin:source},body:JSON.stringify({...request,...patch}),
+  }));
+  const get=query=>GET(new NextRequest(route+'?workspaceId='+workspaceId+query));
+  assert.equal((await post({},'https://other.example.test')).status,403);
+  assert.equal((await post({workspaceId:workspaceId.replace(/1$/,'2')})).status,403);
+  authorized=false;
+  assert.equal((await post()).status,403);
+  assert.equal((await get('')).status,403);
+  authorized=true;
+  suspended=true;
+  assert.equal((await post()).status,403);
+  suspended=false;
+  for (const reason of [null,{},'   ','x','y'.repeat(501)]) assert.equal((await post({reason})).status,400);
+  assert.equal((await post({revision:1})).status,409);
+  assert.equal((await post({action:'lock',reason:null})).status,409);
+  assert.equal((await post({action:'lock',kind:'assessment',id:'test',reason:null})).status,409);
+  assert.equal(calls.length,0);
+  assert.equal((await post({reason:'  Correct\n dates   ',actor:'someone-else'})).status,200);
+  assert.deepEqual(calls[0],{name:'academyos_change_period_lock',args:{
+    p_workspace:workspaceId,p_owner:user.id,p_revision:row.revision,p_kind:'term',p_id:'p',p_action:'reopen',
+    p_reason:'Correct  dates',
+  }});
+  row.configuration.academic=year;
+  assert.equal((await post({action:'lock',reason:null})).status,200);
+  assert.equal(calls[1].args.p_reason,null);
+  dbError={code:'40001'};
+  assert.equal((await post({action:'lock',reason:null})).status,409);
+  assert.equal((await get('&before=invalid')).status,400);
+  const history=await get('&before=100');
+  assert.equal(history.headers.get('cache-control'),'private, no-store');
+  const {events,next}=await history.json();
+  assert.deepEqual(read,{table:'academyos_academic_period_events',workspace_id:workspaceId,
+    order:{key:'id',ascending:false},before:100,n:26});
+  assert.equal(events.length,25);
+  assert.equal(next,75);
+  assert.equal(events[0].actor,'School owner');
+  assert.equal(events[0].actor_id,undefined);
+  console.log('PASS owner-only lock changes, required reasons, revision guards and scoped history pagination');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

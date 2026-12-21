@@ -195,10 +195,74 @@
 .academic-date-buttons, .academic-date-actions { display: flex; align-items: center; justify-content: end; }
 .academic-date-buttons { gap: 8px; flex-wrap: wrap; }
 .academic-date-actions .academic-quiet { color: var(--app-accent-hover); }
-.academic-date-actions .app-icon-button:hover { color: var(--app-danger); }
+.academic-date-actions .app-icon-button:hover:not(:disabled) { color: var(--app-danger); }
+.academic-period-status, .academic-locked-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.academic-period-status[data-locked="true"] {
+  padding: 2px 7px;
+  background: var(--app-active);
+  border-radius: 6px;
+  color: var(--app-accent-hover);
+}
+.academic-period-status svg { flex: none; }
+.academic-locked-day { display: block; overflow-wrap: anywhere; }
+.academic-period-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-line);
+}
+.academic-period-footer .academic-quiet { margin-inline-start: -8px; }
+.academic-period-footer p { flex: 1 1 240px; }
+.academic-periods { container-type: inline-size; }
+.academic-date-actions .academic-lock-action {
+  margin-inline-end: 4px;
+  border: 1px solid var(--app-control-line);
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+@container (width < 442px) {
+  .academic-period-row { grid-template-columns: minmax(0, 1fr); }
+  .academic-date-actions { justify-content: flex-start; }
+  .academic-date-actions .academic-quiet { min-height: 36px; }
+}
+.academic-lock-target { display: grid; gap: 4px; color: var(--app-muted); font-size: 13px; overflow-wrap: anywhere; }
+.academic-lock-target strong { font-size: 16px; color: var(--app-text); }
+.academic-history { display: grid; gap: 12px; }
+.academic-history ol, .academic-history p, .academic-history blockquote { margin: 0; padding: 0; }
+.academic-history ol { list-style: none; }
+.academic-history li {
+  display: grid;
+  gap: 4px;
+  padding-block: 14px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--app-muted);
+}
+.academic-history li:first-child { padding-top: 0; }
+.academic-history li + li { border-top: 1px solid var(--app-line); }
+.academic-history li p:first-child { font-size: 14px; color: var(--app-text); }
+.academic-history blockquote {
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-inline-start: 2px solid var(--app-accent);
+  white-space: pre-wrap;
+  color: var(--app-text);
+}
+.academic-history > .button { justify-self: start; }
 .academic-date-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .academic-date-editor .field { min-width: 0; margin: 0; }
-.academic-date-editor .field :is(input, select) { width: 100%; min-width: 0; }
+.academic-date-editor .field :is(input, select, textarea) { width: 100%; min-width: 0; }
+.academic-date-editor .field textarea { resize: vertical; min-height: 92px; }
 .academic-date-editor .academic-error { overflow-wrap: anywhere; }
 .academic-date-editor .academic-date-buttons { padding-top: 14px; border-top: 1px solid var(--app-line); }
 
@@ -305,7 +369,7 @@
   .academic-save-actions .button, .academic-save-actions .academic-quiet { padding-inline: 8px; }
   .academic-periods ul { margin-left: 0; padding-inline-start: 8px; }
   .academic-period-row { align-items: start; }
-  .academic-date-editor .field :is(input, select) { font-size: 16px; }
+  .academic-date-editor .field :is(input, select, textarea) { font-size: 16px; }
 }
 @media (hover: hover) and (pointer: fine) {
   .academic-holiday-remove { opacity: 0; }

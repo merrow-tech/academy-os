@@ -49,7 +49,7 @@ const {createSampleAcademicSource} = require('../src/features/staff-shell/compon
 const school = createSampleSchool();
 const year = school.academic;
 const [first, second] = year.terms;
-const [winter] = year.assessmentPeriods;
+const winter = year.assessmentPeriods.find(item=>item.termId===second.id);
 const [open, closed] = year.campusExceptions;
 const validate = patch => academicPeriodError({...year, ...patch}, school.campuses);
 assert.equal(academicPeriodError(initialState.academic, initialState.campuses), null);
@@ -97,3 +97,27 @@ assert.ok(child.events.every(event=>event.kind!=='staff_meeting'));
 assert.deepEqual(calendar('family','link=s3').campusExceptions.map(row=>row.campusId),['c2']);
 assert.throws(()=>calendar('family','link=unknown'));
 console.log('PASS: terms, assessments, campus exceptions, timetable overrides and calendar previews.');
+
+const {academicLockError,lockedPeriodOn,lockActionError} = require('../src/features/school-setup/lib/academic-locks.ts');
+const lockedAt = '2026-10-01T07:00:00Z';
+const midyear = year.assessmentPeriods.find(item=>item.termId===first.id);
+const lockedYear = {...year,terms:[{...first,lockedAt},second]};
+assert.match(lockActionError(year,first.end,'term',first.id,'lock'),/after its last day/);
+assert.equal(lockActionError(year,'2026-10-01','term',first.id,'lock'),null);
+assert.match(lockActionError(lockedYear,'2026-10-01','assessment',midyear.id,'lock'),/term first/);
+assert.match(lockActionError(lockedYear,'2026-10-01','term',first.id,'reopen','   '),/reason/);
+assert.equal(lockActionError(lockedYear,'2026-10-01','term',first.id,'reopen','Correct dates'),null);
+assert.match(academicLockError(year,lockedYear),/Lock action/);
+assert.match(academicLockError(lockedYear,year),/Reopen/);
+assert.equal(academicLockError(lockedYear,{...lockedYear,terms:[second,lockedYear.terms[0]]}),null);
+assert.match(academicLockError(lockedYear,{...lockedYear,assessmentPeriods:[winter]}),/Term 1/);
+assert.match(academicLockError(lockedYear,{...lockedYear,holidays:[{id:'h',name:'Break',date:first.end}]}),/Term 1/);
+assert.match(academicLockError(lockedYear,{...lockedYear,campusExceptions:[{...closed,date:first.start}]}),/Term 1/);
+assert.match(academicLockError(lockedYear,{...lockedYear,week:[]}),/Term 1/);
+const examLock = {...year,assessmentPeriods:[{...midyear,lockedAt},winter]};
+for (const date of [midyear.start, midyear.end]) {
+  assert.equal(lockedPeriodOn(examLock,date).id,midyear.id);
+  assert.throws(()=>validatePeriod({...school,academic:examLock},{...samplePeriods[0],classId:'6a',date}), /locked/);
+}
+assert.equal(lockedPeriodOn(examLock,first.end),undefined);
+console.log('PASS: completed periods, inherited locks, protected schedule and inclusive assessment dates.');

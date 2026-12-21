@@ -88,6 +88,54 @@ try {
       await button('Edit Term 3').waitFor();
       await button('Edit Local festival').waitFor();
 
+      const change = async (name, reason) => {
+        const action = reason ? 'Reopen' : 'Lock';
+        const confirm = action + (name.startsWith('Term') ? ' term' : ' assessment period');
+        await button(action+' '+name).click();
+        if (reason) {
+          const input = dialog.getByRole('textbox',{name:/Reason for reopening/});
+          assert.ok(await button(confirm,dialog).isDisabled());
+          await input.fill('  x  ');
+          assert.ok(await button(confirm,dialog).isDisabled());
+          await input.fill(reason);
+          if (name==='Term 1') await snapshot(dialog,'reopen');
+        }
+        await submit(confirm);
+        await dialog.waitFor({state:'detached'});
+        await button((reason?'Lock ':'Reopen ')+name).waitFor();
+      };
+      assert.equal(await button('Lock Term 2').count(),0);
+      assert.equal(await button('Lock Winter assessments').count(),0);
+      await change('Term 1');
+      for (const name of ['Term 1','Midyear assessment']) {
+        assert.ok(await button('Edit '+name).isDisabled());
+        assert.ok(await button('Remove '+name).isDisabled());
+      }
+      await page.getByText('Locked with term',{exact:true}).waitFor();
+      await snapshot(page.locator('.academic-periods').first(),'locked');
+      await change('Term 1','Correct the September report dates');
+      assert.ok(await button('Edit Midyear assessment').isEnabled());
+      await change('Midyear assessment');
+      await change('Term 1');
+      assert.equal(await button('Reopen Midyear assessment').count(),0);
+      await change('Term 1','Add the missing holiday');
+      assert.ok(await button('Edit Term 1').isEnabled());
+      assert.ok(await button('Edit Midyear assessment').isDisabled());
+      await page.evaluate(()=>{location.hash='setup-timetable'});
+      await page.getByLabel('Timetable date').fill('2026-09-23');
+      await page.getByText(/Midyear assessment.*is locked/).waitFor();
+      assert.ok(await button('Add period').isDisabled());
+      await page.evaluate(()=>{location.hash='setup-academics'});
+      await change('Midyear assessment','Correct a missing mark');
+      await button('Period history').click();
+      const history = dialog.locator('.academic-history ol li');
+      assert.match(await history.first().innerText(),/Riya Shah reopened the assessment period Midyear assessment/);
+      assert.deepEqual(await dialog.locator('blockquote').allInnerTexts(),
+        ['Correct a missing mark','Add the missing holiday','Correct the September report dates']);
+      assert.match(await history.nth(2).innerText(),/locked the term Term 1/);
+      await snapshot(dialog,'history');
+      await page.keyboard.press('Escape');
+
       const calendar = page.locator('#school-calendar');
       const term = calendar.locator('.school-calendar-periods > [data-kind="term"]');
       const assessment = calendar.locator('.school-calendar-periods > [data-kind="assessment"]');
@@ -97,6 +145,8 @@ try {
       await calendar.getByText('Winter assessments',{exact:true}).waitFor();
       assert.equal(await term.count(),1);
       assert.equal(await assessment.count(),1);
+      assert.equal(await term.locator('.calendar-lock').innerText(),'Open');
+      assert.equal(await assessment.locator('.calendar-lock').innerText(),'Open');
       assert.match(await extra.innerText(),/Main campus/);
       assert.match(await holiday.innerText(),/North campus/);
       if (mobile) {
@@ -128,7 +178,7 @@ try {
       }
       assert.deepEqual(requests,[]);
       assert.deepEqual(errors,[]);
-      console.log('PASS',mobile?'mobile dark':'desktop light','academic settings, conflicts, draft and calendar previews');
+      console.log('PASS',mobile?'mobile dark':'desktop light','academic settings, conflicts, drafts, nested locks, reopening, history and calendar previews');
     } catch (error) {
       await page.screenshot({path:file('failure')});
       console.error(page.url(), errors, requests);

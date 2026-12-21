@@ -1,5 +1,6 @@
 import { schoolClassName } from '@/features/school-setup/lib/classes';
 import { campusWorkingDay } from '@/features/school-setup/lib/academic-periods';
+import { lockedPeriodOn } from '@/features/school-setup/lib/academic-locks';
 import { validSchoolTimezone } from '@/shared/lib/school-timezones';
 import { schoolDate, validTaskDate } from '@/shared/lib/dates';
 import { assignedWorkspaceRoles, type WorkspaceRoleConfiguration } from '@/features/people/lib/workspace-roles';
@@ -82,6 +83,8 @@ export function validatePeriod(state: WorkspaceRoleConfiguration, value: unknown
   const campusId = state.classes?.find(item => item.id === period.classId)?.campusId;
   if ((validTaskDate(start) && period.date < start) || (validTaskDate(end) && period.date > end))
     throw new Error('Choose a date in the school’s academic year.');
+  const lock = lockedPeriodOn(state.academic,period.date);
+  if (lock) throw new Error('“' + lock.name + '” is locked. Reopen it in Academic year before scheduling classes.');
   if (!campusWorkingDay(state.academic, campusId, period.date))
     throw new Error('Choose a working day for this class’s campus.');
   return {classId: period.classId, teacherId: period.teacherId, subject: period.subject, date: period.date,

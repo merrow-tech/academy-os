@@ -116,6 +116,7 @@ export function StudentRollover({workspaceId,access,sample,disabled,onApplied}:P
               <strong>{confirm==='cancel'?'Cancel this batch?':due?'Start '+batch.name+' and update '+batch.count+' student records?':'Approve this preview for '+batch.name+'?'}</strong>
               <p>{confirm==='cancel'?'No class changes will be made. The cancelled preview stays in history.':
                 due?'This changes the whole school immediately. Previous placements and reports stay in history.':'Current classes stay in place until an authorized staff member applies this batch.'}</p>
+              {confirm!=='cancel'&&due&&<p>Locked terms and assessments will stay read-only. Ask the School Admin to reopen any that need corrections before starting the new year.</p>}
               <div className="ro-buttons">
                 <button type="button" className="button" disabled={busy} onClick={()=>setConfirm(undefined)}>Go back</button>
                 <button type="button" className="button primary" disabled={busy} onClick={()=>void write(confirm)}>

@@ -144,6 +144,15 @@
   overflow-wrap: anywhere;
 }
 .school-calendar-periods .agenda-meta { gap: 4px; font-variant-numeric: tabular-nums; }
+.school-calendar-periods .agenda-meta .calendar-lock {
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 6px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.school-calendar-periods .calendar-lock svg { margin-top: 0; }
+.school-calendar-periods [data-locked="false"] .calendar-lock { color: var(--agenda-muted); font-weight: 500; }
 .school-calendar-days,.school-calendar-days ul { margin: 0; padding: 0; list-style: none; }
 .school-calendar-days .agenda-day {
   display: flex;
