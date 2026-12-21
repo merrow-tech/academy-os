@@ -8,6 +8,7 @@ import {teacherPhotoBucket, teacherPhotoExtensions, teacherPhotoLimit} from '@/f
 import {browserSupabase} from '@/shared/lib/supabase/browser';
 import {AppLoading} from '@/shared/ui/workspace-data';
 import {ProfileAvatar} from './profile-avatar';
+import {AlumniPreferencesLink} from './alumni-preferences-link';
 import './account-profile.css';
 
 type AccountProfileProps = {
@@ -331,6 +332,7 @@ export function AccountProfile({
         {workspaceActions && <div className="account-profile-tools">{workspaceActions}</div>}
       </section>}
 
+      {!readOnly && <AlumniPreferencesLink/>}
       {(securityActions || account?.canResetPassword) && <details className="account-profile-security">
         <summary><ShieldCheck size={16} aria-hidden="true"/>Account security<ChevronRight size={15} aria-hidden="true"/></summary>
         <div className="account-profile-tools">

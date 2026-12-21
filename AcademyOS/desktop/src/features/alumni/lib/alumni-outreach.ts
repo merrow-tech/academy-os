@@ -1,10 +1,10 @@
 export const alumniRole='Alumni & Outreach';
 export type AlumniView='directory'|'events';
-export type AlumniPerson={id:string;name:string;batch:number;email:string;phone:string;occupation:string;organisation:string;city:string;revision:number};
+export type AlumniPerson={id:string;name:string;batch:number;email:string;consentAt:string|null;occupation:string;organisation:string;city:string;revision:number};
 export type AlumniEvent={id:string;title:string;startsAt:string;endsAt:string;venue:string;description:string;status:'scheduled'|'completed'|'cancelled';revision:number};
 export type AlumniSnapshot={
  campuses:{id:string;name:string}[];campusId:string|null;people:AlumniPerson[];events:AlumniEvent[];
- upcoming:AlumniEvent[];counts:{alumni:number;upcoming:number};hasMore:boolean;
+ upcoming:AlumniEvent[];counts:{alumni:number;optedIn:number;upcoming:number};hasMore:boolean;
 };
 export function alumniText(value:unknown,max:number,required=false):string|null {
  if(typeof value!=='string')return null;

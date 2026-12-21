@@ -82,7 +82,8 @@ export function AlumniOutreach({workspaceId}:{workspaceId:string}) {
         </select>
       </Field>}
       stats={[
-        {label:'Alumni in directory',value:data?.counts.alumni??'—',note:'Former students you can contact'},
+        {label:'Alumni in directory',value:data?.counts.alumni??'—',note:'All records at this campus'},
+        {label:'Opted in',value:data?.counts.optedIn??'—',note:'Can receive event and mentoring invitations'},
         {label:'Upcoming events',value:data?.counts.upcoming??'—',note:'Reunions, talks and meet-ups ahead'},
       ]}/>
     {loading&&!data&&<AppLoading label="Loading Alumni &amp; Outreach…"/>}
@@ -129,17 +130,19 @@ export function AlumniOutreach({workspaceId}:{workspaceId:string}) {
         {query?'No records match this search.':view==='directory'?'Add the first alumnus to this campus directory.':'No events have been scheduled at this campus.'}
       </p>}
       {hasResults&&<ul className="arts-assets-list alumni-list">
-        {data?.people.map(person=><li key={person.id}>
+        {data?.people.map(person=><li key={person.id} data-ph-no-capture data-ph-no-record>
           <div className="alumni-row">
             <div>
-              <h3>{person.name}</h3>
+              <h3>{person.name} <Badge tone={person.consentAt?'sage':'neutral'}>{person.consentAt?'Opted in':'Directory only'}</Badge></h3>
               <RecordFacts items={[
                 ['Class of',person.batch],['City',person.city],['Occupation',person.occupation],
-                ['Organisation',person.organisation],['Email',person.email],['Phone',person.phone],
+                ['Organisation',person.organisation],['Verified email',person.consentAt&&person.email],
+                ['Opted in (IST)',person.consentAt&&<RecordTime at={person.consentAt} timezone="Asia/Kolkata"/>],
               ]}/>
+              {!person.consentAt&&<p>No consent for invitations or mentoring.</p>}
             </div>
-            <button type="button" className="button" disabled={!canEdit} aria-label={'Edit '+person.name}
-              onClick={event=>open(event.currentTarget,'directory',person)}>Edit</button>
+            {!person.consentAt&&<button type="button" className="button" disabled={!canEdit} aria-label={'Edit '+person.name}
+              onClick={event=>open(event.currentTarget,'directory',person)}>Edit</button>}
           </div>
         </li>)}
         {data?.events.map(item=><EventRow key={item.id} item={item} editable={canEdit}
@@ -191,7 +194,7 @@ function RecordEditor({workspaceId,editor,returnFocus,onClose,onSaved}:{
     if(busy) return;
     const values=Object.fromEntries(new FormData(event.currentTarget));
     const data=editor.view==='directory'
-      ? {...values,batch:Number(values.batch)}
+      ? {...values,phone:'',batch:Number(values.batch)}
       : {...values,startsAt:values.startsAt+':00+05:30',endsAt:values.endsAt+':00+05:30',status:values.status??'scheduled'};
     if(!archive&&'startsAt' in data&&'endsAt' in data&&Date.parse(String(data.endsAt))<=Date.parse(String(data.startsAt))){
       setError('Choose an end time after the start time.');
@@ -218,9 +221,9 @@ function RecordEditor({workspaceId,editor,returnFocus,onClose,onSaved}:{
         {archive?<p>Archive <strong>{person?.name}</strong> from this campus directory?</p>:editor.view==='directory'?<>
           <Field label="Full name"><input name="name" maxLength={100} required defaultValue={person?.name}/></Field>
           <Field label="Graduation year"><input name="batch" type="number" min={1900} max={2100} required defaultValue={person?.batch}/></Field>
+          <Field label="Email for matching (optional)"><input name="email" type="email" maxLength={254} aria-describedby="alumni-match-note"/></Field>
+          <p id="alumni-match-note">Only graduates can opt in. This address stays hidden and helps match their account when they join.{person&&' Leave blank to keep the existing address.'}</p>
           <div className="alumni-fields">
-            <Field label="Email (optional)"><input name="email" type="email" maxLength={254} defaultValue={person?.email}/></Field>
-            <Field label="Phone (optional)"><input name="phone" type="tel" maxLength={32} defaultValue={person?.phone}/></Field>
             <Field label="Occupation or course (optional)"><input name="occupation" maxLength={120} defaultValue={person?.occupation}/></Field>
             <Field label="Employer or institution (optional)"><input name="organisation" maxLength={160} defaultValue={person?.organisation}/></Field>
           </div>

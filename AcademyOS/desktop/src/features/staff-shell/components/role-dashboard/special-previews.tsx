@@ -17,6 +17,7 @@ import {BrandingScreen,SchoolScreen} from '@/features/school-setup/components/se
 import {PeopleScreen} from '@/features/school-setup/components/setup-people';
 import {StudentLeaveRequests} from '@/features/academics/components/student-leave-requests';
 import {StudentWellbeingCheckIn} from '@/features/family-portal/components/student-wellbeing-check-in';
+import {AlumniConsent} from '@/features/alumni/components/alumni-consent';
 import {TeacherProvider,useTeacher} from '@/features/teacher/components/teacher-context';
 import {TeacherScreen} from '@/features/teacher/components/teacher-screen';
 import {TeacherShell} from '@/features/teacher/components/teacher-shell';
@@ -69,7 +70,8 @@ export function FamilyPreview({student,actions}:PreviewProps&{student:boolean}) 
   const role=student?'student':'guardian';
   const account=student?{name:child.name,email:'aarav@greenfield.example'}:{name:'Aditi Mehta',email:'aditi@greenfield.example'};
   const targets=['family-overview','family-attendance','family-timetable','family-homework','family-notices','school-calendar',student?'family-wellbeing':'family-leave'];
-  return <FamilyPortalFrame school={sampleSchool} student={child.name} role={role} account={account} preview={{targets,actions}}>
+  if(student)targets.push('family-alumni');
+  return <FamilyPortalFrame school={sampleSchool} student={child.name} role={role} account={account} graduate={student} preview={{targets,actions}}>
     <div className="family-heading">
       <DashboardHeading role={role}><h1>{student?'My school day':'Parent home'}</h1><FamilyStudentDetails name={child.name} className={group?.name||child.grade} campus={campus?.name||""} school={sampleSchool}/></DashboardHeading>
       {!student&&<label className="family-switch">Switch student<select value={id} onChange={event=>setId(event.target.value)}>
@@ -80,6 +82,7 @@ export function FamilyPreview({student,actions}:PreviewProps&{student:boolean}) 
     <FamilyDayOverview day={day} notices={<FamilySchoolNotices key={id} link={id} recent={day.notices}/>}/>
     {student?<StudentWellbeingCheckIn link={id}/>:<StudentLeaveRequests key={id} link={id} child={child.name}/>}
     <SchoolCalendar link={id}/>
+    {student&&<AlumniConsent sample/>}
   </FamilyPortalFrame>;
 }
 

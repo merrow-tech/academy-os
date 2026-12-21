@@ -67,7 +67,10 @@ export async function readFamilyLinks(user:User,id?:string) {
     const campus = cls && state.campuses.find(item=>item.id===cls.campusId);
     const choice: FamilyChoice = {
       id:link.id,role:link.role,school:school.school_name,
-      student:link.accepted_at ? {name:student.name,grade:student.grade,className:cls ? schoolClassName(cls) : '',campus:campus?.name ?? ''} : null,
+      student:link.accepted_at ? {
+        name:student.name,grade:student.grade,className:cls ? schoolClassName(cls) : '',campus:campus?.name ?? '',
+        ...(link.role==='student' && student.graduatedOn ? {graduatedOn:student.graduatedOn} : {}),
+      } : null,
     };
     return [{link,state,classId:cls?.id ?? null,revision:school.revision as number,choice}];
   });

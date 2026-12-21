@@ -7,7 +7,7 @@ import {academicReply} from '@/server/http/reply';
 import {routeFailure} from '@/server/http/failure';
 function failure(error:unknown) {
   return routeFailure(error,[
-    {code:'42501',status:403,error:'An active Alumni & Outreach assignment for this campus is required.'},
+    {code:'42501',status:403,error:'An active Alumni & Outreach assignment for this campus is required.',db:'prefer'},
     {code:'40001',status:409,error:'The record or your assignments changed. Refresh before saving again.'},
     {code:'23505',status:409,error:'This alumni email is already registered at this campus.'},
     {code:['22023','23514','23502','22007','22008'],status:400,error:'Check the record details and event dates.'},

@@ -143,7 +143,7 @@ function MentoringEditor({workspaceId,campus,editor,returnFocus,onClose,onSaved}
         <Field label="Details (optional)"><textarea name="details" rows={3} maxLength={1000} defaultValue={record?.details}/></Field>
         <fieldset className="alumni-mentor-picker">
           <legend>Mentor</legend>
-          {mentor&&<p role="status">{mentor.name}, class of {mentor.batch}{mentor.archived?' (archived)':''}</p>}
+          {mentor&&<p role="status">{mentor.archived?'Former mentor (unavailable)':mentor.name+', class of '+mentor.batch}</p>}
           <button type="button" className="button" aria-expanded={finding} aria-controls="alumni-mentor-search"
             onClick={()=>setFinding(value=>!value)}>{finding?'Close mentor search':mentor?'Change mentor':'Find a mentor'}</button>
           {mentor&&<button type="button" className="text-button" onClick={()=>{
@@ -160,7 +160,7 @@ function MentoringEditor({workspaceId,campus,editor,returnFocus,onClose,onSaved}
           </select>
         </Field>
         {mentor?.archived&&status!=='completed'&&status!=='cancelled'&&
-          <p className="arts-assets-message">Choose an active mentor, complete the request, or cancel it.</p>}
+          <p className="arts-assets-message">Choose a mentor who has opted in, complete the request, or cancel it.</p>}
         {error&&<p role="alert" className="error">{error}</p>}
         <div className="arts-asset-form-actions">
           <button type="button" className="button" onClick={onClose}>Cancel</button>
@@ -182,7 +182,7 @@ function MentorPicker({workspaceId,campus,choose}:{workspaceId:string;campus:str
   function search(){setQuery(input.trim());setPage(0)}
   return <div id="alumni-mentor-search" aria-busy={loading}>
     <div className="alumni-search">
-      <Field label="Search by name, batch or occupation">
+      <Field label="Search by name or graduation year">
         <input type="search" value={input} maxLength={100} onChange={event=>setInput(event.target.value)}
           onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();search()}}}/>
       </Field>
@@ -190,7 +190,7 @@ function MentorPicker({workspaceId,campus,choose}:{workspaceId:string;campus:str
     </div>
     {loading&&<AppLoading label="Looking up alumni…"/>}
     {error&&<div role="alert"><p>{error}</p><button type="button" className="text-button" onClick={reload}>Retry</button></div>}
-    {data&&!data.mentors.length&&<p>{query?'No active alumni match this search.':'No active alumni are registered at this campus.'}</p>}
+    {data&&!data.mentors.length&&<p>{query?'No opted-in alumni match this search.':'No graduates have opted in at this campus yet.'}</p>}
     {!!data?.mentors.length&&<ul className="arts-assets-list alumni-list">
       {data.mentors.map(person=><li key={person.id} className="alumni-row">
         <div><strong>{person.name}</strong><RecordFacts items={[['Class of',person.batch],['Occupation',person.occupation]]}/></div>

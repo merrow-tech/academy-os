@@ -186,3 +186,16 @@ Open **Student Master Register → Corrections & merges** in Admissions or Front
 - **History** shows both identities, the reason, reviewer, time and decision. A move away from the original campus automatically closes pending requests. The private corrections table holds the snapshots and source references. `academyos_student_correction_events` logs reads, submissions, decisions and automatic closures.
 
 Run `node scripts/qa/student-corrections-db.cjs` with `PGLITE_MODULE` set as above. Run `node scripts/qa/student-corrections-ui.mjs` against the local sample server on port 3289 with Supabase disabled. The browser tests cover the Admissions and Front Office previews without using live student data.
+
+## Alumni contact preferences
+
+Apply `migrations/20261215060000_alumni_consent.sql` after student rollover, Admissions family onboarding and Alumni & Outreach mentoring, before releasing the updated app. The migration creates no opt-ins. Existing directory records remain available to assigned staff with email and phone hidden. Past mentoring requests keep their history and hide mentors without active consent.
+
+1. A graduate signs in with the verified email on their accepted student link and opens **Alumni invitations**. Eligibility comes from an applied graduation decision. The former campus comes from the source class and the graduation year comes from the rollover start date.
+2. **Confirm opt-in** shares the graduate’s name, verified email, campus and graduation year for event and mentoring invitations. This creates a separate directory record. A staff-entered record with the same campus and email is archived. Its other fields stay private.
+3. Assigned Alumni & Outreach staff see who opted in and when. Only opted-in graduates can be selected as new mentors. Staff cannot change a graduate’s consent.
+4. **Withdraw consent** removes the outreach contact and hides the mentor’s identity in past matches. The same account can still withdraw at `/dashboard/alumni` after the portal link is revoked or the email changes. Opting in again requires an eligible student link and creates a fresh profile.
+
+The account shows the graduate’s own **Consent history**. The private `academyos_alumni_consent_events` table records each change with the actor, school, campus, student, link, profile, purpose, revision and time. A contact fingerprint prevents re-adding a withdrawn address manually. Academic records stay unchanged.
+
+Run `node scripts/qa/alumni-consent-db.cjs` with `PGLITE_MODULE` set as above and `node scripts/qa/alumni-consent-api.cjs` from the desktop directory. Run `node scripts/qa/alumni-consent-ui.mjs` against a local preview server on port 3289 with Supabase disabled and Edge installed.

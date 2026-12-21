@@ -9,7 +9,7 @@ export type MentoringStatus = keyof typeof mentoringStatuses;
 export const isMentoringStatus = (value: unknown): value is MentoringStatus =>
   typeof value==='string' && Object.hasOwn(mentoringStatuses,value);
 
-export type AlumniMentor = {id:string;name:string;batch:number;occupation:string;archived?:boolean};
+export type AlumniMentor = {id:string;name:string;batch?:number;occupation?:string;archived?:boolean};
 export type MentoringRequest = {
   id:string;requester:string;topic:string;details:string;status:MentoringStatus;
   mentor:AlumniMentor|null;revision:number;updatedAt:string;

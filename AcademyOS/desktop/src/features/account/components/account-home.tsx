@@ -3,6 +3,7 @@
 import {useState,type FormEvent} from 'react';
 import {ArrowRight,BookOpen,Building2,GraduationCap,Mail,Users} from 'lucide-react';
 import {DemoSignOut} from './demo-session-gate';
+import {AlumniPreferencesLink} from './alumni-preferences-link';
 import {EntryScene,EntryWindow,MacSpinner} from '@/shared/ui/mac-entry';
 import type {PendingSchoolInvite,WorkspaceOption} from '@/features/account/lib/account-routing';
 import '@/features/account/styles/account-signup.css';
@@ -132,6 +133,7 @@ export function AccountHome({route,invitationCode}:{route:Route;invitationCode?:
     </ul>}
     {!family&&step==='start'&&route.kind==='invitation'&&<button className="text-button account-join-help" type="button" disabled={busy} onClick={()=>setStep('school-invite')}>Enter a different invite code</button>}
     {error&&<p className="account-signup-error" role="alert">{error}</p>}
+    {!family&&<AlumniPreferencesLink/>}
    </section>
    </EntryWindow>
   </main>

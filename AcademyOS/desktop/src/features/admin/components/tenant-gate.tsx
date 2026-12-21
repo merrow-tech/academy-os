@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { DemoSignOut } from '@/features/account/components/demo-session-gate';
+import { AlumniPreferencesLink } from '@/features/account/components/alumni-preferences-link';
 import { EntryScene, EntryWindow } from '@/shared/ui/mac-entry';
 import { billingContact, tenantAccess, type TenantAccess } from '../server/tenant-access';
 import { formatDate } from '../lib/format';
@@ -57,6 +58,7 @@ export function WorkspaceSuspended({ access, audience }: { access: TenantAccess;
               ? 'Your school’s AcademyOS portal is temporarily unavailable. Contact the school office if you need anything urgently.'
               : 'Your school’s AcademyOS workspace is temporarily unavailable. Your school administrator has been told how to restore it.'}</p>
           </>}
+          <AlumniPreferencesLink/>
         </section>
       </EntryWindow>
     </main>

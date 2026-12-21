@@ -16,7 +16,7 @@ type Link = Omit<WorkspaceLink, 'href'> & {target: string};
 const link = (id: string, label: string, icon: string, target = 'family-' + id): Link => ({id, label, icon, target});
 
 /** In-page sections of the family portal, grouped like a Finder sidebar. Targets are element ids rendered by FamilyPortal. */
-function familyNavigation(role: FamilyFrameRole): {id: string; label: string; icon: string; links: Link[]}[] {
+function familyNavigation(role: FamilyFrameRole, graduate: boolean): {id: string; label: string; icon: string; links: Link[]}[] {
   const overview = link('overview', role === 'student' ? 'Today' : role === 'guardian' ? 'Home' : 'Overview', 'home');
   if (!role) return [{id: 'overview', label: 'Family portal', icon: 'home', links: [overview]}];
   const guardian = role === 'guardian';
@@ -30,6 +30,9 @@ function familyNavigation(role: FamilyFrameRole): {id: string; label: string; ic
       link('calendar', 'Calendar', 'calendar', 'school-calendar'),
       ...(!guardian ? [link('wellbeing', 'Wellbeing check-in', 'leaf')] : []),
     ]},
+    ...(!guardian && graduate ? [{id: 'alumni', label: 'After graduation', icon: 'mail', links: [
+      link('alumni', 'Alumni invitations', 'mail'),
+    ]}] : []),
     ...(guardian ? [{id: 'requests', label: 'Requests', icon: 'file', links: [
       link('leave', 'Leave', 'file'),
       link('permission-slips', 'Permission slips', 'check'),
@@ -55,9 +58,10 @@ function familyNavigation(role: FamilyFrameRole): {id: string; label: string; ic
   ];
 }
 
-export function FamilyPortalFrame({school, student, role, account, children, preview}: {
+export function FamilyPortalFrame({school, student, role, account, children, preview, graduate = false}: {
   school: string;
   student?: string;
+  graduate?: boolean;
   role: FamilyFrameRole;
   account: {name: string; email: string; photoUrl?: string};
   children: ReactNode;
@@ -68,7 +72,7 @@ export function FamilyPortalFrame({school, student, role, account, children, pre
   const [profile,setProfile] = useState<ProfileIdentity>();
   const profileButton = useRef<HTMLButtonElement>(null);
   const identity = profile ?? {name:account.name||account.email,photoUrl:account.photoUrl};
-  const groups = familyNavigation(role).map(group=>preview?{...group,links:group.links.filter(item=>preview.targets.includes(item.target))}:group)
+  const groups = familyNavigation(role,graduate).map(group=>preview?{...group,links:group.links.filter(item=>preview.targets.includes(item.target))}:group)
     .filter(group=>group.links.length);
   const links = groups.flatMap(group => group.links);
   const {active, jump, scroller} = useSectionNavigation(links);

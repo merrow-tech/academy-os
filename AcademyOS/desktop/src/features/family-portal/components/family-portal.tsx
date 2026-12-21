@@ -30,6 +30,7 @@ import {FamilyCampHistory} from './family-camp-history';
 import {FamilyVaccinationAlert} from './family-vaccination-alert';
 import {FamilyHealthProfile} from '@/features/medical/components/medical-health-profile';
 import {StudentWellbeingCheckIn} from './student-wellbeing-check-in';
+import {AlumniConsent} from '@/features/alumni/components/alumni-consent';
 import {GuardianCounsellingSummaries} from './guardian-counselling-summaries';
 import {FamilyPortalFrame} from './family-portal-frame';
 import {ChangeFeedProvider} from '@/shared/hooks/change-feed-provider';
@@ -49,7 +50,8 @@ export function FamilyPortal({account}:{account:{name:string;email:string;photoU
   const active = access.data?.choices.filter(choice=>choice.student) ?? [];
   const pending = access.data?.choices.filter(choice=>!choice.student) ?? [];
   const current = active.find(choice=>choice.id===selected) ?? active[0];
-  return <FamilyPortalFrame account={account} school={current?.school ?? pending[0]?.school ?? ''} student={current?.student?.name}
+  const graduate = current?.role==='student' && Boolean(current.student?.graduatedOn);
+  return <FamilyPortalFrame account={account} school={current?.school ?? pending[0]?.school ?? ''} student={current?.student?.name} graduate={graduate}
     role={current ? current.role==='student' ? 'student' : 'guardian' : null}>
     {current && <ChangeFeedProvider key={current.id} link={current.id} refreshOn={[]}/>}
     <div className="family-heading">
@@ -83,6 +85,7 @@ export function FamilyPortal({account}:{account:{name:string;email:string;photoU
       }}/>)}
     {current?.role==='guardian' && current.student &&
       <FamilyStudentAccessConsent key={"consent-"+current.id} link={current.id} child={current.student.name}/>}
+    {graduate && <AlumniConsent key={"alumni-"+current.id} link={current.id}/>}
     {current && <StudentDay review={review?.link===current.id?review:undefined} key={"day-"+current.id} link={current.id} child={current.student!.name} guardian={current.role==='guardian'}/>}
   </FamilyPortalFrame>;
 }

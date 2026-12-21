@@ -1,0 +1,69 @@
+.alumni-consent {
+  --consent-line: var(--app-line, var(--line));
+  --consent-accent: var(--app-accent, var(--action));
+  --consent-muted: var(--app-muted, var(--muted));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 22px);
+  border: 1px solid var(--consent-line);
+  border-radius: var(--app-radius, 14px);
+  background: var(--app-surface, var(--surface));
+  color: var(--app-text, var(--ink));
+  box-shadow: var(--app-card-shadow, none);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.alumni-consent :is(h2, h3, p, ol) { margin: 0; }
+.alumni-consent h2, .alumni-consent-row, .alumni-consent-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.alumni-consent h2 { font-size: 1.1rem; letter-spacing: -.02em; }
+.alumni-consent h2 svg { color: var(--consent-accent); }
+.alumni-consent h3 { font-size: 1rem; }
+.alumni-consent header p { margin-top: 6px; }
+.alumni-consent p {
+  max-width: 74ch;
+  color: var(--consent-muted);
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.alumni-consent strong { color: var(--app-text, var(--ink)); font-weight: 600; }
+.alumni-consent article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--consent-line);
+}
+.alumni-consent-row { justify-content: space-between; }
+.alumni-consent-status {
+  padding: 4px 9px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 20px;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.alumni-consent-status[data-state="opted_in"] { color: var(--app-success-ink, var(--ok-label)); }
+.alumni-consent-actions { margin-top: 6px; }
+.alumni-consent summary {
+  width: fit-content;
+  padding: 12px 0;
+  color: var(--app-accent-hover, var(--action));
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alumni-consent :is(button, summary):focus-visible { outline: 2px solid var(--consent-accent); outline-offset: 3px; }
+.alumni-consent ol { padding: 0; }
+.alumni-consent li {
+  padding: 10px 0;
+  border-top: 1px solid var(--consent-line);
+  font-size: .875rem;
+}
+.alumni-consent li span:last-child { color: var(--consent-muted); }

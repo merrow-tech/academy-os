@@ -1,0 +1,9 @@
+.account-alumni .mac-entry-content {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.account-alumni h1 {
+  font: 650 clamp(22px, 4vw, 28px)/1.2 var(--mac-font-display);
+  letter-spacing: -.03em;
+}

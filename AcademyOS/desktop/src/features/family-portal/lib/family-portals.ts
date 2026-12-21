@@ -1,7 +1,7 @@
 import type {State,Student} from '@/features/school-setup/lib/model';
 
 export type FamilyRole = 'guardian' | 'student';
-export type FamilyStudent = {name: string; grade: string; className: string; campus: string};
+export type FamilyStudent = {name: string; grade: string; className: string; campus: string; graduatedOn?: string};
 export type FamilyChoice = {id:string; role:FamilyRole; school:string; student:FamilyStudent | null};
 export type FamilyPeriod = {id:string; subject:string; startsAt:string; endsAt:string; room:string; teacher:string; covered:boolean};
 export type FamilyNotice = {id:string; title:string; body:string; date:string};
