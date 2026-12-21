@@ -1,5 +1,6 @@
 import type {NextRequest} from 'next/server';
 import {academicToday} from '@/features/academics/lib/academic-timetable';
+import {tenantWriteCheck} from '@/features/admin/server/tenant-access';
 import {housePointLimit,housePointViews,type HousePointAction} from '@/features/school-setup/lib/house-points';
 import {isSameOrigin} from '@/server/http/request-origin';
 import {validTaskDate} from '@/shared/lib/dates';
@@ -90,6 +91,8 @@ export async function POST(request:NextRequest) {
     let values;
     try {values=valuesFor(selected,body)}
     catch (error) {return academicReply({error:error instanceof Error?error.message:'Check the house points details.'},400);}
+    const blocked=await tenantWriteCheck(workspaceId);
+    if (blocked) return academicReply({error:blocked.error,code:blocked.code},blocked.status);
     const {error}=await scope.admin.rpc('academyos_write_house_points',{
       p_workspace:workspaceId,p_revision:scope.revision,p_actor:scope.userId,p_member:scope.memberId??null,
       p_action:selected,p_id:id,p_values:values,p_today:academicToday(scope.state),

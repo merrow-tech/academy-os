@@ -221,3 +221,15 @@ The database checks both the previous and proposed dates, including both ends of
 **Period history** lists creations, edits, removals, locks, reopenings and archives from installation onward. The history stores the actor, time, prior and new values, and any reopening reason in the same transaction as the change. The shared school calendar shows the lock status. Only the workspace owner can read the history through the app.
 
 Run `node scripts/qa/academic-period-locks-db.cjs` and `node scripts/qa/locked-academic-records-db.cjs` in addition to the academic year checks above. Both database suites use local PGlite.
+
+### Teaching groups, electives and houses
+
+Apply `migrations/20261215100000_academic_groups.sql` after house points, the workspace change feed, student rollover and academic period locking. The existing house list supplies each house’s name, campus and status. Existing houses start with no student limit until someone configures their roster.
+
+Open **Academics → Groups & houses** as School Admin, or **Groups & houses** as a Principal or Front Office staff member. The owner can manage every campus in the school. Staff can only read or update groups and history for assigned campuses. A campus roster includes active teachers and enrolled students with a regular class on that campus. Group assignments leave the regular class, seat allocation and class teacher unchanged.
+
+Set a student limit of 1 to 5,000. Teachers do not consume seats. Students can belong to multiple teaching groups and take different elective subjects. Remove a student from an existing house or same-subject elective before assigning another. Each change records the previous and new membership, name, subject and capacity with an actor and timestamp. The database checks group revisions and serializes edits within the school.
+
+Transfers, graduation and changes to staff eligibility release assignments that no longer qualify. Removing a subject or applying a year rollover archives its teaching groups and electives. Eligible house memberships continue through rollover. Archiving a house releases its roster and restoring it leaves seats empty. Archived groups keep their history.
+
+From the desktop directory run `node scripts/qa/academic-groups-api.cjs`, `node scripts/qa/academic-groups-preview.cjs` and `node scripts/qa/academic-groups-db.cjs` with the same PGlite setup as above. Run `node scripts/qa/academic-groups-ui.mjs` against a local preview on port 3289 with Supabase disabled.

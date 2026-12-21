@@ -24,6 +24,7 @@ const WorkspaceDepartments = dynamic(() => import('./workspace-departments').the
 const WorkspaceCampuses = dynamic(() => import('./workspace-campuses').then(module => module.WorkspaceCampuses), { loading });
 const WorkspaceStaffActivity = dynamic(() => import('@/features/people/components/workspace-staff-activity').then(module => module.WorkspaceStaffActivity), { loading });
 const HousePointsPanel = dynamic(() => import('./house-points').then(module => module.HousePointsPanel), { loading });
+const AcademicGroups = dynamic(() => import('./academic-groups').then(module => module.AcademicGroups), { loading });
 const WorkspaceTimetable = dynamic(() => import('@/features/academics/components/workspace-timetable').then(module => module.WorkspaceTimetable), { loading });
 
 const screens = {
@@ -47,6 +48,10 @@ export function WorkspacePage({ section, view, record, initialClass }: {
   if (section === 'overview' || section === 'operations') return <SchoolOverview administration={section === 'operations'}/>;
   if (section === 'people') return <PeopleScreen key={JSON.stringify([view, record, initialClass])} initialView={view} initialRecord={record} initialClass={initialClass}/>;
   const meta = workspacePages.find(page => page.id === section)!;
+  if (section==='academic-groups') return <>
+    <WorkspaceHeader page title={meta.label} description={meta.description}/>
+    {cloud&&workspaceId?<AcademicGroups key={workspaceId} workspaceId={workspaceId} access="owner"/>:<p>Connect your school workspace to manage groups and houses.</p>}
+  </>;
   const Screen = screens[section as keyof typeof screens];
   if (section === 'staff-activity') return <SchoolOverviewPanel current={2}><Screen/></SchoolOverviewPanel>;
   return <><WorkspaceHeader page title={meta.label} description={meta.description}/>{section==='settings'&&<WorkspaceApprovalRouting/>}<Screen/>

@@ -85,6 +85,7 @@ const segmentSources: Record<string, readonly string[]> = {
   'uniform-book-store': ['uniform_book_store', 'store_stock'],
   visitors: ['visitor_log'],
   houses: ['house'],
+  'academic-groups': ['academic_group','house','invitations'],
   roles: ['invitations'],
   'family-access': ['family_links'],
   'approval-routing': ['approval'],

@@ -376,6 +376,8 @@ export function AcademicsScreen() {
             }}><Icon name="close" size={14}/></button>
           </motion.li>)}</AnimatePresence>
         </ul>
+        {cloud&&state.academic.subjects.some(name=>!draft.subjects.includes(name))&&
+          <p className="academic-date-help" role="status">Saving will archive teaching groups and electives for removed subjects. Their assignment history will stay available.</p>}
         <SubjectAutocomplete value={subject} subjects={draft.subjects} disabled={!!saving || storageError} error={!!subjectError}
           onChange={value => { setSubject(value); setSubjectError(''); setSubjectStatus(''); }} onAdd={addSubject}/>
         {subjectError && <p id="subject-error" className="academic-error" role="alert">{subjectError}</p>}

@@ -21,6 +21,7 @@ import {StaffWorkspaceFrame} from '@/features/staff-shell/components/staff-works
 import {TransportIncidentInbox} from '@/features/transport/components/transport-incidents';
 import {TransportRegister} from '@/features/transport/components/transport-register';
 import {WorkspaceTimetable} from '@/features/academics/components/workspace-timetable';
+import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
 import {SampleAcademicContext,type SampleAcademicSource} from '@/shared/hooks/use-academic-resource';
 import {AssignedWork} from '../assigned-work';
 import {addDays} from '@/features/teacher/lib/model';
@@ -135,6 +136,8 @@ function RegisterPreview({workspaceId}:{workspaceId:string}) {
   </section>;
 }
 const promotion=register('student-master-register','Student Master Register','people',RegisterPreview);
+const groups=(access:'office'|'principal')=>register('academic-groups','Groups & houses','people',
+  ({workspaceId})=><AcademicGroups workspaceId={workspaceId} access={access}/>);
 const visits=register('medical-room-summary','Medical Room activity','shield',({workspaceId})=><MedicalRoomSummary workspaceId={workspaceId} audience="principal"/>);
 const counselling=register('counselling-leadership-trends','Counselling trends','chat',({workspaceId})=><CounsellingLeadershipTrends workspaceId={workspaceId} audience="principal"/>);
 const exams=register('exam-datesheets','Exam datesheets','calendar',ExamDatesheets);
@@ -143,10 +146,10 @@ const facilities=register('facilities-orders','Maintenance work orders','buildin
 const departmentNotices=register('department-notices','Department notices','file',DepartmentNoticeInbox);
 
 const staffPreviews: Record<string,StaffPreview> = {
-  principal:{role:'Principal',description:'Review campus approvals, activity and student support.',registers:[approvals,visits,counselling,
+  principal:{role:'Principal',description:'Review campus approvals, activity and student support.',registers:[approvals,groups('principal'),visits,counselling,
     register('transport-incident-inbox','Transport incidents','shield',({workspaceId})=><TransportIncidentInbox workspaceId={workspaceId} audience="principal"/>),calendar]},
   'school-office':{role:'Front office',description:'Check who is on campus, issue gate passes and record when visitors leave.',registers:[
-    register('staff-visitors','Visitor log','people',OfficeVisitorLog),promotion,departmentNotices,calendar]},
+    register('staff-visitors','Visitor log','people',OfficeVisitorLog),promotion,groups('office'),departmentNotices,calendar]},
   'academic-head':{role:'Academics',title:'Academic overview',description:'Review the timetable, datesheets and academic calendar.',registers:[workspaceTimetable,exams,calendar]},
   'operations-head':{role:'Operations',title:'Campus operations',description:'Review maintenance across campuses and follow up on assigned work.',registers:[
     register('sample-facilities-summary','Facilities activity','building',({workspaceId})=><div id="sample-facilities-summary"><DirectorFacilities workspaceId={workspaceId}/></div>),facilities,calendar]},

@@ -177,8 +177,8 @@ function HouseEditor({workspaceId,editor,data,campusId,onClose,onSaved}:{
         {(action==='create_house'||action==='rename_house') && <Field label="House name">
           <input name="name" required maxLength={60} defaultValue={house?.name}/>
         </Field>}
-        {action==='archive_house' && <p>Archive {house?.name}? Its point history will stay available.</p>}
-        {action==='restore_house' && <p>Restore {house?.name} so staff can record new points?</p>}
+        {action==='archive_house' && <p>Archive {house?.name}? This removes current teacher and student assignments. Points and assignment history stay available.</p>}
+        {action==='restore_house' && <p>Restore {house?.name} so staff can record new points? Its roster will be empty. Assign members in Groups &amp; houses.</p>}
         {action==='record' && <>
           <Field label="House"><select name="houseId" required defaultValue={active.length===1?active[0].id:''}>
             <option value="">Choose a house</option>

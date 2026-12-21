@@ -7,6 +7,7 @@ import {WorkspaceActivityPopup} from '@/features/people/components/workspace-act
 import {useActivityUnread} from '@/features/people/hooks/use-activity-unread';
 import {AccountProfile} from '@/features/account/components/account-profile';
 import {AcademicsScreen} from '@/features/school-setup/components/academic-year';
+import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
 import {FamilyDayDate,FamilyDayOverview,FamilyStudentDetails} from '@/features/family-portal/components/family-portal';
 import {FamilyPortalFrame} from '@/features/family-portal/components/family-portal-frame';
 import {FamilySchoolNotices} from '@/features/family-portal/components/family-school-notices';
@@ -128,7 +129,7 @@ function TeacherPreviewPages({classTeacher,actions}:PreviewProps&{classTeacher:b
 
 const schoolGroups=[
   ['home','School overview','home',['overview','operations']],
-  ['academics','Academics','book',['academics','timetable']],
+  ['academics','Academics','book',['academics','academic-groups','timetable']],
   ['people','People','people',['people']],
   ['departments','Departments','grid',['departments']],
   ['institution','Institution','building',['school','campuses']],
@@ -201,6 +202,7 @@ function SampleAdminWorkspace({actions}:PreviewProps) {
       {active.id==='people'&&<PeopleScreen key={query} initialView={new URLSearchParams(query).get('view')??undefined}/>}
       {active.id==='school'&&<SchoolScreen/>}
       {active.id==='academics'&&<AcademicsScreen/>}
+      {active.id==='academic-groups'&&<AcademicGroups workspaceId={sampleWorkspace} access="owner"/>}
       {active.id==='campuses'&&<WorkspaceCampuses/>}
       {active.id==='departments'&&<WorkspaceDepartments/>}
       {active.id==='branding'&&<BrandingScreen/>}

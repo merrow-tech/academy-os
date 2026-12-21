@@ -38,6 +38,7 @@ import {FacilitiesAssets} from '@/features/facilities/components/facilities-asse
 import {FacilitiesOrders} from '@/features/facilities/components/facilities';
 import {facilitiesRole} from '@/features/facilities/lib/facilities';
 import {HousePointsPanel} from '@/features/school-setup/components/house-points';
+import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
 import {SportsAwards} from '@/features/sports/components/sports-awards';
 import {SportsFitness} from '@/features/sports/components/sports-fitness';
 import {SportsBookings} from '@/features/sports/components/sports-bookings';
@@ -133,7 +134,8 @@ export default async function Page(){
     {id:'authorised-pickup',label:'Authorised pickup',href:'#staff-authorised-pickup',icon:'people'},
     {id:'substitutions',label:'Substitutions',href:'#period-substitutions',icon:'calendar'},
     {id:'mail-register',label:'Inward and dispatch',href:'#staff-mail-register',icon:'file'}]:[]),
-  ...(office||principal?[{id:'announcement-approvals',label:office?'Announcement requests':'Announcement approvals',href:'#announcement-approvals',icon:'file'}]:[]),
+  ...(office||principal?[{id:'academic-groups',label:'Groups & houses',href:'#academic-groups',icon:'people'},
+    {id:'announcement-approvals',label:office?'Announcement requests':'Announcement approvals',href:'#announcement-approvals',icon:'file'}]:[]),
   ...(account.hasCustomDepartment?[{id:'custom-department',label:'Department tools',href:'#custom-department',icon:'file'}]:[]),
   ...(alumni?[{id:'alumni-upcoming',label:'Upcoming events',href:'#alumni-upcoming',icon:'calendar'},
     {id:'alumni-register',label:'Directory & events',href:'#alumni-register',icon:'people'},
@@ -217,6 +219,7 @@ export default async function Page(){
     <PeriodSubstitutions workspaceId={account.workspaceId}/>
   </div>}
   {office&&<FrontOfficeMailRegister key={'mail-'+account.workspaceId} workspaceId={account.workspaceId}/>}
+  {(office||principal)&&<AcademicGroups key={'groups-'+account.workspaceId} workspaceId={account.workspaceId} access={office?'office':'principal'}/>}
   {(office||principal)&&<FamilyNoticeApprovalPanel workspaceId={account.workspaceId} view={office?'office':'principal'}/>}
   {admissions&&<><AdmissionsBoard workspaceId={account.workspaceId}/>
     <StudentMasterRegister key={account.workspaceId} workspaceId={account.workspaceId} campuses={account.campuses}/></>}
