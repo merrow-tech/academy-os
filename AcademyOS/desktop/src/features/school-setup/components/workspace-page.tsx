@@ -25,6 +25,7 @@ const WorkspaceCampuses = dynamic(() => import('./workspace-campuses').then(modu
 const WorkspaceStaffActivity = dynamic(() => import('@/features/people/components/workspace-staff-activity').then(module => module.WorkspaceStaffActivity), { loading });
 const HousePointsPanel = dynamic(() => import('./house-points').then(module => module.HousePointsPanel), { loading });
 const AcademicGroups = dynamic(() => import('./academic-groups').then(module => module.AcademicGroups), { loading });
+const BoardProfiles = dynamic(() => import('./board-profiles').then(module => module.BoardProfiles), { loading });
 const WorkspaceTimetable = dynamic(() => import('@/features/academics/components/workspace-timetable').then(module => module.WorkspaceTimetable), { loading });
 
 const screens = {
@@ -44,10 +45,16 @@ export function WorkspacePage({ section, view, record, initialClass }: {
   record?: string;
   initialClass?: string;
 }) {
-  const {workspaceId,cloud} = useSetup();
+  const {workspaceId,cloud,state} = useSetup();
   if (section === 'overview' || section === 'operations') return <SchoolOverview administration={section === 'operations'}/>;
   if (section === 'people') return <PeopleScreen key={JSON.stringify([view, record, initialClass])} initialView={view} initialRecord={record} initialClass={initialClass}/>;
   const meta = workspacePages.find(page => page.id === section)!;
+  if (section==='board-profiles') return <>
+    <WorkspaceHeader page title={meta.label} description={meta.description}/>
+    {cloud&&workspaceId
+      ? <BoardProfiles key={workspaceId} workspaceId={workspaceId} access="owner" schoolBoard={state.school.board} timezone={state.school.timezone}/>
+      : <p>Connect your school workspace to manage board profiles.</p>}
+  </>;
   if (section==='academic-groups') return <>
     <WorkspaceHeader page title={meta.label} description={meta.description}/>
     {cloud&&workspaceId?<AcademicGroups key={workspaceId} workspaceId={workspaceId} access="owner"/>:<p>Connect your school workspace to manage groups and houses.</p>}

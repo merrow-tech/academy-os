@@ -9,6 +9,7 @@ import {useActivityUnread} from '@/features/people/hooks/use-activity-unread';
 import {AccountProfile} from '@/features/account/components/account-profile';
 import {AcademicsScreen} from '@/features/school-setup/components/academic-year';
 import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
+import {BoardProfiles} from '@/features/school-setup/components/board-profiles';
 import {FamilyDayDate,FamilyDayOverview,FamilyStudentDetails} from '@/features/family-portal/components/family-portal';
 import {FamilyPortalFrame} from '@/features/family-portal/components/family-portal-frame';
 import {FamilySchoolNotices} from '@/features/family-portal/components/family-school-notices';
@@ -39,7 +40,7 @@ import {WorkspaceDepartments} from '@/features/school-setup/components/workspace
 import {WorkspaceInvite} from '@/features/people/components/workspace-invite';
 import {WorkspaceTimetable} from '@/features/academics/components/workspace-timetable';
 import {connectedTeacherPages,teacherPreviewTasks,type ClassId} from '@/features/teacher/lib/model';
-import {workspaceHref,workspacePages} from '@/features/school-setup/lib/workspace';
+import {workspaceAcademicPages,workspaceHref,workspacePages} from '@/features/school-setup/lib/workspace';
 import {previewHref} from './model';
 import {usePreviewHash} from './preview-navigation';
 import {createSampleSchool,sampleCampuses,sampleClasses,sampleDate,sampleFamilyDay,samplePeriods,sampleSchool,sampleStaff,sampleStudents,sampleWorkspace} from './sample-school';
@@ -130,7 +131,7 @@ function TeacherPreviewPages({classTeacher,actions}:PreviewProps&{classTeacher:b
 
 const schoolGroups=[
   ['home','School overview','home',['overview','operations']],
-  ['academics','Academics','book',['academics','academic-groups','timetable']],
+  ['academics','Academics','book',workspaceAcademicPages],
   ['people','People','people',['people']],
   ['departments','Departments','grid',['departments']],
   ['institution','Institution','building',['school','campuses']],
@@ -204,6 +205,7 @@ function SampleAdminWorkspace({actions,sample}:PreviewProps&{sample:SampleRegist
       {active.id==='people'&&<PeopleScreen key={query} initialView={new URLSearchParams(query).get('view')??undefined}/>}
       {active.id==='school'&&<SchoolScreen/>}
       {active.id==='academics'&&<AcademicsScreen checkSampleGroups={sample.academicConflict}/>}
+      {active.id==='board-profiles'&&<BoardProfiles workspaceId={sampleWorkspace} access="owner" schoolBoard={state.school.board} timezone={state.school.timezone}/>}
       {active.id==='academic-groups'&&<AcademicGroups workspaceId={sampleWorkspace} access="owner"/>}
       {active.id==='campuses'&&<WorkspaceCampuses/>}
       {active.id==='departments'&&<WorkspaceDepartments/>}

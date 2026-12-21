@@ -7,12 +7,13 @@ import {DirectorStores} from '@/features/facilities/components/facilities-stores
 import {notFound,permanentRedirect} from 'next/navigation';
 import {DirectorToday} from '@/features/director/components/director-today';
 import {DirectorApprovals} from '@/features/director/components/frame';
-import {directorPages,legacyDirectorPage} from '@/features/director/components/navigation';
+import {boardReviewPage,directorPages,legacyDirectorPage} from '@/features/director/components/navigation';
 import {PeriodSubstitutions} from '@/features/front-office/components/period-substitutions';
 import {DirectorSafetyAudits} from '@/features/facilities/components/facilities-safety';
 import {DirectorFacilitiesAssets} from '@/features/facilities/components/facilities-assets';
 import {DirectorFacilities} from '@/features/facilities/components/facilities';
 import {HousePointsPanel} from '@/features/school-setup/components/house-points';
+import {BoardProfiles} from '@/features/school-setup/components/board-profiles';
 import {DirectorAwardsTally} from '@/features/sports/components/sports-awards';
 import {SportsFitness} from '@/features/sports/components/sports-fitness';
 import {SportsBookings} from '@/features/sports/components/sports-bookings';
@@ -45,6 +46,7 @@ type Props = {
 // One sentence under each title saying what the page is for.
 const descriptions:Record<string,string> = {
   'school-calendar':'Term dates, holidays, exams and events for every campus.',
+  'board-profiles':boardReviewPage.description,
   'marks-windows':'Set deadlines and check how many marks each teacher has entered.',
   'report-cards':'Class reports waiting for your approval, and the ones already published.',
   'assigned-work':'Select a teacher to see their tasks, deadlines and progress.',
@@ -89,7 +91,7 @@ export default async function Page({params,searchParams}:Props) {
     if (legacy) permanentRedirect(legacy.href);
     notFound();
   }
-  const {workspaceId,teachers} = await directorWorkspace();
+  const {workspaceId,teachers,timezone} = await directorWorkspace();
   const {campus,teacher,view} = await searchParams;
   if (section==='classes-today' || section==='attendance-by-campus' || section==='teacher-activity') {
     return <DirectorToday key={[section,campus,teacher,view].join(':')} workspaceId={workspaceId} section={section} campus={campus} teacher={teacher} filter={view}/>;
@@ -134,6 +136,7 @@ export default async function Page({params,searchParams}:Props) {
     'family-notices': <DirectorFamilyNotices workspaceId={workspaceId}/>,
     'department-notices': <DepartmentNoticeInbox key={workspaceId} workspaceId={workspaceId}/>,
     'school-calendar': <SchoolCalendar key={workspaceId} workspaceId={workspaceId} manage/>,
+    'board-profiles': <BoardProfiles key={workspaceId} workspaceId={workspaceId} access="director" timezone={timezone}/>,
   };
   return <div className="director-page">
     <PageHeader title={page.label} icon={<page.icon size={24} strokeWidth={1.75}/>} description={descriptions[section]}/>

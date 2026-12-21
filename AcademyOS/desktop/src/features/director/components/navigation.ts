@@ -1,10 +1,15 @@
 import {
-  Activity, ArrowLeftRight, Award, CalendarDays, ClipboardCheck, FileChartColumn, FileText, House, Presentation,
+  Activity, ArrowLeftRight, Award, CalendarDays, ClipboardCheck, FileChartColumn, FileText, GraduationCap, House, Presentation,
   Inbox, Megaphone, MessageCircle, NotebookPen, Trophy, TriangleAlert, UserRoundPlus, UsersRound, WalletCards, Wrench,
 } from 'lucide-react';
 import type {NavigationGroup,NavigationItem} from '@/shared/ui/workspace-navigation-shell';
 
 type DirectorGroup = Omit<NavigationGroup,'items'> & {items:readonly (NavigationItem & {legacy:readonly string[]})[]};
+
+export const boardReviewPage = {
+  id:'board-profiles',label:'Board profiles',href:'/director/board-profiles',icon:GraduationCap,legacy:[],
+  description:'Review academic rules and assessment templates submitted by the School Admin.',
+} as const;
 
 export const directorGroups = [
   {items: [
@@ -12,6 +17,7 @@ export const directorGroups = [
   ]},
   {label:'Academics',items:[
     {id:'school-calendar',label:'School calendar',href:'/director/school-calendar',icon:CalendarDays,legacy:[]},
+    boardReviewPage,
     {id:'classes-today',label:'Classes today',href:'/director/classes-today',icon:Presentation,legacy:['director-live']},
     {id:'attendance-by-campus',label:'Attendance by campus',href:'/director/attendance-by-campus',icon:ClipboardCheck,legacy:['director-attendance','attendance-today']},
     {id:'marks-windows',label:'Marks entry',href:'/director/marks-windows',icon:NotebookPen,legacy:['marks-windows','marks']},

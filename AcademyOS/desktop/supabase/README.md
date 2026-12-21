@@ -243,3 +243,16 @@ As the School Admin, open **Academic year → Subjects & learning areas** and ad
 Subjects without settings remain available to all grades, including for electives. **Reset settings** restores that behaviour without deleting the subject. Review affected profiles when removing grades. Update conflicting teacher assignments or group rosters before restricting an offering. The database checks the school's revision and enforces eligibility on group and exam changes. Class, invitation, timetable and marks workflows use the same grade rules. Weightings are configuration only. Saving a profile does not recalculate marks or change published exams.
 
 From the desktop directory run `node scripts/qa/subject-offerings.cjs` and `node scripts/qa/academic-periods-api.cjs`. Run `node scripts/qa/subject-profiles-db.cjs` and `node scripts/qa/exam-subject-offerings-db.cjs` with the local PGlite setup above. Run `node scripts/qa/subject-profiles-ui.mjs` against a local preview on port 3289 with Supabase disabled.
+
+### Board profiles
+
+Apply `migrations/20261215120000_board_profiles.sql` after the academic setup migrations, including academic period locks, staff invitations and the workspace change feed. The migration leaves existing school records unchanged. Schools start with no approved profile.
+
+1. In **School Admin → Academics → Board profiles**, create a profile for CBSE, CISCE or a named State Board. Specify the school’s pass mark, minimum attendance, required language count and any additional rules. Each school validates its own requirements. The profile does not establish board certification.
+2. Add up to 12 named assessment templates. Each has a maximum of 1 to 1,000 marks. The theory, practical and internal assessment percentages must be whole numbers that total 100.
+3. Save the draft and choose **Submit for approval**. A separate, active Director at the same school reviews the changes in **Academics → Board profiles**. The Director can approve the profile or request changes with a reason. To resubmit a returned profile, edit and save the draft first.
+4. Use **Version history** to inspect the approved settings and who submitted and approved them. To restore an earlier version, finish or discard pending changes first. Restoring copies that version into a new draft, which needs approval again. The latest approval stays active during review.
+
+Each workspace has one active profile and at most one pending change. The server checks the school, role and revision on every change. Profile actions are stored as snapshots separately from school setup, with the actor and time. Approval does not alter the school registration, subject settings, attendance, historical marks or reports. When setting marks entry dates, a Director can use an approved template to fill in the title and maximum score. Component percentages are guidance for staff. Marks entry continues to accept one total score per student.
+
+Run `node scripts/qa/board-profiles-api.cjs`, `node scripts/qa/board-profiles-preview.cjs` and `node scripts/qa/board-profiles-db.cjs` using the local PGlite setup above. Run `node scripts/qa/board-profiles-ui.mjs` with Supabase disabled on a local server at port 3289. School Admin and Director previews use independent examples.

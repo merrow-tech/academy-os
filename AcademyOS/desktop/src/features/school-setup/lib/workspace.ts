@@ -7,6 +7,7 @@ export const workspacePages=[
  {id:'school',label:'School profile',icon:'school',title:'A place to call your own.',description:'Your school identity, contact details and workspace address.'},
  {id:'campuses',label:'School location',icon:'building',title:'School location',description:'Manage your school address and campus details.'},
  {id:'academics',label:'Academic year',icon:'book',title:'A thoughtful start to the year.',description:'Grades, subjects, working days and your academic calendar.'},
+ {id:'board-profiles',label:'Board profiles',icon:'cap',title:'Board profiles',description:'Prepare academic rules and assessment templates for the Director to review.'},
  {id:'academic-groups',label:'Groups & houses',icon:'people',title:'Groups & houses',description:'Manage teaching groups, cross-section electives and house assignments by campus.'},
  {id:'timetable',label:'Timetable',icon:'calendar',title:'School timetable',description:'Schedule periods for classes and their assigned teachers.'},
  {id:'people',label:'People & invitations',icon:'people',title:'The people who make it possible.',description:'Your team, student records and invitations, together.'},
@@ -15,6 +16,7 @@ export const workspacePages=[
  {id:'branding',label:'Appearance & portals',icon:'palette',title:'Appearance & portals',description:'School colours and monogram, document formats, and what families and students can open.'},
  {id:'settings',label:'Workspace settings',icon:'settings',title:'Your workspace, on your terms.',description:'Approval routing, data exports and who can pause or close this workspace.'},
 ];
+export const workspaceAcademicPages=['academics','board-profiles','academic-groups','timetable'] as const;
 export const workspaceHref=(id:string)=>'/workspace'+(id==='overview'?'':'/'+id);
 export const departmentInfo:Record<string,{icon:string;description:string}>={
  Canteen:{icon:'grid',description:'Daily menus, allergen labels and kitchen stock.'},

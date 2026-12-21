@@ -16,7 +16,7 @@ import { WorkspaceLoadingStatus } from '@/shared/ui/workspace-loading';
 import { AnimatedBackground } from '@/shared/ui/motion/animated-background';
 import { departmentHref, departmentTemplate } from '@/features/school-setup/lib/department-workspaces';
 import { schoolClassName } from '@/features/school-setup/lib/classes';
-import { workspacePages, workspaceHref } from '@/features/school-setup/lib/workspace';
+import { workspaceAcademicPages, workspacePages, workspaceHref } from '@/features/school-setup/lib/workspace';
 import { schoolAdminRole } from '@/features/school-setup/lib/school-admin';
 import {ProfileAvatar,type ProfileIdentity} from '@/features/account/components/profile-avatar';
 import {DemoSignOut} from '@/features/account/components/demo-session-gate';
@@ -28,7 +28,7 @@ const AccountProfile = dynamic(() => import('@/features/account/components/accou
 
 const groups = [
   { id: 'home', label: 'School overview', icon: 'home', pages: ['overview', 'operations'] },
-  { id: 'academics', label: 'Academics', icon: 'book', pages: ['academics', 'academic-groups', 'timetable'] },
+  { id: 'academics', label: 'Academics', icon: 'book', pages: workspaceAcademicPages },
   { id: 'people', label: 'People', icon: 'people', pages: ['people', 'staff-activity'] },
   { id: 'departments', label: 'Departments', icon: 'grid', pages: ['departments'] },
   { id: 'institution', label: 'Institution', icon: 'building', pages: ['school', 'campuses'] },
@@ -69,10 +69,11 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
   const departments = ready ? state.departments ?? [] : [];
   const selectedDepartment = current === 'departments' ? departments.find(department => departmentHref(department.id) === path) : undefined;
   const activeId = selectedDepartment ? 'department:' + selectedDepartment.id : current;
+  const pageVisible = (id: string) => cloud ? id !== 'staff-activity' : !['timetable', 'academic-groups', 'board-profiles'].includes(id);
   const sections: NavigationSection[] = groups.map(group => ({
     id: group.id, label: group.label, icon: group.icon,
     links: [
-      ...group.pages.filter(id => cloud ? id !== 'staff-activity' : id !== 'timetable' && id !== 'academic-groups').map(id => {
+      ...group.pages.filter(pageVisible).map(id => {
         const page = workspacePages.find(item => item.id === id)!;
         return { ...page, href: workspaceHref(id) };
       }),
@@ -123,7 +124,7 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
 
   const term = panel === 'search' ? query.trim().toLowerCase() : '';
   const searchEntries = [
-    ...workspacePages.filter(page => cloud ? page.id !== 'staff-activity' : page.id !== 'timetable' && page.id !== 'academic-groups')
+    ...workspacePages.filter(page => pageVisible(page.id))
       .map(page => ({ label: page.label, detail: page.description, icon: page.icon, href: workspaceHref(page.id) })),
     ...(!cloud ? departments.map(department => ({ label: department.name, detail: department.description, icon: departmentTemplate(department).icon, href: departmentHref(department.id) })) : []),
     ...(ready && term ? [

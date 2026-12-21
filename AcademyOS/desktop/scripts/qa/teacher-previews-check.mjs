@@ -455,6 +455,17 @@ async function previewActions(page) {
       await noOverflow(page,label);
     }
   });
+  await step('find Board profiles in Director search', async () => {
+    await page.getByRole('button',{name:'Search school pages'}).click();
+    const search=page.getByRole('dialog',{name:'Search school pages'});
+    await search.getByRole('searchbox').fill('board');
+    await search.getByRole('link',{name:'Board profiles',exact:true}).click();
+    await page.waitForURL(url=>url.hash==='#director-preview-board-profiles');
+    await page.getByRole('heading',{level:1,name:'Board profiles'}).waitFor();
+    await page.locator('.app-sidebar a[href="#director-preview-board-profiles"][aria-current="page"]').waitFor();
+    await page.locator('#board-profiles').getByRole('button',{name:'Approve profile'}).waitFor();
+    await noOverflow(page,'Director board profiles');
+  });
   await step('follow a transport report from submission to acknowledgement', async () => {
     await page.locator('.app-sidebar').getByRole('link',{name:'Transport incidents',exact:true}).click();
     const inbox = page.locator('#transport-incident-inbox');
@@ -574,9 +585,10 @@ async function previewActions(page) {
       ok(await actions.getByRole('link',{name:'Register a school'}).count()===0,id+' excludes new school registration');
       ok(await actions.getByRole('link',{name:'Continue school setup'}).count()===1,id+' keeps unfinished setup accessible');
     }
-    for (const id of ['people','campuses','departments','school','academics','timetable','branding']) {
+    for (const id of ['people','campuses','departments','school','academics','board-profiles','timetable','branding']) {
       await page.locator('.app-sidebar a[href="#setup-'+id+'"]').click();
       await page.locator('.app-sidebar a[href="#setup-'+id+'"][aria-current]').waitFor();
+      if (id==='board-profiles') await page.locator('#board-profiles').getByRole('button',{name:'Edit profile'}).waitFor();
       ok(await page.locator('.app-content h1').count() === 1, id+' has a single title');
       await page.locator('.dashboard-heading .dashboard-symbol svg').waitFor();
       await noOverflow(page,id);

@@ -8,6 +8,7 @@ import {academicRequest,useAcademicResource} from '@/shared/hooks/use-academic-r
 import '@/features/academics/styles/gradebook.css';
 import {AppEmpty,AppLoading} from '@/shared/ui/workspace-data';
 import {CalendarRange} from 'lucide-react';
+import {boardEndpoint,type BoardData} from '@/features/school-setup/lib/board-profiles';
 
 const endpoint = '/api/staff/marks';
 type TargetOptions = {targets: MarksTarget[]; today: string};
@@ -54,7 +55,7 @@ export function DirectorMarks({workspaceId}:{workspaceId:string}) {
     {formId ? <div className="gradebook-editor">
       {options.loading && <AppLoading label="Loading teaching assignments…"/>}
       {options.error && <p role="alert" className="error">{options.error} <button className="text-button" type="button" onClick={options.reload}>Retry</button></p>}
-      {options.data?.targets.length ? <WindowForm key={formId} options={options.data} pending={pending} error={error}
+      {options.data?.targets.length ? <WindowForm key={formId} workspaceId={workspaceId} options={options.data} pending={pending} error={error}
         onSave={draft=>void write('create',formId,0,draft)} onCancel={()=>setFormId('')}/>
         : <>{options.data && <p>No active subject teachers are assigned. Your School Admin can assign teachers in Classes & rosters.</p>}
           <button className="text-button gradebook-back" type="button" onClick={()=>setFormId('')}>Back to assessments</button></>}
@@ -93,9 +94,13 @@ export function DirectorMarks({workspaceId}:{workspaceId:string}) {
   </section>;
 }
 
-function WindowForm({options,pending,error,onSave,onCancel}:{
-  options:TargetOptions;pending:boolean;error:string;onSave:(value:MarksWindowInput)=>void;onCancel:()=>void;
+function WindowForm({workspaceId,options,pending,error,onSave,onCancel}:{
+  workspaceId:string;options:TargetOptions;pending:boolean;error:string;onSave:(value:MarksWindowInput)=>void;onCancel:()=>void;
 }) {
+  const {data}=useAcademicResource<BoardData>(boardEndpoint+'?'+new URLSearchParams({workspaceId,access:'director'}));
+  const active=data?.active;
+  const [selection,setSelection]=useState('');
+  const template=active?.profile.templates.find(item=>active.version+'-'+item.name===selection);
   const [target,setTarget] = useState('');
   const [title,setTitle] = useState('');
   const [opensOn,setOpensOn] = useState(options.today);
@@ -110,6 +115,23 @@ function WindowForm({options,pending,error,onSave,onCancel}:{
   return <form className="gradebook-editor" onSubmit={submit}>
     <h3>Set marks entry dates</h3>
     <fieldset disabled={pending} className="gradebook-window-fields">
+      {active&&<div className="gradebook-template">
+        <Field label="Approved assessment template (optional)">
+          <select value={template?selection:''} onChange={event=>setSelection(event.target.value)}>
+            <option value="">Choose a template from version {active.version}</option>
+            {active.profile.templates.map(item=><option key={item.name} value={active.version+'-'+item.name}>
+              {item.name} · {item.maxMarks} marks
+            </option>)}
+          </select>
+        </Field>
+        {template&&<>
+          <p>Theory {template.theory}% · Practical {template.practical}% · Internal assessment {template.internal}%</p>
+          <button type="button" className="button" onClick={()=>{
+            setTitle(template.name.length<3?template.name+' assessment':template.name);
+            setMax(String(template.maxMarks));
+          }}>Use title and maximum score</button>
+        </>}
+      </div>}
       <Field label="Assessment title"><input value={title} onChange={event=>setTitle(event.target.value)} minLength={3} maxLength={120} required/></Field>
       <Field label="Class, subject and teacher"><select value={target} onChange={event=>setTarget(event.target.value)} required>
         <option value="">Choose a teaching assignment</option>
