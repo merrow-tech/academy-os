@@ -14,8 +14,18 @@ const members=[
   {id:'m2',email:office.email,role:'Front office',status:'Active'},
 ];
 const campuses=[{id:'north',inChargeId:'m1',staffIds:['m2']},{id:'south'}];
+const subjectProfiles=[{name:'Art',code:'ART',offerings:[
+  {grade:'Grade 6',rule:'elective',language:'none',theory:40,practical:60},
+]}];
+const student={id:'s1',name:'Anika Shah',classId:'c6',className:'Grade 6 A'};
+const roster={campusId:'north',groups:[{id}],students:[student],subjects:['Art']};
 const workspace={id:workspaceId,owner_id:owner.id,revision:12,configuration:{
-  members,campuses,school:{timezone:'UTC'},academic:{name:'2026',start:'2026-01-01',end:'2026-12-31'},
+  members,campuses,school:{timezone:'UTC'},academic:{name:'2026',start:'2026-01-01',end:'2026-12-31',subjects:['Art'],subjectProfiles},
+  classes:[
+    {id:'c6',campusId:'north',grade:'Grade 6',section:'A',studentIds:['s1']},
+    {id:'c7',campusId:'south',grade:'Grade 7',section:'B',studentIds:['s2']},
+  ],
+  students:[{id:'s1',grade:'Grade 5'},{id:'s2',grade:'Grade 7'}],
 }};
 const invitations=[principal,office].map((person,i)=>({
   workspace_id:workspaceId,workspace,member_id:members[i].id,email:person.email,user_id:person.id,status:'accepted',
@@ -42,7 +52,7 @@ const admin={
     assert.equal(name,'academyos_academic_groups');
     calls.push(args);
     const data=args.p_action==='history' ? {events:[{id:9}],next:9}
-      : args.p_action==='read' ? {groups:[{id}]} : {saved:true};
+      : args.p_action==='read' ? roster : {saved:true};
     return {data,error:dbError};
   },
 };
@@ -101,7 +111,8 @@ async function run() {
   blocked=true;
   assert.equal((await expect(post(),403)).code,'WORKSPACE_SUSPENDED');
   assert.equal(calls.length,0);
-  assert.deepEqual(await expect(get(),200),{groups:[{id}]});
+  const expectedRoster={...roster,students:[{...student,grade:'Grade 6'}],subjectProfiles};
+  assert.deepEqual(await expect(get(),200),expectedRoster);
   assert.deepEqual(calls.pop(),{p_workspace:workspaceId,p_revision:12,p_actor:owner.id,p_member:null,
     p_action:'read',p_values:{}});
   blocked=false;
@@ -139,7 +150,7 @@ async function run() {
   await expect(get({access:'principal'}),403);
   members[0].status='Active';
   assert.equal(calls.length,0);
-  await expect(get({access:'principal'}),200);
+  assert.deepEqual(await expect(get({access:'principal'}),200),expectedRoster);
   const head={p_workspace:workspaceId,p_revision:12,p_actor:principal.id,p_member:'m1'};
   assert.deepEqual(calls.pop(),{...head,p_action:'read',p_values:{}});
   const history={campusId:'north',id,before:10};
@@ -158,7 +169,9 @@ async function run() {
   await expect(post({access:'office',action:'archive',values:{...archive,campusId:'south'}}),403);
   assert.equal(calls.length,0);
   const clerk={p_workspace:workspaceId,p_revision:12,p_actor:office.id,p_member:'m2'};
-  await expect(get({access:'office',campusId:'north'}),200);
+  delete workspace.configuration.academic.subjectProfiles;
+  assert.deepEqual(await expect(get({access:'office',campusId:'north'}),200),{...expectedRoster,subjectProfiles:[]});
+  workspace.configuration.academic.subjectProfiles=subjectProfiles;
   assert.deepEqual(calls.pop(),{...clerk,p_action:'read',p_values:{campusId:'north'}});
   await expect(post({access:'office',action:'update',values:house}),200);
   assert.deepEqual(calls.pop(),{...clerk,p_action:'update',p_values:house});

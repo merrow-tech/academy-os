@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {useRef,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {useEffect,useRef,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import type {SampleRegisters} from './sample-registers';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
 import {WorkspaceActivityPopup} from '@/features/people/components/workspace-activity-popup';
 import {useActivityUnread} from '@/features/people/hooks/use-activity-unread';
@@ -143,12 +144,13 @@ function adminHref(href:string) {
   return '#setup-'+ (adminPages.some(id=>id===page)?page:'operations') + location.search;
 }
 
-export function SchoolAdminPreview({actions}:PreviewProps) {
-  return <SampleSetupProvider><SampleAdminWorkspace actions={actions}/></SampleSetupProvider>;
+export function SchoolAdminPreview({actions,sample}:PreviewProps&{sample:SampleRegisters}) {
+  return <SampleSetupProvider><SampleAdminWorkspace actions={actions} sample={sample}/></SampleSetupProvider>;
 }
 
-function SampleAdminWorkspace({actions}:PreviewProps) {
+function SampleAdminWorkspace({actions,sample}:PreviewProps&{sample:SampleRegisters}) {
   const {state}=useSetup();
+  useEffect(()=>sample.syncAcademic(state.academic),[sample,state.academic]);
   const bell=useRef<HTMLButtonElement>(null);
   const {hasUnread,seenIds,markSeen}=useActivityUnread('preview:'+sampleWorkspace+':admin',state.activity);
   const [page,query]=usePreviewHash().replace(/^#setup-/,'').split('?');
@@ -201,7 +203,7 @@ function SampleAdminWorkspace({actions}:PreviewProps) {
       {overview&&<><SchoolOverviewTabs current={administration?1:0} hrefFor={adminHref}/><SchoolOverview key={active.id} administration={administration} hrefFor={adminHref}/></>}
       {active.id==='people'&&<PeopleScreen key={query} initialView={new URLSearchParams(query).get('view')??undefined}/>}
       {active.id==='school'&&<SchoolScreen/>}
-      {active.id==='academics'&&<AcademicsScreen/>}
+      {active.id==='academics'&&<AcademicsScreen checkSampleGroups={sample.academicConflict}/>}
       {active.id==='academic-groups'&&<AcademicGroups workspaceId={sampleWorkspace} access="owner"/>}
       {active.id==='campuses'&&<WorkspaceCampuses/>}
       {active.id==='departments'&&<WorkspaceDepartments/>}

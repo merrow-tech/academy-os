@@ -13,9 +13,14 @@ export type ExamDatesheet={
   today:string;through:string;timezone:string;hasMore:boolean;
   exams:ExamSession[];
   campuses:{id:string;name:string}[];
-  classes:{id:string;campusId:string;name:string}[];
+  classes:{id:string;campusId:string;name:string;subjects?:string[]}[];
   subjects:string[];
 };
+
+export function examSubjects(data:ExamDatesheet,campusId:string,classId:string) {
+  const group=data.classes.find(item=>item.campusId===campusId && item.id===classId);
+  return group ? group.subjects??data.subjects : [];
+}
 
 const validTime=(value:unknown):value is string=>typeof value==='string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 const cleanText=(value:unknown,max:number,min=0):value is string=>typeof value==='string' &&

@@ -1,8 +1,10 @@
 import type {NextRequest} from 'next/server';
 import {academicToday,academicTimezone} from '@/features/academics/lib/academic-timetable';
-import {parseExam,validExamTarget} from '@/features/exams/lib/exam-datesheets';
+import {parseExam,validExamTarget,type ExamDatesheet} from '@/features/exams/lib/exam-datesheets';
+import {isSubjectOffered,subjectsForGrade} from '@/features/school-setup/lib/subject-profiles';
 import {isSameOrigin} from '@/server/http/request-origin';
 import {academicScope} from '@/server/tenancy/academic-scope';
+import {staffCampuses} from '@/server/tenancy/staff';
 import {isUuid} from '@/shared/lib/ids';
 import {academicReply} from '@/server/http/reply';
 import {routeFailure} from '@/server/http/failure';
@@ -31,7 +33,14 @@ export async function GET(request:NextRequest) {
       p_workspace:workspaceId,p_revision:scope.revision,p_actor:scope.userId,p_member:scope.memberId,
       p_today:academicToday(scope.state),p_period:period,p_campus:campus,p_page:Number(page),
     });
-    return error?failure(error):academicReply({...data,timezone:academicTimezone(scope.state)});
+    if (error) return failure(error);
+    const {academic}=scope.state;
+    const classes=(data as ExamDatesheet).classes.map(item=>{
+      if (!academic.subjectProfiles?.length) return item;
+      const group=scope.state.classes?.find(c=>c.id===item.id && c.campusId===item.campusId);
+      return {...item,subjects:group?subjectsForGrade(academic,group.grade):[]};
+    });
+    return academicReply({...data,classes,timezone:academicTimezone(scope.state)});
   } catch (error) {
     return failure(error);
   }
@@ -51,6 +60,14 @@ export async function POST(request:NextRequest) {
   try {
     const scope=await academicScope(workspaceId,'examinations');
     if (scope.failure) return scope.failure;
+    if (exam) {
+      if (!scope.memberId || !staffCampuses(scope.state,scope.memberId).some(c=>c.id===exam.campusId))
+        return academicReply({error:'Choose a campus assigned to you.'},403);
+      const group=scope.state.classes?.find(c=>c.id===exam.classId && c.campusId===exam.campusId);
+      if (!group || !isSubjectOffered(scope.state.academic,exam.subject,group.grade))
+        return academicReply({error:'Choose a subject offered for this class at the selected campus.'},400);
+    }
+    // Publication rechecks the stored draft in the database, without trusting client-supplied details.
     const {error}=await scope.admin.rpc('academyos_change_exam_session',{
       p_workspace:workspaceId,p_revision:scope.revision,p_actor:scope.userId,p_member:scope.memberId,
       p_id:id,p_expected:expectedRevision,p_action:action,p_values:exam,

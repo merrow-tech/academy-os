@@ -1,4 +1,5 @@
 import { schoolClassName } from '@/features/school-setup/lib/classes';
+import { isSubjectOffered } from '@/features/school-setup/lib/subject-profiles';
 import { campusWorkingDay } from '@/features/school-setup/lib/academic-periods';
 import { lockedPeriodOn } from '@/features/school-setup/lib/academic-locks';
 import { validSchoolTimezone } from '@/shared/lib/school-timezones';
@@ -65,7 +66,7 @@ export function periodTeacherSubjects(state: WorkspaceRoleConfiguration, classId
     (member.role !== 'Teacher' && !member.additionalRoles?.includes('Teacher') &&
       !assignedWorkspaceRoles(state, teacherId).includes('Teacher'))) return [];
   const assigned = new Set(schoolClass.subjectTeachers?.filter(item => item.memberId === teacherId).map(item => item.subject));
-  return state.academic.subjects.filter(subject => assigned.has(subject));
+  return state.academic.subjects.filter(subject => assigned.has(subject) && isSubjectOffered(state.academic,subject,schoolClass.grade));
 }
 
 export function validatePeriod(state: WorkspaceRoleConfiguration, value: unknown): PeriodDetails {

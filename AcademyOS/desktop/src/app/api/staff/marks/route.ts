@@ -1,6 +1,7 @@
 import type {NextRequest} from 'next/server';
 import {academicToday,periodTeacherSubjects} from '@/features/academics/lib/academic-timetable';
 import {schoolClassName} from '@/features/school-setup/lib/classes';
+import {isSubjectOffered} from '@/features/school-setup/lib/subject-profiles';
 import {readMarksWindow,type DirectorMarks,type MarksTarget} from '@/features/academics/lib/gradebook';
 import {isSameOrigin} from '@/server/http/request-origin';
 import {activeAcademicTeachers} from '@/features/academics/server/academic-teachers';
@@ -11,12 +12,11 @@ import {academicReply} from '@/server/http/reply';
 
 async function marksTargets(scope: AcademicScope, workspaceId: string) {
   const teachers = new Map((await activeAcademicTeachers(scope,workspaceId)).map(teacher=>[teacher.id,teacher.name]));
-  const subjects = new Set(scope.state.academic.subjects);
   const targets: MarksTarget[] = [];
   for (const cls of scope.state.classes ?? []) {
     for (const assignment of cls.subjectTeachers ?? []) {
       const teacherName = teachers.get(assignment.memberId);
-      if (teacherName && subjects.has(assignment.subject))
+      if (teacherName && isSubjectOffered(scope.state.academic,assignment.subject,cls.grade))
         targets.push({classId:cls.id,className:schoolClassName(cls),subject:assignment.subject,teacherId:assignment.memberId,teacherName});
     }
   }

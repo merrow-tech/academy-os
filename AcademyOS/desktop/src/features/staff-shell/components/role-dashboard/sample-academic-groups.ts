@@ -1,11 +1,11 @@
-import {groupChanged,groupConflict,groupMembers,groupSnapshot,parseGroupWrite,
+import {groupChanged,groupConflict,groupEligibility,groupMembers,groupSnapshot,parseGroupWrite,
   type AcademicGroup,type GroupData,type GroupEvent,type GroupHistory,type GroupKind} from '@/features/school-setup/lib/academic-groups';
 import {sampleAcademic,sampleCampuses,sampleClasses,sampleDate,sampleStaff,sampleStudents,sampleWorkspace,sampleZone} from './sample-school';
 
 // Extra sections live only in this preview. A teaching group never changes a home class.
 const classes=[...sampleClasses,
-  {id:'6b',campusId:'c1',name:'Grade 6 B'},
-  {id:'8b',campusId:'c2',name:'Grade 8 B'},
+  {id:'6b',campusId:'c1',name:'Grade 6 B',grade:'Grade 6'},
+  {id:'8b',campusId:'c2',name:'Grade 8 B',grade:'Grade 8'},
 ].sort((a,b)=>a.name.localeCompare(b.name,'en'));
 const students=[...sampleStudents,
   {id:'s4',name:'Kabir Sen',classId:'6b'},
@@ -14,6 +14,7 @@ const students=[...sampleStudents,
   {id:'s7',name:'Vihaan Das',classId:'8b'},
 ];
 const actor=sampleStaff.find(member=>member.id==='admin')!.name;
+type Catalogue=Pick<GroupData,'subjects'|'subjectProfiles'>;
 
 function example(index:number,kind:GroupKind,name:string,subject:string,capacity:number|null,teacherIds:string[],studentIds:string[]):AcademicGroup {
   return {id:'dae93782-1032-4c92-bdfa-'+String(index).padStart(12,'0'),kind,name,subject,capacity,teacherIds,studentIds,
@@ -25,10 +26,10 @@ function campusData(campusId:string):GroupData {
   const teachers=sampleStaff.filter(person=>person.role==='Teacher').map(({id,name})=>({id,name}));
   teachers.push(main?{id:'ira',name:'Ira Sen'}:{id:'aditi',name:'Aditi Kapoor'});
   return {
-    campuses:sampleCampuses,campusId,subjects:sampleAcademic.subjects,timezone:sampleZone,
+    campuses:sampleCampuses,campusId,subjects:sampleAcademic.subjects,subjectProfiles:sampleAcademic.subjectProfiles,timezone:sampleZone,
     teachers:teachers.sort((a,b)=>a.name.localeCompare(b.name,'en')),
     students:classes.filter(item=>item.campusId===campusId).flatMap(section=>
-      students.filter(student=>student.classId===section.id).map(({id,name,classId})=>({id,name,classId,className:section.name}))),
+      students.filter(student=>student.classId===section.id).map(({id,name,classId})=>({id,name,classId,className:section.name,grade:section.grade}))),
     groups:main?[
       example(1,'composite','Maths workshop','Mathematics',4,['teacher'],['s1','s2','s6']),
       example(2,'elective','Creative writing','English',2,['ira'],['s1','s4']),
@@ -36,7 +37,7 @@ function campusData(campusId:string):GroupData {
       example(4,'house','Sapphire','',null,[],[]),
     ]:[
       example(7,'composite','Reading circle','English',3,['teacher','aditi'],['s3','s7']),
-      example(5,'elective','Field studies','Science',4,['aditi'],['s3','s7']),
+      example(5,'elective','Field studies','Social Studies',4,['aditi'],['s3','s7']),
       example(6,'house','Amber','',4,['teacher'],['s3']),
     ],
   };
@@ -70,6 +71,34 @@ export function createSampleAcademicGroups() {
       if (group.kind!=='house') record(data,'create',undefined,group);
       else if (group.revision) record(data,'update',{...group,capacity:null,teacherIds:[],studentIds:[]},group);
     }
+  }
+
+  function academicConflict({subjects,subjectProfiles}:Catalogue) {
+    for (const campus of campuses) {
+      const next={...campus,subjects,subjectProfiles};
+      for (const group of campus.groups) {
+        if (group.archived || group.kind==='house' || !subjects.includes(group.subject)) continue;
+        if (groupEligibility(next,group).conflict)
+          return 'Update or archive '+group.name+' before changing the grades or elective rules for '+group.subject+'.';
+      }
+    }
+    return null;
+  }
+
+  function syncAcademic({subjects,subjectProfiles}:Catalogue) {
+    const first=campuses[0];
+    if (JSON.stringify([subjects,subjectProfiles])===JSON.stringify([first.subjects,first.subjectProfiles])) return false;
+    if (academicConflict({subjects,subjectProfiles})) return false;
+    for (const data of campuses) {
+      Object.assign(data,structuredClone({subjects,subjectProfiles}));
+      data.groups=data.groups.map(group=>{
+        if (group.archived || group.kind==='house' || subjects.includes(group.subject)) return group;
+        const archived={...group,archived:true,revision:group.revision+1,teacherIds:[],studentIds:[]};
+        record(data,'sync',group,archived);
+        return archived;
+      });
+    }
+    return true;
   }
 
   function read(params:URLSearchParams):GroupData|GroupHistory {
@@ -113,5 +142,5 @@ export function createSampleAcademicGroups() {
     return {saved:true};
   }
 
-  return {read,write};
+  return {read,write,academicConflict,syncAcademic};
 }

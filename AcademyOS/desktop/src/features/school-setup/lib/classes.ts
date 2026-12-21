@@ -1,4 +1,5 @@
 import type {Member,SchoolClass,State,Student} from './model';
+import {isSubjectOffered} from './subject-profiles';
 
 // Classes are school-owned configuration, stored in the workspace document
 // like departments and staff tasks. Each campus, grade, section and stream defines a class with
@@ -100,6 +101,22 @@ function normalise(schoolClass:SchoolClass):SchoolClass{
  };
 }
 
+// Old records can refer to a subject that was removed before grade offerings
+// existed. Keep those pairs on unrelated edits, but never create or move one.
+export function classSubjectError(next:Pick<State,'academic'|'classes'>,previous:Pick<State,'academic'|'classes'>) {
+ const prior=new Map(previous.classes?.map(group=>[group.id,group]));
+ for(const group of next.classes??[]){
+  const old=prior.get(group.id);
+  for(const {memberId,subject} of group.subjectTeachers??[]){
+   if(isSubjectOffered(next.academic,subject,group.grade))continue;
+   if(old?.grade===group.grade&&!isSubjectOffered(previous.academic,subject,old.grade)&&
+      old.subjectTeachers?.some(item=>item.memberId===memberId&&item.subject===subject))continue;
+   return subject+' is not offered for '+schoolClassName(group)+'. Change the subject assignment or update the grades in Academic year.';
+  }
+ }
+ return null;
+}
+
 export function saveClass(state:State,schoolClass:SchoolClass):State{
  const saved=normalise(schoolClass);
  const classes=state.classes||[];
@@ -113,6 +130,8 @@ export function saveClass(state:State,schoolClass:SchoolClass):State{
  if(conflict){const student=state.students.find(item=>item.id===conflict);throw new Error(`${student?student.name:'A selected student'} is already in ${taken.get(conflict)}. A student can only belong to one class.`)}
  const next={...state,classes:classes.some(item=>item.id===saved.id)?classes.map(item=>item.id===saved.id?saved:item):[...classes,saved]};
  if(!validClassConfiguration(next))throw new Error('Check the class details, teachers and selected students.');
+ const subjectError=classSubjectError(next,state);
+ if(subjectError)throw new Error(subjectError);
  return next;
 }
 

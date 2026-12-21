@@ -29,6 +29,7 @@ export type Student={id:string;name:string;admissionNo:string;grade:string;gradu
 export type School={name:string;legalName:string;slug:string;email:string;phone:string;board:string;timezone:string;language:string;address:string};
 export type Academic={
  name:string;start:string;end:string;grades:string[];subjects:string[];week:string[];holidays:{id:string;name:string;date:string}[];
+ subjectProfiles?:import('./subject-profiles').SubjectProfile[];
  terms?:AcademicTerm[];assessmentPeriods?:AssessmentPeriod[];campusExceptions?:CampusException[];
 };
 export type Brand={logo?:TaskAttachment;color:string;initials:string;dateFormat:string;numberFormat:string;receiptPrefix:string;reportPrefix:string;parentPortal:boolean;studentPortal:boolean;studentPortalMinGrade?:number};

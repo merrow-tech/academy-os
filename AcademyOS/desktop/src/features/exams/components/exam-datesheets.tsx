@@ -4,7 +4,7 @@ import {RecordFacts,RecordDate,SchoolHours} from '@/shared/ui/record-facts';
 import {timeZoneName} from '@/shared/lib/time-zone-name';
 import {useRef,useState,type FormEvent} from 'react';
 import {Plus} from 'lucide-react';
-import {examStatuses,parseExam,type ExamDatesheet as Datesheet,type ExamInput,type ExamPeriod,type ExamSession} from '@/features/exams/lib/exam-datesheets';
+import {examStatuses,examSubjects,parseExam,type ExamDatesheet as Datesheet,type ExamInput,type ExamPeriod,type ExamSession} from '@/features/exams/lib/exam-datesheets';
 import {firstCalendarMonth,lastCalendarMonth} from '@/features/academics/lib/school-calendar';
 import {dateLabel} from '@/shared/lib/dates';
 import {Badge,Field,Modal} from '@/shared/ui/primitives';
@@ -123,8 +123,10 @@ export function ExamDatesheets({workspaceId}:{workspaceId:string}) {
             ]}/>
           </div>
           {exam.status!=='cancelled'&&<div className="exam-datesheet-actions">
-            {exam.status==='draft'&&<button type="button" className="button primary" aria-haspopup="dialog"
-              aria-label={'Publish '+exam.title} onClick={event=>{begin(event.currentTarget);setDecision({action:'publish',exam})}}>Publish</button>}
+            {exam.status==='draft'&&(examSubjects(data,exam.campusId,exam.classId).includes(exam.subject)
+              ?<button type="button" className="button primary" aria-haspopup="dialog"
+                aria-label={'Publish '+exam.title} onClick={event=>{begin(event.currentTarget);setDecision({action:'publish',exam})}}>Publish</button>
+              :<span>Edit the class or subject before publishing.</span>)}
             <button type="button" className="button" aria-haspopup="dialog" aria-label={'Edit '+exam.title}
               onClick={event=>openEditor(event.currentTarget,exam)}>Edit</button>
             <button type="button" className="button" aria-haspopup="dialog" aria-label={'Cancel '+exam.title}
@@ -174,7 +176,9 @@ function ExamForm({data,editor,busy,error,onClose,onSave,onInvalid}:{
 }) {
   const [campus,setCampus]=useState(editor.initial.campusId);
   const [classId,setClassId]=useState(editor.initial.classId);
+  const [subject,setSubject]=useState(editor.initial.subject);
   const classes=data.classes.filter(cls=>cls.campusId===campus);
+  const subjects=examSubjects(data,campus,classId);
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields=new FormData(event.currentTarget);
@@ -187,19 +191,23 @@ function ExamForm({data,editor,busy,error,onClose,onSave,onInvalid}:{
       <Field label="Exam name"><input name="title" autoFocus required minLength={3} maxLength={120} defaultValue={editor.initial.title}/></Field>
       <div className="exam-datesheet-fields">
         <Field label="Campus"><select name="campusId" value={campus} required onChange={event=>{
-          setCampus(event.target.value);setClassId('');
+          setCampus(event.target.value);setClassId('');setSubject('');
         }}>
           <option value="" disabled>Select campus</option>
           {data.campuses.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}
         </select></Field>
-        <Field label="Class"><select name="classId" required value={classId} onChange={event=>setClassId(event.target.value)}>
+        <Field label="Class"><select name="classId" required value={classId} onChange={event=>{
+          setClassId(event.target.value);
+          if (!examSubjects(data,campus,event.target.value).includes(subject)) setSubject('');
+        }}>
           <option value="" disabled>Select class</option>
           {classes.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}
         </select></Field>
       </div>
-      <Field label="Subject"><select name="subject" required defaultValue={data.subjects.includes(editor.initial.subject)?editor.initial.subject:''}>
-        <option value="" disabled>Select subject</option>
-        {data.subjects.map(subject=><option key={subject}>{subject}</option>)}
+      <Field label="Subject"><select name="subject" required disabled={!subjects.length} value={subjects.includes(subject)?subject:''}
+        onChange={event=>setSubject(event.target.value)}>
+        <option value="" disabled>{!classId?'Select a class first':subjects.length?'Select subject':'No subjects for this grade'}</option>
+        {subjects.map(subject=><option key={subject}>{subject}</option>)}
       </select></Field>
       <Field label="Exam date"><input name="date" type="date" required min={firstCalendarMonth+'-01'}
         max={lastCalendarMonth+'-31'} defaultValue={editor.initial.date}/></Field>
@@ -213,7 +221,7 @@ function ExamForm({data,editor,busy,error,onClose,onSave,onInvalid}:{
     {error&&<p role="alert" className="error">{error}</p>}
     <div className="form-actions">
       <button className="button" type="button" disabled={busy} onClick={onClose}>Cancel</button>
-      <button className="button primary" type="submit" disabled={busy}>
+      <button className="button primary" type="submit" disabled={busy||!subjects.length}>
         {busy?'Saving…':editor.published?'Save changes':'Save draft'}
       </button>
     </div>

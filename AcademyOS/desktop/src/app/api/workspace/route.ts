@@ -9,7 +9,8 @@ import {liveSupabase} from '@/shared/lib/supabase/config';
 import {validDepartmentConfiguration} from '@/features/school-setup/lib/departments';
 import {validAchievementConfiguration} from '@/features/school-setup/lib/school-achievements';
 import {validCampusConfiguration,validSchoolImage} from '@/features/school-setup/lib/campuses';
-import {validClassConfiguration} from '@/features/school-setup/lib/classes';
+import {classSubjectError,validClassConfiguration} from '@/features/school-setup/lib/classes';
+import {subjectProfileError} from '@/features/school-setup/lib/subject-profiles';
 import {academicPeriodError} from '@/features/school-setup/lib/academic-periods';
 import {academicLockError} from '@/features/school-setup/lib/academic-locks';
 import {validMemberPhotos} from '@/features/people/lib/member-photos';
@@ -117,6 +118,11 @@ export async function PATCH(request:NextRequest){
   const stale=()=>academicReply({error:'This workspace changed in another tab. Reload before saving further changes.'},409);
   if(!row)return stale();
   const current=row.configuration as StoredWorkspaceConfiguration;
+  const subjectError=subjectProfileError(state.academic);
+  if(subjectError)return academicReply({error:subjectError},400);
+  if(current.academic.subjectProfiles?.length && state.academic.subjectProfiles===undefined)return stale();
+  const allocationError=classSubjectError(state,current);
+  if(allocationError)return academicReply({error:allocationError},409);
   // Old workspaces may still be setting up their year. Validate calendar changes
   // and any campus references without blocking unrelated edits to those schools.
   const year = state.academic;
@@ -166,6 +172,8 @@ export async function PATCH(request:NextRequest){
    .eq('id',selected).eq('owner_id',user.id).eq('revision',body.revision).select('revision').maybeSingle();
   if(error?.code==='40001')return stale();
   if(error?.code==='P0001'&&[
+   'Update class subject teachers before changing the subjects offered for this grade.',
+   'Update or archive affected academic groups before changing subject offerings or student grades.',
    'Choose academic year dates that do not overlap a locked period from a previous year.',
    'Move or remove scheduled classes on the affected campus before making this a day off.',
    'A custom department or campus with records cannot be removed or change workspace type.',

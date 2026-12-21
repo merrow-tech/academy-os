@@ -1,5 +1,7 @@
 import {admissionDocumentKeys,admissionStages} from '@/features/admissions/lib/admissions';
 import {groupEndpoint} from '@/features/school-setup/lib/academic-groups';
+import {subjectsForGrade} from '@/features/school-setup/lib/subject-profiles';
+import type {Academic} from '@/features/school-setup/lib/model';
 import {addDays} from '@/features/teacher/lib/model';
 import {vehicleDates,type TransportExpiry} from '@/features/transport/lib/transport';
 import type {SampleAcademicSource} from '@/shared/hooks/use-academic-resource';
@@ -154,7 +156,11 @@ const technicians = [{id:'tech1',name:'Rohan Iyer',campusId:'c1'},{id:'tech2',na
 const labRooms = [{id:'science-main',name:'Main science lab',campusId:'c1'},{id:'computer-main',name:'Computer lab',campusId:'c1'},{id:'science-north',name:'North science lab',campusId:'c2'}];
 const notAvailable = () => new Error('This workflow is outside the sample workspace.');
 
-export type SampleRegisters = SampleAcademicSource & {overview:(slug:string)=>DepartmentMetric[]|undefined};
+export type SampleRegisters = SampleAcademicSource & {
+  overview:(slug:string)=>DepartmentMetric[]|undefined;
+  syncAcademic:(academic:Academic)=>void;
+  academicConflict:(academic:Academic)=>string|null;
+};
 
 /** Every request is served from one preview's memory. Unknown routes and actions fail closed. */
 export function createSampleAcademicSource(): SampleRegisters {
@@ -253,7 +259,8 @@ export function createSampleAcademicSource(): SampleRegisters {
       }
       case '/api/staff/exam-datesheets': {
         const exams = page(data.exams,params).records.filter(row=>params.get('period')==='all'||row.status!=='cancelled');
-        return {exams,today,through:addDays(today,13),timezone,hasMore:false,campuses,classes:sampleClasses,subjects:['Mathematics','Science','English']};
+        return {exams,today,through:addDays(today,13),timezone,hasMore:false,campuses,
+          classes:sampleClasses.map(row=>({...row,subjects:subjectsForGrade(sampleAcademic,row.grade)})),subjects:sampleAcademic.subjects};
       }
       case '/api/staff/library': {
         if (view==='students') return {students:page(sampleStudents,params).records};
@@ -741,6 +748,12 @@ export function createSampleAcademicSource(): SampleRegisters {
   }
   return {
     overview,
+    academicConflict:academicGroups.academicConflict,
+    syncAcademic(academic) {
+      if (!academicGroups.syncAcademic(academic)) return;
+      version++;
+      listeners.forEach(listener=>listener());
+    },
     read:readSample,
     version:()=>version,
     subscribe(listener) {listeners.add(listener);return ()=>listeners.delete(listener);},

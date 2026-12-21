@@ -234,7 +234,7 @@ export function RoleDashboard({screen}:{screen:DashboardScreen}) {
   if (screen.slug==='director') return <main className="role-director-preview"><ProductPreview previewActions={actions} sample={sample}/></main>;
   if (screen.slug==='access') return <AccessPreview actions={actions}/>;
   return <SampleAcademicContext.Provider value={sample}><SchoolTimeProvider timezone={sampleZone}>
-    {screen.slug==='school-admin'?<SchoolAdminPreview actions={actions}/>:
+    {screen.slug==='school-admin'?<SchoolAdminPreview actions={actions} sample={sample}/>:
       screen.slug==='student'||screen.slug==='guardian'?<FamilyPreview actions={actions} student={screen.slug==='student'}/>:
       screen.slug==='class-teacher'||screen.slug==='subject-teacher'?<TeacherPreview actions={actions} classTeacher={screen.slug==='class-teacher'}/>:
       <StaffRolePreview screen={screen} config={staffPreviews[screen.slug]} actions={actions} sample={sample}/>}

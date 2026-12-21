@@ -1,6 +1,7 @@
 import { validCampusConfiguration } from '@/features/school-setup/lib/campuses';
 import { schoolClassName, validClassConfiguration } from '@/features/school-setup/lib/classes';
 import type { Member, State } from '@/features/school-setup/lib/model';
+import { isSubjectOffered } from '@/features/school-setup/lib/subject-profiles';
 
 export const maxTeachingAssignments = 25;
 export type TeachingInvitation = {
@@ -56,6 +57,8 @@ export function assignInvitedTeacher(state: State, member: Member, input: unknow
   for (const { classId, subject } of scope.subjects) {
     const schoolClass = byId.get(classId);
     if (!schoolClass || !state.academic.subjects.includes(subject)) throw new Error('Choose a class and subject from this school for each assignment.');
+    if (!isSubjectOffered(state.academic,subject,schoolClass.grade))
+      throw new Error('Choose a subject offered for '+schoolClassName(schoolClass)+'.');
     const assigned = subjectsByClass.get(classId) ?? new Set<string>();
     if (assigned.has(subject)) throw new Error('Each class and subject pair can only be added once.');
     assigned.add(subject);

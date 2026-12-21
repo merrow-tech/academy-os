@@ -140,7 +140,8 @@ try {
       await edit('Students');
       assert.ok(await aarav.isDisabled());
       assert.ok(await kabir.isDisabled());
-      await field('Subject').selectOption({label:'Science'});
+      assert.equal(await field('Subject').getByRole('option',{name:'Science'}).count(),0);
+      await field('Subject').selectOption({label:'Mathematics'});
       assert.ok(await aarav.isEnabled());
       await field('Subject').selectOption({label:'English'});
       await anika.check();

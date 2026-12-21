@@ -1,4 +1,6 @@
 import {isUuid} from '@/shared/lib/ids';
+import type {Academic} from './model';
+import {electiveSubjects,isSubjectOffered} from './subject-profiles';
 
 export const groupEndpoint='/api/workspace/academic-groups';
 export type GroupAccess = 'owner' | 'principal' | 'office';
@@ -15,11 +17,11 @@ export type AcademicGroup = {
   archived:boolean;
 };
 type Person = {id:string;name:string};
-export type GroupStudent = Person & {classId:string;className:string};
-export type GroupData = {
+export type GroupStudent = Person & {classId:string;className:string;grade:string};
+type GroupAcademic = Pick<Academic,'subjects'|'subjectProfiles'>;
+export type GroupData = GroupAcademic & {
   campuses:Person[];
   campusId:string|null;
-  subjects:string[];
   teachers:Person[];
   students:GroupStudent[];
   groups:AcademicGroup[];
@@ -117,6 +119,30 @@ export function assignmentConflict(data:GroupData, kind:GroupKind, id:string, su
   return taken;
 }
 
+export function groupSubjects(academic:GroupAcademic,kind:GroupKind) {
+  return kind==='elective'?electiveSubjects(academic):academic.subjects;
+}
+
+export function groupEligibility(data:GroupData,group:Pick<AcademicGroup,'kind'|'subject'|'studentIds'>) {
+  const {kind,subject,studentIds}=group;
+  const unavailable=new Map<string,string>();
+  if (kind==='house' || !subject) return {unavailable,conflict:null};
+  if (!data.subjects.includes(subject)) return {unavailable,conflict:'Choose a subject offered this year.'};
+  if (!groupSubjects(data,kind).includes(subject))
+    return {unavailable,conflict:'Choose a subject offered as an elective in at least one grade.'};
+  const offered=new Map<string,boolean>();
+  const selected=new Set(studentIds);
+  let conflict:string|null=null;
+  for (const {id,name,grade} of data.students) {
+    if (!offered.has(grade)) offered.set(grade,isSubjectOffered(data,subject,grade,kind==='elective'));
+    if (offered.get(grade)) continue;
+    const reason=(kind==='elective'?'Not offered as an elective':'Not offered')+' in '+(grade||'this class');
+    unavailable.set(id,reason);
+    if (!conflict && selected.has(id)) conflict=reason+'. Remove '+name+' or change the subject.';
+  }
+  return {unavailable,conflict};
+}
+
 export function groupConflict(data:GroupData, write:GroupWrite):string|null {
   const {id,kind,campusId,revision}=write.values;
   const current=data.groups.find(g=>g.id===id);
@@ -126,7 +152,8 @@ export function groupConflict(data:GroupData, write:GroupWrite):string|null {
   if (write.action==='archive') return null;
   const {name,subject,studentIds,teacherIds}=write.values;
   if (kind==='house' && current?.name!==name) return 'Manage house names in Academic year.';
-  if (kind!=='house' && !data.subjects.includes(subject)) return 'Choose a subject offered this year.';
+  const {conflict:subjectConflict}=groupEligibility(data,write.values);
+  if (subjectConflict) return subjectConflict;
   if (data.groups.some(g=>g.kind===kind && g.id!==id && !g.archived && normalized(g.name)===normalized(name)))
     return 'That name is already in use on this campus.';
   const teachers=new Set(data.teachers.map(t=>t.id)), students=new Set(data.students.map(s=>s.id));

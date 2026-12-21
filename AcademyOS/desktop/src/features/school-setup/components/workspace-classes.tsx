@@ -8,6 +8,7 @@ import {Empty,Field,Modal,SectionTitle} from '@/shared/ui/primitives';
 import {Icon} from '@/shared/ui/icons';
 import {id,type SchoolClass} from '@/features/school-setup/lib/model';
 import {assignableStudents,classSeats,maxClassSeats,memberName,removeClass,saveClass,schoolClassName} from '@/features/school-setup/lib/classes';
+import {subjectsForGrade} from '@/features/school-setup/lib/subject-profiles';
 
 type Draft={
  id?:string;grade:string;section:string;stream:string;room:string;campusId:string;classTeacherId:string;
@@ -91,6 +92,7 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
  }
 
  const eligible=draft?assignableStudents(state,draft.id):[];
+ const subjects=draft?subjectsForGrade(state.academic,draft.grade):[];
  const candidates=eligible.filter(student=>(student.name+' '+student.admissionNo+' '+student.grade).toLowerCase().includes(studentQuery.toLowerCase()));
  const placedElsewhere=state.students.filter(person=>!person.graduatedOn).length-eligible.length;
 
@@ -179,11 +181,13 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
       </select>
       <select aria-label="Subject" value={teacher.subject} onChange={e=>setDraft({...draft,subjectTeachers:draft.subjectTeachers.map((item,i)=>i===index?{...item,subject:e.target.value}:item)})}>
        <option value="">Choose a subject</option>
-       {state.academic.subjects.map(subject=><option key={subject} value={subject}>{subject}</option>)}
+       {teacher.subject&&!subjects.includes(teacher.subject)&&<option value={teacher.subject} disabled>{teacher.subject} (not offered)</option>}
+       {subjects.map(subject=><option key={subject} value={subject}>{subject}</option>)}
       </select>
       <button type="button" className="text-button danger-text" onClick={()=>setDraft({...draft,subjectTeachers:draft.subjectTeachers.filter((_,i)=>i!==index)})}>Remove</button>
      </div>)}
-     <button type="button" className="text-button" onClick={()=>setDraft({...draft,subjectTeachers:[...draft.subjectTeachers,{memberId:'',subject:''}]})}><Icon name="plus" size={14}/>Add a subject teacher</button>
+     {subjects.length?<button type="button" className="text-button" onClick={()=>setDraft({...draft,subjectTeachers:[...draft.subjectTeachers,{memberId:'',subject:''}]})}><Icon name="plus" size={14}/>Add a subject teacher</button>
+      :<p className="muted small">Offer subjects for this grade in Academic year to assign subject teachers.</p>}
     </div>
     <div>
      <span className="wc-label">Students · {draft.studentIds.length} selected</span>

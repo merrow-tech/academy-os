@@ -233,3 +233,13 @@ Set a student limit of 1 to 5,000. Teachers do not consume seats. Students can b
 Transfers, graduation and changes to staff eligibility release assignments that no longer qualify. Removing a subject or applying a year rollover archives its teaching groups and electives. Eligible house memberships continue through rollover. Archiving a house releases its roster and restoring it leaves seats empty. Archived groups keep their history.
 
 From the desktop directory run `node scripts/qa/academic-groups-api.cjs`, `node scripts/qa/academic-groups-preview.cjs` and `node scripts/qa/academic-groups-db.cjs` with the same PGlite setup as above. Run `node scripts/qa/academic-groups-ui.mjs` against a local preview on port 3289 with Supabase disabled.
+
+### Subject Management
+
+Apply `migrations/20261215110000_subject_profiles.sql` after teaching groups, followed by `migrations/20261215111000_exam_subject_offerings.sql` after exam datesheets. The profiles live alongside the existing subject names in the school's academic year configuration. Neither migration requires a data backfill.
+
+As the School Admin, open **Academic year → Subjects & learning areas** and add or configure a subject. Give it a unique school-wide code of up to 20 characters. Start with a letter or digit. Codes are uppercased and may contain dots, hyphens and underscores. Select the grades where the school offers it. For each grade choose compulsory or elective, a language option if applicable, and whole percentages for theory and practical that total 100. Multiple subjects can be options for the same language position. Use **Apply to draft**, then **Save changes** to save the year. The grade filter shows available subjects and their rules.
+
+Subjects without settings remain available to all grades, including for electives. **Reset settings** restores that behaviour without deleting the subject. Review affected profiles when removing grades. Update conflicting teacher assignments or group rosters before restricting an offering. The database checks the school's revision and enforces eligibility on group and exam changes. Class, invitation, timetable and marks workflows use the same grade rules. Weightings are configuration only. Saving a profile does not recalculate marks or change published exams.
+
+From the desktop directory run `node scripts/qa/subject-offerings.cjs` and `node scripts/qa/academic-periods-api.cjs`. Run `node scripts/qa/subject-profiles-db.cjs` and `node scripts/qa/exam-subject-offerings-db.cjs` with the local PGlite setup above. Run `node scripts/qa/subject-profiles-ui.mjs` against a local preview on port 3289 with Supabase disabled.

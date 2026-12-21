@@ -1,6 +1,6 @@
 import type {NextRequest} from 'next/server';
 import {tenantWriteCheck} from '@/features/admin/server/tenant-access';
-import {groupIdText,parseGroupWrite,type GroupAccess,type GroupWrite} from '@/features/school-setup/lib/academic-groups';
+import {groupIdText,parseGroupWrite,type GroupAccess,type GroupStudent,type GroupWrite} from '@/features/school-setup/lib/academic-groups';
 import {routeFailure} from '@/server/http/failure';
 import {academicReply} from '@/server/http/reply';
 import {isSameOrigin} from '@/server/http/request-origin';
@@ -45,7 +45,13 @@ async function run(workspaceId:unknown,access:unknown,{action,values}:GroupReque
       p_workspace:workspaceId,p_revision:scope.revision,p_actor:scope.userId,p_member:scope.memberId??null,
       p_action:action,p_values:values,
     });
-    return error ? failure(error) : academicReply(data);
+    if (error) return failure(error);
+    if (action!=='read') return academicReply(data);
+    // The RPC determines campus and enrolment. Add the grade from that class, never the student's profile.
+    const grades=new Map(scope.state.classes?.filter(section=>section.campusId===data.campusId)
+      .map(section=>[section.id,section.grade]));
+    return academicReply({...data,subjectProfiles:scope.state.academic.subjectProfiles??[],
+      students:data.students.map((student:Omit<GroupStudent,'grade'>)=>({...student,grade:grades.get(student.classId)??''}))});
   } catch (error) {return failure(error);}
 }
 

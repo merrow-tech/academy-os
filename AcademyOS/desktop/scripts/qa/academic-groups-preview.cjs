@@ -13,19 +13,72 @@ require.extensions['.ts']=(mod,file)=>{
   mod._compile(outputText,file);
 };
 
-const {groupEndpoint}=require('../../src/features/school-setup/lib/academic-groups.ts');
-const {sampleWorkspace:workspaceId}=require('../../src/features/staff-shell/components/role-dashboard/sample-school.ts');
+const {groupEligibility,groupEndpoint,groupSubjects}=require('../../src/features/school-setup/lib/academic-groups.ts');
+const {sampleAcademic,sampleWorkspace:workspaceId}=require('../../src/features/staff-shell/components/role-dashboard/sample-school.ts');
 const {createSampleAcademicSource}=require('../../src/features/staff-shell/components/role-dashboard/sample-registers.ts');
-const sample=createSampleAcademicSource();
 const url=(query={})=>groupEndpoint+'?'+new URLSearchParams({workspaceId,access:'owner',...query});
-const read=query=>sample.read(url(query));
-const post=(action,values,access='owner')=>sample.request(groupEndpoint,{
-  method:'POST',body:JSON.stringify({workspaceId,access,action,values:{campusId:'c1',...values}}),
-});
-const group=id=>read().groups.find(item=>item.id===id);
-const history=(id,query)=>read({campusId:'c1',id,...query});
+function preview() {
+  const sample=createSampleAcademicSource();
+  const read=query=>sample.read(url(query));
+  const post=(action,values,access='owner')=>sample.request(groupEndpoint,{
+    method:'POST',body:JSON.stringify({workspaceId,access,action,values:{campusId:'c1',...values}}),
+  });
+  const group=id=>read().groups.find(item=>item.id===id);
+  const history=(id,query)=>read({campusId:'c1',id,...query});
+  return {sample,read,post,group,history};
+}
+
+async function reviewSubjects() {
+  const {sample,read,post,group,history}=preview();
+  const main=read();
+  const english=main.groups.find(item=>item.kind==='elective');
+  const maths=main.groups.find(item=>item.kind==='composite');
+  const choices=groupSubjects(main,'elective');
+  assert.ok(choices.includes('English') && choices.includes('Mathematics') && !choices.includes('Science'));
+  assert.ok(groupSubjects(main,'composite').includes('Science'));
+  await assert.rejects(post('update',{...english,subject:'Science',studentIds:[]}),/elective/);
+  assert.ok(main.students.every(person=>person.grade && person.className.startsWith(person.grade)));
+  const offering=(grade,rule)=>({grade,rule,language:'none',theory:50,practical:50});
+  const replace=(name,offerings)=>({...sampleAcademic,subjectProfiles:[
+    ...sampleAcademic.subjectProfiles.filter(item=>item.name!==name),{name,code:'TEST',offerings},
+  ]});
+  const blocked=replace('English',[offering('Grade 7','elective'),offering('Grade 8','compulsory')]);
+  assert.match(sample.academicConflict(blocked),/Creative writing/);
+  assert.match(sample.academicConflict(replace('Mathematics',[offering('Grade 6','compulsory')])),/Maths workshop/);
+  sample.syncAcademic(blocked);
+  assert.deepEqual(read(),main);
+
+  const mixed=replace('Science',[offering('Grade 6','compulsory'),offering('Grade 7','elective')]);
+  assert.equal(sample.academicConflict(mixed),null);
+  const version=sample.version();
+  sample.syncAcademic(mixed);
+  sample.syncAcademic(structuredClone(mixed));
+  assert.equal(sample.version(),version+1);
+  const next={...english,subject:'Science',studentIds:['s1','s2']};
+  const rules=groupEligibility(read(),next);
+  assert.match(rules.unavailable.get('s1'),/elective in Grade 6/);
+  assert.ok(!rules.unavailable.has('s2'));
+  await assert.rejects(post('update',next),/Grade 6/);
+  const north=read({campusId:'c2'}),circle=north.groups.find(item=>item.kind==='composite');
+  await assert.rejects(post('update',{...circle,campusId:'c2',subject:'Science'}),/Grade 8/);
+  await post('update',{...maths,subject:'Science'});
+  await post('update',{...next,studentIds:['s2']});
+  await post('update',{...group(english.id),studentIds:[]});
+  assert.match(sample.academicConflict(sampleAcademic),/Creative writing/);
+
+  const removed={...mixed,subjects:mixed.subjects.filter(name=>name!=='Science'),subjectProfiles:[]};
+  sample.syncAcademic(removed);
+  assert.ok(group(english.id).archived&&group(maths.id).archived);
+  assert.equal(history(maths.id).events[0].action,'sync');
+  assert.ok(read().groups.filter(item=>item.kind==='house').every(item=>!item.archived));
+  const legacy={...main,subjectProfiles:undefined};
+  assert.deepEqual(groupSubjects(legacy,'elective'),legacy.subjects);
+  assert.equal(groupEligibility(legacy,next).unavailable.size,0);
+  console.log('PASS grade eligibility, mixed offerings, legacy subjects and academic year preview sync');
+}
 
 async function run() {
+  const {sample,read,post,group,history}=preview();
   const main=read(),north=await sample.request(url({access:'principal',campusId:'c2'}));
   const composite=main.groups.find(item=>item.kind==='composite');
   const elective=main.groups.find(item=>item.kind==='elective');
@@ -86,6 +139,7 @@ async function run() {
   assert.deepEqual(read({campusId:'c2'}),north);
   assert.deepEqual(createSampleAcademicSource().read(url()),main);
   console.log('PASS academic group previews, assignment rules, campus isolation, archives and paged change history');
+  await reviewSubjects();
 }
 
 run().catch(error=>{console.error(error);process.exitCode=1;});

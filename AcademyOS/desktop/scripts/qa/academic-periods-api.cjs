@@ -59,6 +59,19 @@ async function save(academic,status,revision=row.revision) {
 async function run() {
   await save(sampleAcademic,200);
   assert.deepEqual(row.configuration.academic,sampleAcademic);
+  const [science,english]=sampleAcademic.subjectProfiles;
+  const first=science.offerings[0];
+  await save({...sampleAcademic,subjectProfiles:undefined},409);
+  for (const subjectProfiles of [
+    null,{},[null],[{...science,extra:true}],[science,science],[science,{...english,code:science.code}],
+    ...['','x','_MATH','MATH#','SCI ','A'.repeat(21)].map(code=>[{...science,code}]),
+    [{...science,name:'Missing subject'}],[{...science,offerings:[]}],[{...science,offerings:[first,first]}],
+    ...[{rule:'other'},{language:'constructor'},{language:'fourth'},{grade:'Grade 12'},{grade:''},
+      {theory:55},{theory:-1,practical:101},{theory:25.5,practical:74.5},{practical:'30'},{other:true}]
+      .map(patch=>[{...science,offerings:[{...first,...patch}]}]),
+  ]) await save({...sampleAcademic,subjectProfiles},400);
+  assert.deepEqual(row.configuration.academic,sampleAcademic);
+  console.log('PASS subject settings saved, malformed rules, duplicate codes and stale omissions rejected');
   await save(initialState.academic,409);
   await save(sampleAcademic,409,1);
   await save({...sampleAcademic,terms:[{...sampleAcademic.terms[0],start:'2026-06-31'}]},400);
@@ -67,7 +80,7 @@ async function run() {
   await save({...sampleAcademic,week:[...sampleAcademic.week,'Sat']},400);
   await save({...sampleAcademic,campusExceptions:[{...sampleAcademic.campusExceptions[0],campusId:'other'}]},400);
   assert.equal(writes,1);
-  await save({...sampleAcademic,terms:[],assessmentPeriods:[],campusExceptions:[]},200);
+  await save({...sampleAcademic,terms:[],assessmentPeriods:[],campusExceptions:[],subjectProfiles:[]},200);
   assert.deepEqual(row.configuration.academic.terms,[]);
   assert.equal(writes,2);
   console.log('PASS owner saves, malformed dates and references, stale and partial updates, explicit clearing');

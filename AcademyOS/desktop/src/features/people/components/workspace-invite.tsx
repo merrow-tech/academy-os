@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type FormEvent,type RefObject} from 'react';
 import {InvitePicker} from './invite-picker';
 import {id,roles,type Member,type SchoolClass} from '@/features/school-setup/lib/model';
 import {memberName,schoolClassName} from '@/features/school-setup/lib/classes';
+import {subjectsForGrade} from '@/features/school-setup/lib/subject-profiles';
 import {assignInvitedTeacher,maxTeachingAssignments,type TeachingInvitation} from '@/features/people/lib/teaching-invitation';
 import {departmentInfo} from '@/features/school-setup/lib/workspace';
 import {invitationDepartment,normalizeDepartmentName,suggestedDepartmentPrefix} from '@/features/people/lib/invitation-department';
@@ -78,7 +79,10 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
   if(teaching.replaceClassTeacherId)setTeaching({...teaching,replaceClassTeacherId:undefined});
   setError('');
  }
- const subjects=state.academic.subjects;
+ function classSubjects(classId:string){
+  const group=classes.find(item=>item.id===classId);
+  return group?subjectsForGrade(state.academic,group.grade):[];
+ }
  function changeTeaching(next:TeachingDraft){
   setTeaching(next);
   setError('');
@@ -101,6 +105,11 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
    if(teachingDetails.current)teachingDetails.current.open=true;
    replaceControl.current?.focus();
    setError('Confirm the change of class teacher or choose another class.');
+   return;
+  }
+  if(teaching.subjects.some(({classId,subject})=>!classSubjects(classId).includes(subject))){
+   if(teachingDetails.current)teachingDetails.current.open=true;
+   setError('Choose a class and an offered subject for each teaching assignment, or remove the row.');
    return;
   }
   const scope=draft.role==='Teacher'?{
@@ -216,12 +225,15 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
       </label>
       <p>The change takes effect when you {cloud?'send':'prepare'} the invitation, before the new teacher accepts. Subject assignments stay the same.</p>
      </div>}
-     {teaching.subjects.map((assignment,index)=><div key={assignment.key} className="invite-teaching-row">
+     {teaching.subjects.map((assignment,index)=>{
+      const subjects=classSubjects(assignment.classId);
+      return <div key={assignment.key} className="invite-teaching-row">
       <label className="invite-field">
        <span>Class</span>
        <select aria-label={`Class for assignment ${index+1}`} disabled={busy} value={assignment.classId} onChange={event=>{
         const classId=event.target.value;
-        changeTeaching({...teaching,subjects:teaching.subjects.map(item=>item.key===assignment.key?{...item,classId}:item)});
+        const subject=classSubjects(classId).includes(assignment.subject)?assignment.subject:'';
+        changeTeaching({...teaching,subjects:teaching.subjects.map(item=>item.key===assignment.key?{...item,classId,subject}:item)});
        }}>
         <option value="">Choose a class</option>
         {classes.map(group=><option key={group.id} value={group.id}>{classLabel(group,true)}</option>)}
@@ -229,17 +241,17 @@ export function WorkspaceInvite({role='Teacher',departmentId='',onClose,anchor,r
       </label>
       <label className="invite-field">
        <span>Subject</span>
-       <select aria-label={`Subject for assignment ${index+1}`} disabled={busy} value={assignment.subject} onChange={event=>{
+       <select aria-label={`Subject for assignment ${index+1}`} disabled={busy||!subjects.length} value={assignment.subject} onChange={event=>{
         const subject=event.target.value;
         changeTeaching({...teaching,subjects:teaching.subjects.map(item=>item.key===assignment.key?{...item,subject}:item)});
        }}>
-        <option value="">Choose a subject</option>
+        <option value="">{!assignment.classId?'Choose a class first':subjects.length?'Choose a subject':'No subjects for this grade'}</option>
         {subjects.map(subject=><option key={subject} value={subject}>{subject}</option>)}
        </select>
       </label>
       <button className="invite-cancel invite-remove-assignment" type="button" aria-label={`Remove assignment ${index+1}`} disabled={busy} onClick={()=>changeTeaching({...teaching,subjects:teaching.subjects.filter(item=>item.key!==assignment.key)})}><Icon name="close" size={16}/></button>
-     </div>)}
-     {!classes.length?null:subjects.length>0
+     </div>})}
+     {!classes.length?null:state.academic.subjects.length>0
       ?<button className="invite-cancel invite-add-assignment" type="button" disabled={busy||teaching.subjects.length>=maxTeachingAssignments} onClick={()=>changeTeaching({...teaching,subjects:[...teaching.subjects,{key:id(),classId:'',subject:''}]})}><Icon name="plus" size={16}/>Add class and subject</button>
       :<p className="invite-department-note">Add subjects in Academic year to assign subject teaching.</p>}
     </div>

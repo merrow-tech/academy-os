@@ -5,7 +5,7 @@ import {Archive,Search} from 'lucide-react';
 import {useAcademicRequest} from '@/shared/hooks/use-academic-resource';
 import {Field,Modal} from '@/shared/ui/primitives';
 import {
-  assignmentConflict,groupChanged,groupConflict,groupEndpoint,parseGroupWrite,
+  assignmentConflict,groupChanged,groupConflict,groupEligibility,groupEndpoint,groupSubjects,parseGroupWrite,
   type AcademicGroup,type GroupAccess,type GroupData,type GroupKind,
 } from '../lib/academic-groups';
 
@@ -33,6 +33,8 @@ export function GroupEditor({workspaceId,access,data,kind,group,returnFocus,onCl
   const title=archiving?'Archive '+noun+'?':group?'Manage '+group.name:'New '+noun;
   const students=roster==='students';
   const classes=new Map(data.students.map(person=>[person.classId,person.className]));
+  const subjects=groupSubjects(data,kind);
+  const eligibility=groupEligibility(data,draft);
   const taken=assignmentConflict(data,kind,draft.id,draft.subject);
   const count=draft.studentIds.length;
   const selected=new Set(students?draft.studentIds:draft.teacherIds);
@@ -42,7 +44,7 @@ export function GroupEditor({workspaceId,access,data,kind,group,returnFocus,onCl
   const conflict=draft.studentIds.find(id=>taken.has(id));
   const hint=stale?'This group changed. Close the editor and check the latest roster.':
     over?'Raise the student limit or remove '+over+(over===1?' student.':' students.'):
-    conflict?'A selected student already belongs to '+taken.get(conflict)+(house?'. Deselect them.':'. Deselect them or change the subject.'):'';
+    eligibility.conflict??(conflict?'A selected student already belongs to '+taken.get(conflict)+(house?'. Deselect them.':'. Deselect them or change the subject.'):'');
   const options=students?data.students:data.teachers;
   const term=search.trim().toLowerCase();
   const choices=options.filter(person=>{
@@ -95,7 +97,8 @@ export function GroupEditor({workspaceId,access,data,kind,group,returnFocus,onCl
             <Field label="Subject">
               <select value={draft.subject} required onChange={e=>edit({subject:e.target.value})}>
                 <option value="">Choose a subject</option>
-                {data.subjects.map(subject=><option key={subject}>{subject}</option>)}
+                {draft.subject&&!subjects.includes(draft.subject)&&<option disabled value={draft.subject}>{draft.subject} (unavailable)</option>}
+                {subjects.map(subject=><option key={subject}>{subject}</option>)}
               </select>
             </Field>
           </>}
@@ -128,10 +131,12 @@ export function GroupEditor({workspaceId,access,data,kind,group,returnFocus,onCl
           {choices.map(person=>{
             const chosen=selected.has(person.id);
             const elsewhere=students?taken.get(person.id):undefined;
+            const reason=students?eligibility.unavailable.get(person.id)??(elsewhere?'Already in '+elsewhere:undefined):undefined;
             const className='className' in person ? String(person.className) : '';
-            const disabled=!chosen&&students&&(!!elsewhere||full);
+            const disabled=!chosen&&students&&(!!reason||full);
             return <label key={person.id} data-chosen={chosen} data-disabled={disabled}>
               <input type="checkbox" checked={chosen} disabled={disabled}
+                aria-description={reason??(disabled?'Student limit reached':undefined)}
                 aria-label={person.name+(className?' ('+className+')':'')} onChange={e=>{
                   const ids=Array.from(selected);
                   const next=e.target.checked?[...ids,person.id]:ids.filter(id=>id!==person.id);
@@ -139,7 +144,7 @@ export function GroupEditor({workspaceId,access,data,kind,group,returnFocus,onCl
                 }}/>
               <strong>{person.name}</strong>
               {className&&<span>{className}</span>}
-              {elsewhere&&<small>Already in {elsewhere}</small>}
+              {reason&&<small>{reason}</small>}
             </label>;
           })}
         </div>

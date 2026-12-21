@@ -12,6 +12,9 @@ import { AcademicDateEditor, type DateEditor } from './academic-date-editor';
 import { PeriodHistory, PeriodLockDialog, PeriodStatus } from './academic-period-locks';
 import { usePeriodLocks } from './use-period-locks';
 import { SubjectAutocomplete } from './subject-autocomplete';
+import { SubjectRegister,SubjectEditor } from './subject-management';
+import { subjectProfileError } from '../lib/subject-profiles';
+import { classSubjectError } from '../lib/classes';
 import { Field } from '@/shared/ui/primitives';
 import { AnimatedCount } from '@/shared/ui/animated-count';
 import { RainbowLoader } from '@/shared/ui/rainbow-loader';
@@ -110,7 +113,7 @@ function YearSummary({ draft, children }: { draft: Academic; children:ReactNode 
   </aside>;
 }
 
-export function AcademicsScreen() {
+export function AcademicsScreen({checkSampleGroups}:{checkSampleGroups?:(year:Academic)=>string|null}={}) {
   const { state, update, saving, storageError, cloud, workspaceId, syncCloud } = useSetup();
   const { today, busy, changeLock, readHistory } = usePeriodLocks();
   const [draftBase, setDraftBase] = useState(state.academic);
@@ -118,6 +121,7 @@ export function AcademicsScreen() {
   const [subject, setSubject] = useState('');
   const [subjectError, setSubjectError] = useState('');
   const [subjectStatus, setSubjectStatus] = useState('');
+  const [editingSubject,setEditingSubject]=useState<string>();
   const [holiday, setHoliday] = useState(emptyHoliday);
   const [addingHoliday, setAddingHoliday] = useState(false);
   const [editor, setEditor] = useState<DateEditor>();
@@ -135,7 +139,7 @@ export function AcademicsScreen() {
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.academic) || !!subject.trim() || pendingHoliday;
   // Another registrar may have started the new year while this page was open.
   const changedElsewhere = JSON.stringify(draftBase) !== JSON.stringify(state.academic);
-  if (changedElsewhere && !editor && !pendingHoliday && (!dirty || (!subject.trim() && JSON.stringify(draft) === JSON.stringify(draftBase)))) {
+  if (changedElsewhere && !editor && !editingSubject && !pendingHoliday && (!dirty || (!subject.trim() && JSON.stringify(draft) === JSON.stringify(draftBase)))) {
     setDraftBase(state.academic);
     setDraft(state.academic);
   }
@@ -146,6 +150,8 @@ export function AcademicsScreen() {
   const exceptions = draft.campusExceptions ?? [];
   const validYear = !!draft.start && !!draft.end && !invalidRange;
   const calendarError = validYear ? academicLockError(state.academic, draft) ?? academicPeriodError(draft, state.campuses) : null;
+  const offeringError = dirty ? subjectProfileError(draft) ?? classSubjectError({academic:draft,classes:state.classes},state)
+    ?? checkSampleGroups?.(draft) : null;
   const saveFinished = saveRequested && !saving && !storageError;
   const showSaved = saveFinished && !dirty;
   const showSaveBar = dirty || saving || showSaved || !!error || (storageError && saveRequested);
@@ -196,7 +202,7 @@ export function AcademicsScreen() {
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (saving || busy || storageError || changedElsewhere || editor || lockTarget || pendingHoliday || calendarError) return;
+    if (saving || busy || storageError || changedElsewhere || editor || editingSubject || lockTarget || pendingHoliday || calendarError || offeringError) return;
     let next = draft;
     const pending = canonicalSubject(subject);
     if (pending) {
@@ -228,7 +234,8 @@ export function AcademicsScreen() {
     setSaveRequested(true);
     update(current => ({
       ...(cloud ? current : saveDemoPeriods(current, next)), academic: next, completed: Array.from(new Set([...current.completed, 'academics'])),
-    }), 'Academic foundations saved.');
+    }), JSON.stringify(next.subjectProfiles)!==JSON.stringify(state.academic.subjectProfiles)
+      ? 'Academic year and subject settings saved.' : 'Academic foundations saved.');
   }
 
   function openEditor(button: HTMLButtonElement, entry: DateEditor) {
@@ -366,17 +373,14 @@ export function AcademicsScreen() {
         </div>
       </AcademicCard>
       <AcademicCard id="academic-subjects-heading" title="Subjects & learning areas" action={<span className="academic-count-chip">{draft.subjects.length} {draft.subjects.length === 1 ? 'subject' : 'subjects'}</span>}>
-        <ul className="academic-subjects" aria-label="Selected subjects">
-          <AnimatePresence initial={false}>{draft.subjects.map(name => <motion.li key={name} className="academic-subject-chip"
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }} transition={{ duration: 0.15 }}>
-            <span>{name}</span>
-            <button type="button" aria-label={`Remove ${name}`} onClick={() => {
-              setDraft(current => ({ ...current, subjects: current.subjects.filter(value => value !== name) }));
-              setSubjectStatus(name + ' removed.');
-            }}><Icon name="close" size={14}/></button>
-          </motion.li>)}</AnimatePresence>
-        </ul>
-        {cloud&&state.academic.subjects.some(name=>!draft.subjects.includes(name))&&
+        <SubjectRegister year={draft} disabled={!!saving||storageError||changedElsewhere}
+          onEdit={(button,name)=>{editorTrigger.current=button;setEditingSubject(name);}}
+          onRemove={name=>{
+            setDraft(current=>({...current,subjects:current.subjects.filter(value=>value!==name),
+              subjectProfiles:current.subjectProfiles?.filter(item=>item.name!==name)}));
+            setSubjectStatus(name+' removed.');
+          }}/>
+        {(cloud||checkSampleGroups)&&state.academic.subjects.some(name=>!draft.subjects.includes(name))&&
           <p className="academic-date-help" role="status">Saving will archive teaching groups and electives for removed subjects. Their assignment history will stay available.</p>}
         <SubjectAutocomplete value={subject} subjects={draft.subjects} disabled={!!saving || storageError} error={!!subjectError}
           onChange={value => { setSubject(value); setSubjectError(''); setSubjectStatus(''); }} onAdd={addSubject}/>
@@ -443,9 +447,12 @@ export function AcademicsScreen() {
         </ul>}
       </AcademicCard>
       {!completed && !showSaveBar && <div className="academic-completion">
-        <button type="submit" className="button" disabled={storageError || !!calendarError}>Save & complete step<Icon name="check" size={16}/></button>
+        <button type="submit" className="button" disabled={storageError || !!calendarError || !!offeringError}>Save & complete step<Icon name="check" size={16}/></button>
       </div>}
     </form>
+    {editingSubject&&<SubjectEditor name={editingSubject} year={draft} returnFocus={editorTrigger} stale={changedElsewhere}
+      onClose={()=>setEditingSubject(undefined)}
+      onApply={next=>{setDraft(next);setError('');setSubjectStatus(editingSubject+' updated. Save changes to finish.');setEditingSubject(undefined);}}/>}
     {lockTarget && <PeriodLockDialog kind={lockTarget.kind} period={lockTarget.period} changeLock={changeLock}
       returnFocus={editorTrigger} onClose={() => setLockTarget(undefined)}
       stale={JSON.stringify(lockTarget.base) !== JSON.stringify(state.academic)}/>}
@@ -459,14 +466,14 @@ export function AcademicsScreen() {
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
           transition={{ duration: reducedMotion ? 0.15 : 0.25, ease: [0.22, 1, 0.36, 1] }}>
           {changedElsewhere && <p className="academic-error" role="alert">The school year changed while you were editing. Discard this draft to load the latest year.</p>}
-          {(calendarError || error) && <p className="academic-error" role="alert">{calendarError || error}</p>}
+          {(calendarError || offeringError || error) && <p className="academic-error" role="alert">{calendarError || offeringError || error}</p>}
           {pendingHoliday && <p className="academic-error" role="status">Add or cancel the unfinished holiday before saving.</p>}
           <span className="academic-save-status" role="status">
             {showSaved ? <Icon name="check" size={18}/> : <i aria-hidden="true"/>}{saveMessage}
           </span>
           {!showSaved && <div className="academic-save-actions">
             <button type="button" className="academic-quiet" disabled={saving || (!!storageError && saveRequested)} onClick={discard}>Discard</button>
-            <button type="submit" form={formId} className="button primary" disabled={saving || busy || storageError || changedElsewhere || pendingHoliday || !!calendarError} aria-busy={saving}>
+            <button type="submit" form={formId} className="button primary" disabled={saving || busy || storageError || changedElsewhere || pendingHoliday || !!calendarError || !!offeringError} aria-busy={saving}>
               {saving ? 'Saving…' : 'Save changes'}{saving && <RainbowLoader size="inline"/>}
             </button>
           </div>}

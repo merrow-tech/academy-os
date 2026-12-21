@@ -9,6 +9,14 @@ export const sampleCampuses = [{id:'c1',name:'Main campus'},{id:'c2',name:'North
 export const sampleAcademic = {
   ...initialState.academic,
   grades:[...initialState.academic.grades,'Grade 7','Grade 8'],
+  subjectProfiles:[
+    {name:'Science',code:'SCI',offerings:['Grade 6','Grade 7','Grade 8'].map(grade=>({
+      grade,rule:'compulsory' as const,language:'none' as const,theory:70,practical:30,
+    }))},
+    {name:'English',code:'ENG',offerings:['Grade 6','Grade 7','Grade 8'].map(grade=>({
+      grade,rule:'elective' as const,language:'first' as const,theory:100,practical:0,
+    }))},
+  ],
   terms:[
     {id:'t1',name:'Term 1',start:'2026-06-01',end:'2026-09-30'},
     {id:'t2',name:'Term 2',start:'2026-10-01',end:'2027-01-08'},

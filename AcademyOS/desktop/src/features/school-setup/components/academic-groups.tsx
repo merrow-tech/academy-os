@@ -5,7 +5,7 @@ import {BookOpen,GraduationCap,History,Plus,RefreshCw,Search,Shield,UsersRound} 
 import {useAcademicResource,useSampleAcademicData} from '@/shared/hooks/use-academic-resource';
 import {AppLoading,AppToast} from '@/shared/ui/workspace-data';
 import {Empty} from '@/shared/ui/primitives';
-import {groupEndpoint,type AcademicGroup,type GroupAccess,type GroupData,type GroupKind} from '../lib/academic-groups';
+import {groupEndpoint,groupSubjects,type AcademicGroup,type GroupAccess,type GroupData,type GroupKind} from '../lib/academic-groups';
 import {GroupEditor} from './group-editor';
 import {GroupHistoryDialog} from './group-history';
 import './academic-groups.css';
@@ -38,6 +38,7 @@ export function AcademicGroups({workspaceId,access}:Panel) {
   const dialog=opened?.workspaceId===workspaceId&&opened.campusId===selected?opened:undefined;
   const campusName=data?.campuses.find(c=>c.id===selected)?.name;
   const section=sections[kind];
+  const missingSubject=data&&kind!=='house'&&!groupSubjects(data,kind).length;
   const teachers=new Map(data?.teachers.map(t=>[t.id,t.name]));
   const groups=data?.groups.filter(g=>g.kind===kind)??[];
   const active=groups.filter(g=>!g.archived);
@@ -81,11 +82,13 @@ export function AcademicGroups({workspaceId,access}:Panel) {
     {data&&selected&&<>
       <div className="agp-intro">
         <p>{section.description}</p>
-        {kind!=='house'&&<button className="button primary" type="button" aria-haspopup="dialog" disabled={!data.subjects.length||loading}
+        {kind!=='house'&&<button className="button primary" type="button" aria-haspopup="dialog" disabled={missingSubject||loading}
           onClick={e=>open(e.currentTarget,{view:'editor'})}><Plus size={16} aria-hidden="true"/>{section.create}</button>}
         {kind==='house'&&owner&&!sample&&<a className="button" href="/workspace/academics#house-points">Manage houses</a>}
       </div>
-      {kind!=='house'&&!data.subjects.length&&<p className="agp-note">Add a subject in Academic year before creating a group.</p>}
+      {missingSubject&&<p className="agp-note">{data.subjects.length?
+        'In Academic year, mark a subject as elective for at least one grade before creating an elective.':
+        'Add a subject in Academic year before creating a group.'}</p>}
       {!!active.length&&<div className="agp-register">
         <div className="agp-list-tools">
           <strong>{active.length} {active.length===1?'active '+(kind==='house'?'house':kind==='elective'?'elective':'group'):'active '+section.label.toLowerCase()}</strong>
@@ -122,7 +125,7 @@ export function AcademicGroups({workspaceId,access}:Panel) {
         </ul>
       </div>}
       {!active.length&&<div className="agp-blank"><strong>{section.empty}</strong>
-        <p>{kind==='house'?'School Admins can add houses in Academic year.':'Create one to choose a subject, set a student limit and assign teachers.'}</p>
+        {!missingSubject&&<p>{kind==='house'?'School Admins can add houses in Academic year.':'Create one to choose a subject, set a student limit and assign teachers.'}</p>}
       </div>}
       {archived.length>0&&<details key={kind+selected} className="agp-archive">
         <summary>Archived ({archived.length})</summary>

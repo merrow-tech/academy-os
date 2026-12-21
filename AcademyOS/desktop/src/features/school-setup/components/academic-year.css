@@ -114,7 +114,7 @@
 .academic-early-years, .academic-grades, .academic-week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .academic-early-years { margin-block-end: 12px; }
 .academic-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.academic-choice, .academic-subject-chip {
+.academic-choice {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -135,27 +135,11 @@
 .academic-choice svg { flex: none; animation: academic-check 150ms var(--app-ease); }
 .academic-choice:active { scale: .97; }
 .academic-week .academic-choice:nth-last-child(-n+2):not([aria-pressed="true"]) { color: var(--app-muted); }
-.academic-choice[aria-pressed="true"], .academic-subject-chip {
+.academic-choice[aria-pressed="true"] {
   border-color: var(--academic-selected-line);
   background: var(--app-active);
   color: var(--app-accent);
 }
-.academic-subjects { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-.academic-subjects:empty { display: none; }
-.academic-subject-chip { gap: 6px; min-height: 36px; padding: 2px 3px 2px 10px; }
-.academic-subject-chip span { min-width: 0; overflow-wrap: anywhere; }
-.academic-subject-chip button {
-  display: grid;
-  place-items: center;
-  flex: 0 0 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-}
-.academic-subject-chip button:hover { background: var(--academic-focus); }
 
 .academic-holidays { margin: 0; padding: 0; list-style: none; }
 .academic-holidays li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; min-height: 48px; padding-block: 4px; }
