@@ -256,3 +256,17 @@ Apply `migrations/20261215120000_board_profiles.sql` after the academic setup mi
 Each workspace has one active profile and at most one pending change. The server checks the school, role and revision on every change. Profile actions are stored as snapshots separately from school setup, with the actor and time. Approval does not alter the school registration, subject settings, attendance, historical marks or reports. When setting marks entry dates, a Director can use an approved template to fill in the title and maximum score. Component percentages are guidance for staff. Marks entry continues to accept one total score per student.
 
 Run `node scripts/qa/board-profiles-api.cjs`, `node scripts/qa/board-profiles-preview.cjs` and `node scripts/qa/board-profiles-db.cjs` using the local PGlite setup above. Run `node scripts/qa/board-profiles-ui.mjs` with Supabase disabled on a local server at port 3289. School Admin and Director previews use independent examples.
+
+### Teacher allocations
+
+Apply `20261215130000_teacher_allocations.sql` after the previous academic setup, transfer and change feed migrations. Then apply `20261215131000_teacher_allocation_schedule.sql` as the migration owner before releasing the app. This installs a minute-by-minute check for school-local date changes using the existing pg_cron extension. Verify the active job with `select jobname, schedule, active from cron.job where jobname='academyos-teacher-allocations'`. The server also refreshes due assignments on access before it uses cached school permissions.
+
+In **School Admin → Academics → Teacher allocations**:
+
+1. Open a class and assign a class teacher or a teacher for a subject offered in that grade. Select an active teacher at the class campus. If the class has no campus, choose one in Classes & rosters. A class has one lead at a time. Different teachers may share a subject.
+2. Set the weekly periods and first and last days in this academic year. Both days are included. Use **Change** to adjust duties or hand over to another teacher from today or a future day. **End** takes the first day without access. Cancelling a scheduled replacement leaves the previous teacher’s end date unchanged.
+3. **Workload** shows planned weekly periods on a selected date across the school. Count a period only once across class duties and subjects. **History** preserves old and new assignments, including changes from Classes & rosters and invitations.
+
+Existing assignments keep their access and are imported with zero planned periods and no inferred start or end date. Updating one through Teacher allocations creates a dated assignment. A class is flagged when it lacks an active class teacher, has no subject teachers or is missing a compulsory subject teacher. Assignments update roster permissions. They do not reassign existing timetable periods, substitutions, homework or assessed work.
+
+Run `node scripts/qa/teacher-allocations-access.cjs`, `node scripts/qa/teacher-allocations-api.cjs`, `node scripts/qa/teacher-allocations-preview.cjs` and `node scripts/qa/teacher-allocations-db.cjs` with local PGlite. The database test invokes the scheduled function directly. Run `node scripts/qa/teacher-allocations-ui.mjs` with Supabase disabled on a local preview server at port 3292.

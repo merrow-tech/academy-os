@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {signupsPaused,signupPauseMessage} from '@/features/account/lib/signup-availability';
 import {validSchoolTimezone} from '@/shared/lib/school-timezones';
 import type {NextRequest} from 'next/server';
@@ -10,6 +11,8 @@ import {validDepartmentConfiguration} from '@/features/school-setup/lib/departme
 import {validAchievementConfiguration} from '@/features/school-setup/lib/school-achievements';
 import {validCampusConfiguration,validSchoolImage} from '@/features/school-setup/lib/campuses';
 import {classSubjectError,validClassConfiguration} from '@/features/school-setup/lib/classes';
+import {classStaffError} from '@/features/school-setup/lib/class-staff';
+import {refreshDueAllocations} from '@/server/tenancy/workspace-config';
 import {subjectProfileError} from '@/features/school-setup/lib/subject-profiles';
 import {academicPeriodError} from '@/features/school-setup/lib/academic-periods';
 import {academicLockError} from '@/features/school-setup/lib/academic-locks';
@@ -46,10 +49,12 @@ export async function GET(){
   const {user}=value;
   const selected=(await cookies()).get(selectedCookie)?.value;
   const admin=adminSupabase();
-  const owned=()=>admin.from('academyos_workspaces').select('id,slug,school_name,configuration,revision')
+  const owned=()=>admin.from('academyos_workspaces').select('id,slug,school_name,configuration,revision,teacher_allocations_due_at')
    .eq('owner_id',user.id).order('created_at',{ascending:true}).limit(1);
   let result=await (selected?owned().eq('id',selected):owned()).maybeSingle();
   if(!result.error&&!result.data&&selected)result=await owned().maybeSingle();
+  if (result.data && await refreshDueAllocations(result.data))
+   result=await owned().eq('id',result.data.id).maybeSingle();
   if(result.error)return databaseFailure(result.error.code);
   if(!result.data)return academicReply({error:'No school workspace is linked to this account.',code:'NO_WORKSPACE'},404);
   const workspace=schoolAdminWorkspace(result.data,user.email);
@@ -123,6 +128,9 @@ export async function PATCH(request:NextRequest){
   if(current.academic.subjectProfiles?.length && state.academic.subjectProfiles===undefined)return stale();
   const allocationError=classSubjectError(state,current);
   if(allocationError)return academicReply({error:allocationError},409);
+  const configuration=schoolAdminConfiguration(current,state,user.email);
+  const staffError=classStaffError(configuration,current);
+  if(staffError)return academicReply({error:staffError},409);
   // Old workspaces may still be setting up their year. Validate calendar changes
   // and any campus references without blocking unrelated edits to those schools.
   const year = state.academic;
@@ -168,10 +176,12 @@ export async function PATCH(request:NextRequest){
 
   // The revision check protects operational records from stale setup saves.
   const {data,error}=await admin.from('academyos_workspaces')
-   .update({configuration:schoolAdminConfiguration(current,state,user.email),school_name:state.school.name,revision:body.revision+1,updated_at:new Date().toISOString()})
-   .eq('id',selected).eq('owner_id',user.id).eq('revision',body.revision).select('revision').maybeSingle();
+   .update({configuration,school_name:state.school.name,revision:body.revision+1,updated_at:new Date().toISOString()})
+   .eq('id',selected).eq('owner_id',user.id).eq('revision',body.revision).select('revision,classes:configuration->classes').maybeSingle();
   if(error?.code==='40001')return stale();
   if(error?.code==='P0001'&&[
+   'A class can have at most 50 subject teachers on any day. Review Teacher allocations.',
+   'Update scheduled teacher allocations before changing the subjects offered for this grade.',
    'Update class subject teachers before changing the subjects offered for this grade.',
    'Update or archive affected academic groups before changing subject offerings or student grades.',
    'Choose academic year dates that do not overlap a locked period from a previous year.',
@@ -184,6 +194,8 @@ export async function PATCH(request:NextRequest){
    return academicReply({error:error.message},409);
   if(error)return databaseFailure(error.code);
   if(!data)return stale();
-  return academicReply({revision:data.revision});
+  // Removing a teacher's role or campus can change the roster in this same transaction.
+  const classes=Array.isArray(data.classes)&&!isDeepStrictEqual(data.classes,state.classes)?data.classes:undefined;
+  return academicReply({revision:data.revision,classes});
  }catch(error){return failure(error,'Unable to save school changes.')}
 }

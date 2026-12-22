@@ -26,6 +26,7 @@ const WorkspaceStaffActivity = dynamic(() => import('@/features/people/component
 const HousePointsPanel = dynamic(() => import('./house-points').then(module => module.HousePointsPanel), { loading });
 const AcademicGroups = dynamic(() => import('./academic-groups').then(module => module.AcademicGroups), { loading });
 const BoardProfiles = dynamic(() => import('./board-profiles').then(module => module.BoardProfiles), { loading });
+const TeacherAllocations = dynamic(() => import('./teacher-allocations').then(module => module.TeacherAllocations), { loading });
 const WorkspaceTimetable = dynamic(() => import('@/features/academics/components/workspace-timetable').then(module => module.WorkspaceTimetable), { loading });
 
 const screens = {
@@ -45,10 +46,16 @@ export function WorkspacePage({ section, view, record, initialClass }: {
   record?: string;
   initialClass?: string;
 }) {
-  const {workspaceId,cloud,state} = useSetup();
+  const {workspaceId,cloud,state,revision,refreshWorkspace} = useSetup();
   if (section === 'overview' || section === 'operations') return <SchoolOverview administration={section === 'operations'}/>;
   if (section === 'people') return <PeopleScreen key={JSON.stringify([view, record, initialClass])} initialView={view} initialRecord={record} initialClass={initialClass}/>;
   const meta = workspacePages.find(page => page.id === section)!;
+  if (section==='teacher-allocations') return <>
+    <WorkspaceHeader page title={meta.label} description={meta.description}/>
+    {cloud&&workspaceId&&refreshWorkspace
+      ? <TeacherAllocations key={workspaceId} workspaceId={workspaceId} state={state} revision={revision} onRefresh={refreshWorkspace}/>
+      : <p>Connect your school workspace to manage teacher allocations.</p>}
+  </>;
   if (section==='board-profiles') return <>
     <WorkspaceHeader page title={meta.label} description={meta.description}/>
     {cloud&&workspaceId

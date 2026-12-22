@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {useEffect,useRef,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {useCallback,useEffect,useRef,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
 import type {SampleRegisters} from './sample-registers';
 import {DashIcon as Icon} from '@/shared/ui/dashboard-icons';
 import {WorkspaceActivityPopup} from '@/features/people/components/workspace-activity-popup';
@@ -10,6 +10,7 @@ import {AccountProfile} from '@/features/account/components/account-profile';
 import {AcademicsScreen} from '@/features/school-setup/components/academic-year';
 import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
 import {BoardProfiles} from '@/features/school-setup/components/board-profiles';
+import {TeacherAllocations} from '@/features/school-setup/components/teacher-allocations';
 import {FamilyDayDate,FamilyDayOverview,FamilyStudentDetails} from '@/features/family-portal/components/family-portal';
 import {FamilyPortalFrame} from '@/features/family-portal/components/family-portal-frame';
 import {FamilySchoolNotices} from '@/features/family-portal/components/family-school-notices';
@@ -50,11 +51,22 @@ import '@/app/workspace/workspace-theme.css';
 
 type PreviewProps = {actions:ReactNode};
 
-export function SampleSetupProvider({children}:{children:ReactNode}) {
+export function SampleSetupProvider({children,sample}:{children:ReactNode;sample?:SampleRegisters}) {
   const [state,setState]=useState(createSampleSchool);
   const [toast,notify]=useState('');
+  // Keep Classes & rosters, school summaries and the allocation register in sync in this preview only.
+  useEffect(()=>{
+    if(!sample?.syncTeacherAllocations(state))return;
+    const classes=sample.allocationClasses();
+    setState(current=>current===state?{...current,classes}:current);
+  },[sample,state]);
+  const refreshWorkspace=useCallback(()=>{
+    if(!sample)return;
+    const classes=sample.allocationClasses();
+    setState(current=>({...current,classes}));
+  },[sample]);
   return <SetupContext.Provider value={{
-    state,ready:true,storageError:false,workspaceId:sampleWorkspace,toast,notify,
+    state,ready:true,storageError:false,workspaceId:sampleWorkspace,toast,notify,refreshWorkspace,
     update:(change,message)=>{
       const activity={id:crypto.randomUUID(),text:message,recordedAt:new Date().toISOString()};
       setState(current=>({...change(current),activity:[activity,...current.activity].slice(0,20)}));
@@ -146,11 +158,11 @@ function adminHref(href:string) {
 }
 
 export function SchoolAdminPreview({actions,sample}:PreviewProps&{sample:SampleRegisters}) {
-  return <SampleSetupProvider><SampleAdminWorkspace actions={actions} sample={sample}/></SampleSetupProvider>;
+  return <SampleSetupProvider sample={sample}><SampleAdminWorkspace actions={actions} sample={sample}/></SampleSetupProvider>;
 }
 
 function SampleAdminWorkspace({actions,sample}:PreviewProps&{sample:SampleRegisters}) {
-  const {state}=useSetup();
+  const {state,refreshWorkspace}=useSetup();
   useEffect(()=>sample.syncAcademic(state.academic),[sample,state.academic]);
   const bell=useRef<HTMLButtonElement>(null);
   const {hasUnread,seenIds,markSeen}=useActivityUnread('preview:'+sampleWorkspace+':admin',state.activity);
@@ -206,6 +218,7 @@ function SampleAdminWorkspace({actions,sample}:PreviewProps&{sample:SampleRegist
       {active.id==='school'&&<SchoolScreen/>}
       {active.id==='academics'&&<AcademicsScreen checkSampleGroups={sample.academicConflict}/>}
       {active.id==='board-profiles'&&<BoardProfiles workspaceId={sampleWorkspace} access="owner" schoolBoard={state.school.board} timezone={state.school.timezone}/>}
+      {active.id==='teacher-allocations'&&refreshWorkspace&&<TeacherAllocations workspaceId={sampleWorkspace} state={state} onRefresh={refreshWorkspace}/>}
       {active.id==='academic-groups'&&<AcademicGroups workspaceId={sampleWorkspace} access="owner"/>}
       {active.id==='campuses'&&<WorkspaceCampuses/>}
       {active.id==='departments'&&<WorkspaceDepartments/>}

@@ -69,7 +69,7 @@ export function WorkspaceShell({ children, ownerAccount }: { children: ReactNode
   const departments = ready ? state.departments ?? [] : [];
   const selectedDepartment = current === 'departments' ? departments.find(department => departmentHref(department.id) === path) : undefined;
   const activeId = selectedDepartment ? 'department:' + selectedDepartment.id : current;
-  const pageVisible = (id: string) => cloud ? id !== 'staff-activity' : !['timetable', 'academic-groups', 'board-profiles'].includes(id);
+  const pageVisible = (id: string) => cloud ? id !== 'staff-activity' : !['timetable', 'academic-groups', 'board-profiles', 'teacher-allocations'].includes(id);
   const sections: NavigationSection[] = groups.map(group => ({
     id: group.id, label: group.label, icon: group.icon,
     links: [

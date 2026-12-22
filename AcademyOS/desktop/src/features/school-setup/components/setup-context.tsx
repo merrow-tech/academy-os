@@ -13,7 +13,7 @@ import {subjectProfileError} from '@/features/school-setup/lib/subject-profiles'
 import {validMemberPhotos} from '@/features/people/lib/member-photos';
 import {initialState,type State,id} from '@/features/school-setup/lib/model';
 const key='academyos.desktop.setup.v1';
-export type SetupStore={state:State;ready:boolean;storageError:boolean;toast:string;notify:(message:string)=>void;update:(change:(s:State)=>State,message:string,invalidate?:boolean)=>void;reset:()=>void;cloud?:boolean;saving?:boolean;workspaceId?:string;revision?:number;lockedDepartmentIds?:string[];syncCloud?:(workspace:import('@/features/school-setup/lib/cloud-workspace').CloudWorkspace)=>void};
+export type SetupStore={state:State;ready:boolean;storageError:boolean;toast:string;notify:(message:string)=>void;update:(change:(s:State)=>State,message:string,invalidate?:boolean)=>void;reset:()=>void;cloud?:boolean;saving?:boolean;workspaceId?:string;revision?:number;lockedDepartmentIds?:string[];syncCloud?:(workspace:import('@/features/school-setup/lib/cloud-workspace').CloudWorkspace)=>void;refreshWorkspace?:()=>void};
 export const SetupContext=createContext<SetupStore|null>(null);
 const Context=SetupContext;
 function compatible(sample:unknown,value:unknown):boolean{

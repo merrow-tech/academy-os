@@ -9,6 +9,8 @@ import {Icon} from '@/shared/ui/icons';
 import {id,type SchoolClass} from '@/features/school-setup/lib/model';
 import {assignableStudents,classSeats,maxClassSeats,memberName,removeClass,saveClass,schoolClassName} from '@/features/school-setup/lib/classes';
 import {subjectsForGrade} from '@/features/school-setup/lib/subject-profiles';
+import {eligibleTeachers} from '@/features/school-setup/lib/teacher-allocations';
+import {classStaffError} from '@/features/school-setup/lib/class-staff';
 
 type Draft={
  id?:string;grade:string;section:string;stream:string;room:string;campusId:string;classTeacherId:string;
@@ -80,7 +82,10 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
    rteReservedSeats:draft.rteReservedSeats===''?undefined:Number(draft.rteReservedSeats),
    rteStudentIds:draft.rteStudentIds.length?draft.rteStudentIds:undefined,
   };
-  try{saveClass(state,schoolClass)}catch(e){setError((e as Error).message);return}
+  try{
+   const issue=classStaffError(saveClass(state,schoolClass),state);
+   if(issue){setError(issue);return}
+  }catch(e){setError((e as Error).message);return}
   update(s=>saveClass(s,schoolClass),`Class ${schoolClassName(schoolClass)} saved.`,false);
   setDraft(null);
  }
@@ -93,6 +98,14 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
 
  const eligible=draft?assignableStudents(state,draft.id):[];
  const subjects=draft?subjectsForGrade(state.academic,draft.grade):[];
+ const teachers=draft?eligibleTeachers(state,draft):[];
+ function teacherOptions(current:string){
+  return <>
+   {current&&!teachers.some(member=>member.id===current)&&
+    <option value={current} disabled>{memberName(state,current)||'Unavailable'} (existing assignment)</option>}
+   {teachers.map(member=><option key={member.id} value={member.id}>{member.name} · {member.role}</option>)}
+  </>;
+ }
  const candidates=eligible.filter(student=>(student.name+' '+student.admissionNo+' '+student.grade).toLowerCase().includes(studentQuery.toLowerCase()));
  const placedElsewhere=state.students.filter(person=>!person.graduatedOn).length-eligible.length;
 
@@ -169,15 +182,17 @@ export function WorkspaceClasses({initialClass}:{initialClass?:string}={}){
       step={1} value={draft.rteReservedSeats} onChange={e=>setDraft({...draft,rteReservedSeats:e.target.value})}/></Field>
      <Field label="Class teacher (optional)"><select value={draft.classTeacherId} onChange={e=>setDraft({...draft,classTeacherId:e.target.value})}>
       <option value="">Not assigned yet</option>
-      {state.members.map(member=><option key={member.id} value={member.id}>{member.name} · {member.role}</option>)}
+      {teacherOptions(draft.classTeacherId)}
      </select></Field>
     </div>
     <div>
+     <p>{!draft.campusId?'Choose a campus to assign teachers.':!teachers.length?'Assign active teachers to this campus in School locations first.':
+      'Changes here take effect immediately. Use Teacher allocations to set dates and weekly workloads.'}</p>
      <span className="wc-label">Subject teachers</span>
      {draft.subjectTeachers.map((teacher,index)=><div className="wc-teacher-row" key={index}>
       <select aria-label="Subject teacher" value={teacher.memberId} onChange={e=>setDraft({...draft,subjectTeachers:draft.subjectTeachers.map((item,i)=>i===index?{...item,memberId:e.target.value}:item)})}>
-       <option value="">Choose a team member</option>
-       {state.members.map(member=><option key={member.id} value={member.id}>{member.name} · {member.role}</option>)}
+       <option value="">Choose a teacher</option>
+       {teacherOptions(teacher.memberId)}
       </select>
       <select aria-label="Subject" value={teacher.subject} onChange={e=>setDraft({...draft,subjectTeachers:draft.subjectTeachers.map((item,i)=>i===index?{...item,subject:e.target.value}:item)})}>
        <option value="">Choose a subject</option>

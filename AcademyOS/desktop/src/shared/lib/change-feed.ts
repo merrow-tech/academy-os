@@ -87,6 +87,7 @@ const segmentSources: Record<string, readonly string[]> = {
   houses: ['house'],
   'academic-groups': ['academic_group','house','invitations'],
   'board-profiles': ['board_profile','invitations'],
+  'teacher-allocations': ['teacher_allocation','invitations'],
   roles: ['invitations'],
   'family-access': ['family_links'],
   'approval-routing': ['approval'],

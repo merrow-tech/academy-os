@@ -2,6 +2,7 @@ import 'server-only';
 import {schoolAdminWorkspace,type StoredWorkspaceConfiguration} from '@/features/school-setup/lib/school-admin';
 import type {CloudWorkspace} from '@/features/school-setup/lib/cloud-workspace';
 import {adminSupabase} from '@/server/supabase/admin';
+import {refreshDueAllocations} from '@/server/tenancy/workspace-config';
 
 /**
  * The School Admin view of a school the user owns, as returned by GET /api/workspace. The owner layout passes it
@@ -9,8 +10,10 @@ import {adminSupabase} from '@/server/supabase/admin';
  */
 export async function ownerWorkspaceSnapshot(userId:string,email:string|undefined,workspaceId:string):Promise<CloudWorkspace|null>{
  const admin=adminSupabase();
- const {data,error}=await admin.from('academyos_workspaces').select('id,slug,school_name,configuration,revision')
+ const read=()=>admin.from('academyos_workspaces').select('id,slug,school_name,configuration,revision,teacher_allocations_due_at')
   .eq('owner_id',userId).eq('id',workspaceId).maybeSingle();
+ const first=await read();
+ const {data,error}=first.data&&await refreshDueAllocations(first.data)?await read():first;
  if(error||!data)return null;
  const workspace=schoolAdminWorkspace(data as typeof data&{configuration:StoredWorkspaceConfiguration},email);
  if((data.configuration as StoredWorkspaceConfiguration).departments?.some((department:{templateId?:string})=>department.templateId==='custom')){
