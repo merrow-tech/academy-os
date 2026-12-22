@@ -140,5 +140,11 @@ export function createSampleTeacherAllocations() {
     revision++;
     return snapshot();
   }
-  return {read,write,sync,classes,academicConflict};
+  // Publishing checks the dated register, including handovers not yet visible in Classes.
+  const forCalendar=()=>structuredClone({school,allocations:rows,revision});
+  function calendarPublished(academic?:Academic) {
+    if (academic) school={...school,academic:structuredClone(academic)};
+    revision++;
+  }
+  return {read,write,sync,classes,academicConflict,forCalendar,calendarPublished};
 }

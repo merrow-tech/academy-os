@@ -9,6 +9,7 @@ import type {MetricTone} from '@/shared/ui/workspace-data';
 
 // Each department opens on its own name and purpose rather than a generic "Staff overview".
 export const departmentHeadings:Record<string,{title:string;description:string}>={
+ Academics:{title:'Academic overview',description:'Review proposed calendars and school closures, check staffing gaps and follow the published schedule.'},
  'Front office':{title:'Front office',description:'Visitors on site, authorised pickup, substitutions and the mail register.'},
  Admissions:{title:'Admissions',description:'Move enquiries through the pipeline and keep the student register complete.'},
  Finance:{title:'Finance',description:'The fee ledger, collections and store purchase approvals.'},

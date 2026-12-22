@@ -86,6 +86,10 @@ export function StudentRollover({workspaceId,access,sample,disabled,onApplied}:P
   }
   const batch=history??data?.pending;
   const due=!!batch&&!!data&&batch.start<=data.today;
+  const published=data?.publishedYear;
+  const mismatched=!!batch&&!!published&&(batch.name!==published.name||batch.start!==published.start||batch.end!==published.end);
+  const needsCalendar=!history&&!sample&&!!batch&&(published===null||mismatched);
+  const blocked=busy||!!data?.blocker||(needsCalendar&&due);
   return <>
     <button type="button" className="button rollover-open" ref={trigger} disabled={disabled||!hydrated}
       onClick={()=>{setOpen(true);setData(undefined);void load()}}>
@@ -107,6 +111,9 @@ export function StudentRollover({workspaceId,access,sample,disabled,onApplied}:P
                 <p><RecordDate day={batch.start}/> to <RecordDate day={batch.end}/></p></div>
               <strong className="ro-state">{batch.status==='preview'?'Awaiting approval':batch.status}</strong>
             </div>
+            {needsCalendar&&<p className="ro-warning" role="alert">{mismatched?
+              'This batch differs from the published calendar. Cancel it and create a new preview with the published dates, or ask School Admin to correct the calendar.':
+              'School Admin must publish a matching calendar before you can start this year.'}</p>}
             <Summary rows={batch.rows}/>
             <ReviewRows key={batch.id} batch={batch}/>
             <ul className="ro-log">{batch.events.map((event,i)=><li key={i}>{verbs[event.action]} by {event.name}
@@ -127,9 +134,9 @@ export function StudentRollover({workspaceId,access,sample,disabled,onApplied}:P
               {batch.status==='approved'&&!due&&<p>Return on <RecordDate day={batch.start}/> to start the new year. Nothing will change automatically.</p>}
               <div className="ro-buttons">
                 <button type="button" className="button" disabled={busy} onClick={()=>setConfirm('cancel')}>Cancel batch</button>
-                {batch.status==='preview'?<button type="button" className="button primary" disabled={busy||!!data.blocker}
+                {batch.status==='preview'?<button type="button" className="button primary" disabled={blocked}
                   onClick={()=>setConfirm('approve')}>{due?'Approve & start year':'Approve batch'}</button>
-                :due&&<button type="button" className="button primary" disabled={busy||!!data.blocker} onClick={()=>setConfirm('apply')}>Apply rollover</button>}
+                :due&&<button type="button" className="button primary" disabled={blocked} onClick={()=>setConfirm('apply')}>Apply rollover</button>}
               </div>
             </>}
           </div>:data.students.length?<Planner key={version} data={data} busy={busy} preview={plan=>void write('preview',plan)}/>
@@ -172,7 +179,7 @@ function ReviewRows({batch}:{batch:Review}) {
 }
 
 function Planner({data,busy,preview}:{data:Register;busy:boolean;preview:(value:Year & {rows:Choice[]})=>void}) {
-  const [year,setYear]=useState(()=>nextYear(data.academic));
+  const [year,setYear]=useState(()=>data.publishedYear??nextYear(data.academic));
   const [rows,setRows]=useState(()=>{
     const defaults=new Map<string,Choice>();
     return data.students.map(s=>{
@@ -204,14 +211,16 @@ function Planner({data,busy,preview}:{data:Register;busy:boolean;preview:(value:
     setQuery('');setPage(0);
   }
   return <div className="ro-stack">
-    <div><h3>Plan the next year</h3><p>{data.academic.name} ends on <RecordDate day={data.academic.end}/>. Review all {students.length} students before approval.</p></div>
+    <div><h3>Plan the next year</h3><p>{data.academic.name} ends on <RecordDate day={data.academic.end}/>. Review all {students.length} students before approval.</p>
+      {data.publishedYear?<p>The year name and dates come from the published school calendar.</p>:
+        data.publishedYear===null&&<p>Before starting the new year, ask School Admin to publish a calendar with the same year name and dates.</p>}</div>
     <div className="ro-dates">
-      <label>New academic year<input maxLength={40} value={year.name} onChange={e=>setYear({...year,name:e.target.value})}/></label>
-      <label>Starts on<input type="date" min={nextYear(data.academic).start} value={year.start} onChange={e=>setYear({...year,start:e.target.value})}/></label>
-      <label>Ends on<input type="date" min={year.start} value={year.end} onChange={e=>setYear({...year,end:e.target.value})}/></label>
+      <label>New academic year<input readOnly={!!data.publishedYear} maxLength={40} value={year.name} onChange={e=>setYear({...year,name:e.target.value})}/></label>
+      <label>Starts on<input readOnly={!!data.publishedYear} type="date" min={nextYear(data.academic).start} value={year.start} onChange={e=>setYear({...year,start:e.target.value})}/></label>
+      <label>Ends on<input readOnly={!!data.publishedYear} type="date" min={year.start} value={year.end} onChange={e=>setYear({...year,end:e.target.value})}/></label>
     </div>
     {dateError&&<p role="alert" className="ro-warning">Give the next year a new name and dates after the current year.</p>}
-    <p>Grades, subjects and working days carry forward. Holidays start empty. Students keep their general or RTE seat category.</p>
+    <p>Grades and subjects carry forward. The published calendar sets working days and holidays. Students keep their general or RTE seat category.</p>
     <Summary rows={rows}/>
     <div className="ro-filters">
       <label>Current class<select aria-label="Current class" value={group} onChange={e=>{setGroup(e.target.value);setTarget('');setQuery('');setPage(0)}}>

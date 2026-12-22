@@ -39,6 +39,8 @@ try {
     };
     try {
       await go('school-admin#setup-academics');
+      await page.locator('.academic-published a').click();
+      await button('Edit calendar').click();
       await button('Add term').waitFor({timeout:30000});
       await button('Add term').click();
       await field('Term name').fill('Term 3');
@@ -74,19 +76,25 @@ try {
       await field('Date').fill('2026-12-21');
       await submit('Add exception');
       await snapshot(page.locator('.academic-periods').last(),'exceptions');
-      await button('Save changes').click();
-      await page.locator('.academic-save-bar[data-saved="true"]').waitFor();
+      await button('Save draft').click();
+      await button('Edit draft').waitFor();
       await page.evaluate(()=>{location.hash='setup-overview'});
       await button('Add term').waitFor({state:'detached'});
-      await page.evaluate(()=>{location.hash='setup-academics'});
+      await page.evaluate(()=>{location.hash='setup-academic-publications'});
+      await button('Edit draft').click();
       await button('Edit Final assessments').waitFor();
       await button('Remove Local festival').click();
       await button('Remove Final assessments').click();
       await button('Remove Term 3').click();
       await button('Edit Term 3').waitFor({state:'detached'});
-      await button('Discard').click();
+      await button('Cancel').click();
+      await button('Edit draft').click();
       await button('Edit Term 3').waitFor();
       await button('Edit Local festival').waitFor();
+      await button('Cancel').click();
+      await page.evaluate(()=>{location.hash='setup-academics'});
+      await button('Lock Term 1').waitFor();
+      assert.doesNotMatch(await page.locator('.academic-form').innerText(),/Term 3|Local festival/);
 
       const change = async (name, reason) => {
         const action = reason ? 'Reopen' : 'Lock';
@@ -108,19 +116,19 @@ try {
       assert.equal(await button('Lock Winter assessments').count(),0);
       await change('Term 1');
       for (const name of ['Term 1','Midyear assessment']) {
-        assert.ok(await button('Edit '+name).isDisabled());
-        assert.ok(await button('Remove '+name).isDisabled());
+        assert.equal(await button('Edit '+name).count(),0);
+        assert.equal(await button('Remove '+name).count(),0);
       }
       await page.getByText('Locked with term',{exact:true}).waitFor();
       await snapshot(page.locator('.academic-periods').first(),'locked');
       await change('Term 1','Correct the September report dates');
-      assert.ok(await button('Edit Midyear assessment').isEnabled());
+      assert.ok(await button('Lock Midyear assessment').isEnabled());
       await change('Midyear assessment');
       await change('Term 1');
       assert.equal(await button('Reopen Midyear assessment').count(),0);
       await change('Term 1','Add the missing holiday');
-      assert.ok(await button('Edit Term 1').isEnabled());
-      assert.ok(await button('Edit Midyear assessment').isDisabled());
+      assert.ok(await button('Lock Term 1').isEnabled());
+      assert.ok(await button('Reopen Midyear assessment').isEnabled());
       await page.evaluate(()=>{location.hash='setup-timetable'});
       await page.getByLabel('Timetable date').fill('2026-09-23');
       await page.getByText(/Midyear assessment.*is locked/).waitFor();

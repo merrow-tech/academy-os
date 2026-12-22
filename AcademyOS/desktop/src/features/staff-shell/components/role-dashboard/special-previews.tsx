@@ -11,6 +11,7 @@ import {AcademicsScreen} from '@/features/school-setup/components/academic-year'
 import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
 import {BoardProfiles} from '@/features/school-setup/components/board-profiles';
 import {TeacherAllocations} from '@/features/school-setup/components/teacher-allocations';
+import {AcademicPublications} from '@/features/school-setup/components/academic-publications';
 import {FamilyDayDate,FamilyDayOverview,FamilyStudentDetails} from '@/features/family-portal/components/family-portal';
 import {FamilyPortalFrame} from '@/features/family-portal/components/family-portal-frame';
 import {FamilySchoolNotices} from '@/features/family-portal/components/family-school-notices';
@@ -63,7 +64,8 @@ export function SampleSetupProvider({children,sample}:{children:ReactNode;sample
   const refreshWorkspace=useCallback(()=>{
     if(!sample)return;
     const classes=sample.allocationClasses();
-    setState(current=>({...current,classes}));
+    const calendar=sample.publishedCalendar();
+    setState(current=>({...current,classes,academic:{...current.academic,...calendar}}));
   },[sample]);
   return <SetupContext.Provider value={{
     state,ready:true,storageError:false,workspaceId:sampleWorkspace,toast,notify,refreshWorkspace,
@@ -188,7 +190,7 @@ function SampleAdminWorkspace({actions,sample}:PreviewProps&{sample:SampleRegist
   }
 
   return <div onClickCapture={followPreviewLink}>
-    <ApplicationShell className="owner-workspace sample-school-admin" label="School Admin workspace" institution={sampleSchool} session="2026–27"
+    <ApplicationShell className="owner-workspace sample-school-admin" label="School Admin workspace" institution={sampleSchool} session={state.academic.name}
       activeId={active.id} sections={sections} brandHref="/platform/try-now" status="Sample data" hideBreadcrumb={overview}
       search={<SearchTrigger commandKey aria-label="Search school workspace" aria-haspopup="dialog" aria-expanded={dialog==='search'} onClick={()=>{setTerm('');setDialog('search')}}>Search school workspace</SearchTrigger>}
       actions={<>
@@ -219,6 +221,7 @@ function SampleAdminWorkspace({actions,sample}:PreviewProps&{sample:SampleRegist
       {active.id==='academics'&&<AcademicsScreen checkSampleGroups={sample.academicConflict}/>}
       {active.id==='board-profiles'&&<BoardProfiles workspaceId={sampleWorkspace} access="owner" schoolBoard={state.school.board} timezone={state.school.timezone}/>}
       {active.id==='teacher-allocations'&&refreshWorkspace&&<TeacherAllocations workspaceId={sampleWorkspace} state={state} onRefresh={refreshWorkspace}/>}
+      {active.id==='academic-publications'&&<div id="academic-publications"><AcademicPublications workspaceId={sampleWorkspace} access="owner" onRefresh={refreshWorkspace}/></div>}
       {active.id==='academic-groups'&&<AcademicGroups workspaceId={sampleWorkspace} access="owner"/>}
       {active.id==='campuses'&&<WorkspaceCampuses/>}
       {active.id==='departments'&&<WorkspaceDepartments/>}

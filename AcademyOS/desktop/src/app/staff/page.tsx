@@ -39,6 +39,7 @@ import {FacilitiesOrders} from '@/features/facilities/components/facilities';
 import {facilitiesRole} from '@/features/facilities/lib/facilities';
 import {HousePointsPanel} from '@/features/school-setup/components/house-points';
 import {AcademicGroups} from '@/features/school-setup/components/academic-groups';
+import {AcademicPublications} from '@/features/school-setup/components/academic-publications';
 import {SportsAwards} from '@/features/sports/components/sports-awards';
 import {SportsFitness} from '@/features/sports/components/sports-fitness';
 import {SportsBookings} from '@/features/sports/components/sports-bookings';
@@ -102,6 +103,7 @@ export default async function Page(){
  const facilities=account.member.role===facilitiesRole;
  const transport=account.member.role===transportRole;
  const principal=account.member.role==='Principal';
+ const coordinator=account.member.role==='Academics';
  const medical=account.member.role===medicalRole;
  const counsellor=account.member.role===counsellorRole;
  const safeguardingLead=account.member.role===safeguardingLeadRole;
@@ -120,11 +122,12 @@ export default async function Page(){
   accountProfilePhoto(user),
  ]);
  const today=schoolDate(account.timezone);
- const ownPanels=office||admissions||finance||library||labs||arts||sports||facilities||transport||principal||medical||counsellor||safeguardingLead||it||hostel||canteen||alumni||uniformBookStore||account.member.role===hrRole||!!reports||!!certificates||account.hasCustomDepartment;
+ const ownPanels=office||admissions||finance||library||labs||arts||sports||facilities||transport||principal||coordinator||medical||counsellor||safeguardingLead||it||hostel||canteen||alumni||uniformBookStore||account.member.role===hrRole||!!reports||!!certificates||account.hasCustomDepartment;
  return <TenantGate workspaceId={account.workspaceId} audience="staff"><SchoolTimeProvider timezone={account.timezone}><StaffWorkspaceFrame workspaceId={account.workspaceId}
   school={account.school} session={account.academicYear} name={profileName(user)||account.member.name} role={account.member.role}
   email={user.email} photoUrl={photoUrl} department={account.department} campuses={account.campuses.map(campus=>campus.name)} anchors={[
   ...(reports==='exams'?[{id:'exam-datesheets',label:'Exam datesheets',href:'#exam-datesheets',icon:'calendar'}]:[]),
+  ...(coordinator?[{id:'academic-publications',label:'Calendar review',href:'#academic-publications',icon:'check'}]:[]),
   ...(principal?[{id:'approvals',label:'Approvals inbox',href:'#approvals-inbox',icon:'check'},
     {id:'transport-incidents',label:'Transport incidents',href:'#transport-incident-inbox',icon:'shield'},
     {id:'medical-room-summary',label:'Medical Room activity',href:'#medical-room-summary',icon:'shield'},
@@ -202,7 +205,7 @@ export default async function Page(){
   {id:'staff-payslips',label:'My payslips',href:'#staff-payslips',icon:'file'},
   {id:'work',label:'Assigned work',href:'#assigned-work',icon:'file'},
   {id:'directory',label:'School directory',href:'#school-directory',icon:'people'},
- ]}>{alumni?<AlumniOutreach key={account.workspaceId} workspaceId={account.workspaceId}/>:uniformBookStore?<UniformBookStore key={account.workspaceId} workspaceId={account.workspaceId}/>:canteen?<Canteen key={account.workspaceId} workspaceId={account.workspaceId}/>:hostel?<HostelBoard key={account.workspaceId} workspaceId={account.workspaceId}/>:it?<SchoolIt key={account.workspaceId} workspaceId={account.workspaceId}/>:medical?<MedicalRoom key={account.workspaceId} workspaceId={account.workspaceId}/>:counsellor?<CounsellingDashboard key={account.workspaceId} workspaceId={account.workspaceId}/>:safeguardingLead?<><WorkspaceHeader role="Counselling" title="Safeguarding" description="Escalated wellbeing and safety concerns that need a designated lead’s attention."/><CounsellingSafeguarding key={account.workspaceId} workspaceId={account.workspaceId} audience="lead"/></>:<WorkspaceSummary role={account.member.role} context={account.school+' · '+account.academicYear} title={heading.title} description={heading.description} action={<a className="button" href="#assigned-work">View assigned work</a>} stats={departmentStats?.map(stat=>({...stat,note:readableNote(stat.note)}))??[
+ ]}>{alumni?<AlumniOutreach key={account.workspaceId} workspaceId={account.workspaceId}/>:uniformBookStore?<UniformBookStore key={account.workspaceId} workspaceId={account.workspaceId}/>:canteen?<Canteen key={account.workspaceId} workspaceId={account.workspaceId}/>:hostel?<HostelBoard key={account.workspaceId} workspaceId={account.workspaceId}/>:it?<SchoolIt key={account.workspaceId} workspaceId={account.workspaceId}/>:medical?<MedicalRoom key={account.workspaceId} workspaceId={account.workspaceId}/>:counsellor?<CounsellingDashboard key={account.workspaceId} workspaceId={account.workspaceId}/>:safeguardingLead?<><WorkspaceHeader role="Counselling" title="Safeguarding" description="Escalated wellbeing and safety concerns that need a designated lead’s attention."/><CounsellingSafeguarding key={account.workspaceId} workspaceId={account.workspaceId} audience="lead"/></>:<WorkspaceSummary role={account.member.role} context={account.school+' · '+account.academicYear} title={heading.title} description={heading.description} action={coordinator?<a className="button" href="#academic-publications">Calendar review</a>:<a className="button" href="#assigned-work">View assigned work</a>} stats={departmentStats?.map(stat=>({...stat,note:readableNote(stat.note)}))??[
  {label:'Assigned campuses',value:account.campuses.length,note:account.campuses.map(c=>c.name).join(', ')||'No campus assigned'},
  ...(account.classes.length?[{label:'Assigned classes',value:account.classes.length,note:account.department}]:[]),
  {label:'Open tasks',value:account.tasks.filter(t=>t.status!=='Completed').length,note:'Assigned or waiting for review',href:'#assigned-work'},
@@ -210,6 +213,7 @@ export default async function Page(){
   note:'Still open after the due date',href:'#assigned-work'},
  ]}/>}
   {reports==='exams'&&<ExamDatesheets key={account.workspaceId} workspaceId={account.workspaceId}/>}
+  {coordinator&&<div id="academic-publications"><AcademicPublications key={account.workspaceId} workspaceId={account.workspaceId} access="coordinator"/></div>}
   {account.hasCustomDepartment&&<CustomDepartmentWorkspace key={account.workspaceId} workspaceId={account.workspaceId}/>}
   {principal&&<><MedicalRoomSummary workspaceId={account.workspaceId} audience="principal"/><CounsellingLeadershipTrends workspaceId={account.workspaceId} audience="principal"/><TransportIncidentAlerts workspaceId={account.workspaceId} audience="principal"/><TransportIncidentInbox workspaceId={account.workspaceId} audience="principal"/><ApprovalsInbox workspaceId={account.workspaceId} view="principal"/><StorePurchases workspaceId={account.workspaceId} view="principal"/></>}
   {principal&&<AdmissionsConversion key={account.workspaceId} workspaceId={account.workspaceId} audience="principal"/>}

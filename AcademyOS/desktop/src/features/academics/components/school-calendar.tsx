@@ -84,8 +84,10 @@ function monthAgenda(data:SchoolCalendarData) {
   const days=new Map<string,AgendaItem[]>();
   const exceptions=data.campusExceptions??[];
   const items:AgendaItem[]=[
-    {id:'academic-start',kind:'academic',title:'Academic year begins',label:'Academic year',date:data.academic.start??''},
-    {id:'academic-end',kind:'academic',title:'Academic year ends',label:'Academic year',date:data.academic.end??''},
+    ...[data.academic,...(data.otherAcademicYears??[])].flatMap((year,index)=>[
+      {id:'academic-start-'+index,kind:'academic' as const,title:'Academic year begins',label:year.name||'Academic year',date:year.start??''},
+      {id:'academic-end-'+index,kind:'academic' as const,title:'Academic year ends',label:year.name||'Academic year',date:year.end??''},
+    ]),
     ...data.holidays.map(holiday=>{
       const open=exceptions.filter(item=>item.date===holiday.date&&item.kind==='working_day').map(item=>item.campusName);
       return {id:'holiday-'+holiday.id,kind:'holiday',title:holiday.name,label:'Holiday',date:holiday.date,
@@ -234,12 +236,13 @@ export function SchoolCalendar({workspaceId,manage,link,refresh}:CalendarProps) 
     <header className="school-calendar-heading">
       <div>
         <h2 id={heading}>School calendar</h2>
-        {data&&(data.academic.name||data.academic.start||data.academic.end)&&<p className="school-calendar-year">
-          <strong>{data.academic.name||'Academic year'}</strong>
-          {data.academic.start&&<time dateTime={data.academic.start}>{dateLabel(data.academic.start,dateFormat)}</time>}
-          {data.academic.start&&data.academic.end&&<span aria-hidden="true">–</span>}
-          {data.academic.end&&<time dateTime={data.academic.end}>{dateLabel(data.academic.end,dateFormat)}</time>}
-        </p>}
+        {data&&[data.academic,...(data.otherAcademicYears??[])].map(year=>
+          (year.name||year.start||year.end)&&<p className="school-calendar-year" key={year.start||year.name}>
+            <strong>{year.name||'Academic year'}</strong>
+            {year.start&&<time dateTime={year.start}>{dateLabel(year.start,dateFormat)}</time>}
+            {year.start&&year.end&&<span aria-hidden="true">–</span>}
+            {year.end&&<time dateTime={year.end}>{dateLabel(year.end,dateFormat)}</time>}
+          </p>)}
       </div>
       {manage&&<button className="button primary" type="button" disabled={!data||!!selectedLock}
         onClick={event=>openEditor(event.currentTarget)}><Plus size={16} aria-hidden="true"/> Add event</button>}

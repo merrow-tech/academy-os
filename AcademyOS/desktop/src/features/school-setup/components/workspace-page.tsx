@@ -27,6 +27,7 @@ const HousePointsPanel = dynamic(() => import('./house-points').then(module => m
 const AcademicGroups = dynamic(() => import('./academic-groups').then(module => module.AcademicGroups), { loading });
 const BoardProfiles = dynamic(() => import('./board-profiles').then(module => module.BoardProfiles), { loading });
 const TeacherAllocations = dynamic(() => import('./teacher-allocations').then(module => module.TeacherAllocations), { loading });
+const AcademicPublications = dynamic(() => import('./academic-publications').then(module => module.AcademicPublications), { loading });
 const WorkspaceTimetable = dynamic(() => import('@/features/academics/components/workspace-timetable').then(module => module.WorkspaceTimetable), { loading });
 
 const screens = {
@@ -50,6 +51,12 @@ export function WorkspacePage({ section, view, record, initialClass }: {
   if (section === 'overview' || section === 'operations') return <SchoolOverview administration={section === 'operations'}/>;
   if (section === 'people') return <PeopleScreen key={JSON.stringify([view, record, initialClass])} initialView={view} initialRecord={record} initialClass={initialClass}/>;
   const meta = workspacePages.find(page => page.id === section)!;
+  if (section==='academic-publications') return <>
+    <WorkspaceHeader page title={meta.label} description={meta.description}/>
+    {cloud&&workspaceId
+      ? <div id="academic-publications"><AcademicPublications key={workspaceId} workspaceId={workspaceId} access="owner" onRefresh={refreshWorkspace}/></div>
+      : <p>Connect your school workspace to publish calendars.</p>}
+  </>;
   if (section==='teacher-allocations') return <>
     <WorkspaceHeader page title={meta.label} description={meta.description}/>
     {cloud&&workspaceId&&refreshWorkspace

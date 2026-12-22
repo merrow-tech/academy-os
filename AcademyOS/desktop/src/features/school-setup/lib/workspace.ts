@@ -10,6 +10,7 @@ export const workspacePages=[
  {id:'board-profiles',label:'Board profiles',icon:'cap',title:'Board profiles',description:'Prepare academic rules and assessment templates for the Director to review.'},
  {id:'academic-groups',label:'Groups & houses',icon:'people',title:'Groups & houses',description:'Manage teaching groups, cross-section electives and house assignments by campus.'},
  {id:'teacher-allocations',label:'Teacher allocations',icon:'addperson',title:'Teacher allocations',description:'Assign class and subject teachers, check weekly workloads and find classes without a teacher.'},
+ {id:'academic-publications',label:'Calendar publishing',icon:'calendar',title:'Calendar publishing',description:'Prepare a school calendar, check staffing gaps and send changes to an academic coordinator for review.'},
  {id:'timetable',label:'Timetable',icon:'calendar',title:'School timetable',description:'Schedule periods for classes and their assigned teachers.'},
  {id:'people',label:'People & invitations',icon:'people',title:'The people who make it possible.',description:'Your team, student records and invitations, together.'},
  {id:'staff-activity',label:'Staff activity',icon:'check',title:'Every task. Every contribution.',description:'Assigned work, recorded submissions and your team’s progress.'},
@@ -17,7 +18,7 @@ export const workspacePages=[
  {id:'branding',label:'Appearance & portals',icon:'palette',title:'Appearance & portals',description:'School colours and monogram, document formats, and what families and students can open.'},
  {id:'settings',label:'Workspace settings',icon:'settings',title:'Your workspace, on your terms.',description:'Approval routing, data exports and who can pause or close this workspace.'},
 ];
-export const workspaceAcademicPages=['academics','board-profiles','academic-groups','teacher-allocations','timetable'] as const;
+export const workspaceAcademicPages=['academics','board-profiles','academic-groups','teacher-allocations','academic-publications','timetable'] as const;
 export const workspaceHref=(id:string)=>'/workspace'+(id==='overview'?'':'/'+id);
 export const departmentInfo:Record<string,{icon:string;description:string}>={
  Canteen:{icon:'grid',description:'Daily menus, allergen labels and kitchen stock.'},

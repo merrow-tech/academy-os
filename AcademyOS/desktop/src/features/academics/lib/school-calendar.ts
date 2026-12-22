@@ -14,6 +14,7 @@ export type CalendarEventInput={
 export type SchoolCalendarEvent=CalendarEventInput & {id:string;revision:number;campusName:string|null};
 export type SchoolCalendarData={
   academic:{name:string|null;start:string|null;end:string|null};
+  otherAcademicYears?:{name:string;start:string;end:string}[];
   terms?:AcademicTerm[];
   assessmentPeriods?:AssessmentPeriod[];
   campusExceptions?:(CampusException & {campusName:string})[];

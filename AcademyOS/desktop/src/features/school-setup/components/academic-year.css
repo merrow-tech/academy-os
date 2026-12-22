@@ -9,6 +9,13 @@
   padding-block-end: 92px;
 }
 .academic-layout > * { min-width: 0; }
+.academic-published,.academic-draft-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.academic-published { justify-content:space-between; }
+.academic-published > div { flex:1 1 280px; min-width:0; overflow-wrap:anywhere; }
+.academic-draft-actions { padding:16px; border:1px solid var(--app-line); border-radius:var(--app-radius); background:var(--app-surface); }
+.academic-draft-actions > div { flex-basis:100%; }
+.academic-draft-actions p { color:var(--app-muted); font-size:13px; margin:5px 0; }
+.academic-draft-actions .academic-error { color:var(--app-danger); }
 .academic-form, .academic-rail { display: grid; gap: 16px; }
 .academic-card {
   position: relative;

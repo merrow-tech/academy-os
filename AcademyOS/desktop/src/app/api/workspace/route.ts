@@ -15,6 +15,7 @@ import {classStaffError} from '@/features/school-setup/lib/class-staff';
 import {refreshDueAllocations} from '@/server/tenancy/workspace-config';
 import {subjectProfileError} from '@/features/school-setup/lib/subject-profiles';
 import {academicPeriodError} from '@/features/school-setup/lib/academic-periods';
+import {yearCalendar} from '@/features/school-setup/lib/academic-publications';
 import {academicLockError} from '@/features/school-setup/lib/academic-locks';
 import {validMemberPhotos} from '@/features/people/lib/member-photos';
 import {validStudentPortalGrade} from '@/features/family-portal/lib/family-portals';
@@ -147,6 +148,12 @@ export async function PATCH(request:NextRequest){
    const locked=academicLockError(previous,year);
    if(locked)return academicReply({error:locked},409);
   }
+  // A setup save can update grades and subject offerings, never publish dates
+  // or closures. New schools with no dates can initialise their basic year once.
+  if(!isDeepStrictEqual(yearCalendar(previous),yearCalendar(year)) &&
+      ((previous.start&&previous.end)||year.holidays.length||year.terms?.length||
+        year.assessmentPeriods?.length||year.campusExceptions?.length))
+    return academicReply({error:'Send calendar changes for coordinator review in Calendar publishing.'},409);
   // Plan limits: growth past the school's plan is refused.
   const blocked=await tenantWriteCheck(selected,
    {students:current.students?.length??0,staff:current.members?.length??0,campuses:current.campuses?.length??0},

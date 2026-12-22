@@ -15,6 +15,7 @@ export type Batch=Year & {
 };
 export type Review=Batch & {rows:(Pupil & Choice & {destination:Placement|null})[]};
 export type Register={
+  publishedYear?:Year|null;
   revision:number;today:string;timezone?:string;academic:Year;classes:Destination[];students:Pupil[];
   blocker:string|null;pending:Review|null;history:Batch[];
 };

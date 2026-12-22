@@ -57,6 +57,8 @@ async function save(academic,status,revision=row.revision) {
   assert.equal(response.status,status,JSON.stringify(result));
 }
 async function run() {
+  await save(sampleAcademic,409);
+  row.configuration.academic={...sampleAcademic,subjectProfiles:[]};
   await save(sampleAcademic,200);
   assert.deepEqual(row.configuration.academic,sampleAcademic);
   const [science,english]=sampleAcademic.subjectProfiles;
@@ -80,16 +82,18 @@ async function run() {
   await save({...sampleAcademic,week:[...sampleAcademic.week,'Sat']},400);
   await save({...sampleAcademic,campusExceptions:[{...sampleAcademic.campusExceptions[0],campusId:'other'}]},400);
   assert.equal(writes,1);
-  await save({...sampleAcademic,terms:[],assessmentPeriods:[],campusExceptions:[],subjectProfiles:[]},200);
-  assert.deepEqual(row.configuration.academic.terms,[]);
-  assert.equal(writes,2);
-  console.log('PASS owner saves, malformed dates and references, stale and partial updates, explicit clearing');
+  await save({...sampleAcademic,terms:[],assessmentPeriods:[],campusExceptions:[],subjectProfiles:[]},409);
+  await save({...sampleAcademic,name:'Unreviewed year'},409);
+  await save({...sampleAcademic,holidays:[...sampleAcademic.holidays,{id:'x',date:'2026-09-14',name:'Unreviewed closure'}]},409);
+  assert.deepEqual(row.configuration.academic,sampleAcademic);
+  assert.equal(writes,1);
+  console.log('PASS owner saves, malformed dates and references, stale and partial updates, calendar approval required');
 
   const prior={id:'p',name:'Autumn term',start:'2019-08-01',end:'2019-12-31'};
   const child={id:'test',name:'Finals',termId:'p',start:'2019-12-01',end:'2019-12-05'};
   const year={...initialState.academic,start:'2019-01-01',end:'2020-01-01',holidays:[],
     terms:[prior],assessmentPeriods:[child]};
-  await save(year,200);
+  row.configuration.academic=year;
   const locked={...year,terms:[{...prior,lockedAt:'2020-01-01T00:00:00Z'}]};
   await save(locked,409);
   row.configuration.academic=locked;
@@ -99,7 +103,7 @@ async function run() {
   await save({...locked,week:['Mon']},409);
   await save({...locked,terms:[],assessmentPeriods:[]},409);
   await save({...locked,subjects:['Maths']},200);
-  assert.equal(writes,4);
+  assert.equal(writes,2);
   console.log('PASS normal workspace saves cannot forge or clear locks, mutate locked children or drop protected dates');
 
   const calls=[];

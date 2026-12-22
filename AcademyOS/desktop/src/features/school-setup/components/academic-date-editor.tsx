@@ -51,7 +51,15 @@ export function AcademicDateEditor({ editor, academic, campuses, returnFocus, on
         ? { ...academic, terms: replace(terms, range, row => row.start) }
         : { ...academic, assessmentPeriods: replace(academic.assessmentPeriods, { ...range, termId }, row => row.start) };
     }
-    const issue = academicLockError(academic, next) ?? academicPeriodError(next, campuses);
+    // Several copied campus closures can land on weekends at once. Let each
+    // be repaired separately, keeping same-day conflict checks for this site.
+    // The parent form still validates the entire calendar before saving it.
+    let check = next;
+    if (kind === 'exception' && initial && academicPeriodError(academic, campuses)) {
+      check = {...next, campusExceptions: next.campusExceptions?.filter(row =>
+        row.campusId === value('campusId') && row.date === value('date'))};
+    }
+    const issue = academicLockError(academic, next) ?? academicPeriodError(check, campuses);
     if (issue) { setError(issue); return; }
     onApply(next);
   }

@@ -14,6 +14,7 @@ import {LibraryCirculation} from '@/features/library/components/library-circulat
 import {OfficeVisitorLog} from '@/features/front-office/components/office-visitor-log';
 import {PerformingArtsRehearsals} from '@/features/arts/components/performing-arts-rehearsals';
 import {SchoolCalendar} from '@/features/academics/components/school-calendar';
+import {AcademicPublications} from '@/features/school-setup/components/academic-publications';
 import {SchoolIt} from '@/features/it/components/school-it';
 import {ScienceLabs} from '@/features/labs/components/science-labs';
 import {SportsBoard} from '@/features/sports/components/sports-pe';
@@ -142,6 +143,8 @@ const visits=register('medical-room-summary','Medical Room activity','shield',({
 const counselling=register('counselling-leadership-trends','Counselling trends','chat',({workspaceId})=><CounsellingLeadershipTrends workspaceId={workspaceId} audience="principal"/>);
 const exams=register('exam-datesheets','Exam datesheets','calendar',ExamDatesheets);
 const calendar=register('school-calendar','School calendar','calendar',SchoolCalendar);
+const calendarReview=register('academic-publications','Calendar review','check',({workspaceId})=>
+  <div id="academic-publications"><AcademicPublications workspaceId={workspaceId} access="coordinator"/></div>);
 const facilities=register('facilities-orders','Maintenance work orders','building',({workspaceId})=><FacilitiesOrders workspaceId={workspaceId} view="facilities"/>);
 const departmentNotices=register('department-notices','Department notices','file',DepartmentNoticeInbox);
 
@@ -150,7 +153,7 @@ const staffPreviews: Record<string,StaffPreview> = {
     register('transport-incident-inbox','Transport incidents','shield',({workspaceId})=><TransportIncidentInbox workspaceId={workspaceId} audience="principal"/>),calendar]},
   'school-office':{role:'Front office',description:'Check who is on campus, issue gate passes and record when visitors leave.',registers:[
     register('staff-visitors','Visitor log','people',OfficeVisitorLog),promotion,groups('office'),departmentNotices,calendar]},
-  'academic-head':{role:'Academics',title:'Academic overview',description:'Review the timetable, datesheets and academic calendar.',registers:[workspaceTimetable,exams,calendar]},
+  'academic-head':{role:'Academics',description:departmentHeadings.Academics.description,registers:[calendarReview,workspaceTimetable,exams,calendar]},
   'operations-head':{role:'Operations',title:'Campus operations',description:'Review maintenance across campuses and follow up on assigned work.',registers:[
     register('sample-facilities-summary','Facilities activity','building',({workspaceId})=><div id="sample-facilities-summary"><DirectorFacilities workspaceId={workspaceId}/></div>),facilities,calendar]},
   admissions:{role:'Admissions',description:'Follow new enquiries and applications through enrolment.',registers:[admissions,promotion,departmentNotices]},
@@ -210,7 +213,7 @@ function StaffRolePreview({screen,config,actions,sample}:{screen:DashboardScreen
   if(assignedWork) anchors.push({id:'sample-assigned-work',label:'Assigned work',icon:'file',href:'#sample-assigned-work'});
   return <StaffWorkspaceFrame workspaceId={sampleWorkspace} school={sampleSchool} session="2026–27" name={screen.account} role={config.role}
     previewActions={actions} anchors={anchors}>
-    {!config.overviewInRegister&&<WorkspaceSummary role={config.role} context={sampleSchool} title={departmentHeadings[config.role]?.title??config.title??config.role+' workspace'} description={config.description}
+    {!config.overviewInRegister&&<WorkspaceSummary role={config.role} context={sampleSchool} title={config.title??departmentHeadings[config.role]?.title??config.role+' workspace'} description={config.description}
       action={<a className="button" href={anchors[0].href}>{anchors[0].label}</a>} stats={metrics??(config.leadership?
         [{label:'Campuses',value:2,note:'School-wide reporting'},{label:'Academic year',value:'2026–27',note:'Term 2'}]:
         [{label:'Assigned campuses',value:sampleCampuses.length,note:sampleCampuses.map(campus=>campus.name).join(', ')},

@@ -585,11 +585,12 @@ async function previewActions(page) {
       ok(await actions.getByRole('link',{name:'Register a school'}).count()===0,id+' excludes new school registration');
       ok(await actions.getByRole('link',{name:'Continue school setup'}).count()===1,id+' keeps unfinished setup accessible');
     }
-    for (const id of ['people','campuses','departments','school','academics','board-profiles','teacher-allocations','timetable','branding']) {
+    for (const id of ['people','campuses','departments','school','academics','board-profiles','teacher-allocations','academic-publications','timetable','branding']) {
       await page.locator('.app-sidebar a[href="#setup-'+id+'"]').click();
       await page.locator('.app-sidebar a[href="#setup-'+id+'"][aria-current]').waitFor();
       if (id==='board-profiles') await page.locator('#board-profiles').getByRole('button',{name:'Edit profile'}).waitFor();
       if (id==='teacher-allocations') await page.locator('#teacher-allocations').waitFor();
+      if (id==='academic-publications') await page.locator('#academic-publications .yp-panel').waitFor();
       ok(await page.locator('.app-content h1').count() === 1, id+' has a single title');
       await page.locator('.dashboard-heading .dashboard-symbol svg').waitFor();
       await noOverflow(page,id);

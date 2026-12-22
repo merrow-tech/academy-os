@@ -2,6 +2,7 @@ import {admissionDocumentKeys,admissionStages} from '@/features/admissions/lib/a
 import {groupEndpoint} from '@/features/school-setup/lib/academic-groups';
 import {boardEndpoint} from '@/features/school-setup/lib/board-profiles';
 import {allocationEndpoint} from '@/features/school-setup/lib/teacher-allocations';
+import {publicationEndpoint,type YearCalendar} from '@/features/school-setup/lib/academic-publications';
 import {subjectsForGrade} from '@/features/school-setup/lib/subject-profiles';
 import type {Academic,State} from '@/features/school-setup/lib/model';
 import {addDays} from '@/features/teacher/lib/model';
@@ -11,6 +12,7 @@ import {departmentMetrics,type DepartmentMetric} from '../../lib/department-metr
 import {createSampleAcademicGroups} from './sample-academic-groups';
 import {createSampleBoardProfiles} from './sample-board-profiles';
 import {createSampleTeacherAllocations} from './sample-teacher-allocations';
+import {createSampleAcademicPublications} from './sample-academic-publications';
 import {sampleAcademic,sampleCampuses as campuses,sampleClasses,sampleDate as today,sampleNotice,samplePeriods,sampleStaff,sampleStudents,sampleZone as timezone} from './sample-school';
 
 type Fields = Record<string, unknown>;
@@ -164,6 +166,7 @@ export type SampleRegisters = SampleAcademicSource & {
   overview:(slug:string)=>DepartmentMetric[]|undefined;
   syncTeacherAllocations:(state:State)=>boolean;
   allocationClasses:()=>NonNullable<State['classes']>;
+  publishedCalendar:()=>YearCalendar;
   syncAcademic:(academic:Academic)=>void;
   academicConflict:(academic:Academic)=>string|null;
 };
@@ -174,6 +177,9 @@ export function createSampleAcademicSource(): SampleRegisters {
   const academicGroups = createSampleAcademicGroups();
   const boardProfiles = createSampleBoardProfiles();
   const teacherAllocations = createSampleTeacherAllocations();
+  const publications = createSampleAcademicPublications(teacherAllocations,()=>data.periods.map(row=>({
+    date:value(row,'date'),classId:value(row,'classId'),
+  })));
   const morningTrip={id:'morning',direction:'pickup',date:today,startedAt:today+'T01:45:00Z',completedAt:today+'T02:55:00Z'};
   const charges=[{id:'fee-1',title:'Term 2 tuition',amount:420000,paid:200000,dueOn:addDays(today,4),receiptCount:1,
     receipts:[{id:'receipt-1',amount:200000,method:'bank_transfer',date:addDays(today,-2),reversed:false,reference:'SAMPLE-128'}]}];
@@ -245,6 +251,8 @@ export function createSampleAcademicSource(): SampleRegisters {
         return boardProfiles.read(params);
       case allocationEndpoint:
         return teacherAllocations.read(params);
+      case publicationEndpoint:
+        return publications.read(params);
       case '/api/staff/visitors': {
         const atCampus = data.visits.filter(visit=>visit.campusId===campus);
         return {campusId:campus,campuses,timezone,hasMore:false,activeCount:atCampus.filter(visit=>!visit.checkedOutAt).length,
@@ -459,13 +467,19 @@ export function createSampleAcademicSource(): SampleRegisters {
         const student=sampleStudents.find(row=>row.id===params.get('link'));
         const campusId=sampleClasses.find(row=>row.id===student?.classId)?.campusId;
         if(family&&!campusId) throw notAvailable();
-        const {name,start,end,terms,assessmentPeriods,campusExceptions,holidays}=sampleAcademic;
+        const years=publications.calendarsFor(month);
+        const [{name,start,end}]=years;
+        const campusExceptions=years.flatMap(year=>year.campusExceptions??[]);
+        const visible=family?campuses.filter(row=>row.id===campusId):campuses;
         const intersects=({start,end}:{start:string;end:string})=>start.slice(0,7)<=month&&end.slice(0,7)>=month;
         return {month,today,timezone,campuses:family?[]:campuses,academic:{name,start,end},
-          terms:terms.filter(intersects),assessmentPeriods:assessmentPeriods.filter(intersects),
+          otherAcademicYears:years.slice(1).map(({name,start,end})=>({name,start,end})),
+          terms:years.flatMap(year=>year.terms??[]).filter(intersects),
+          assessmentPeriods:years.flatMap(year=>year.assessmentPeriods??[]).filter(intersects),
           campusExceptions:campusExceptions.filter(row=>row.date.startsWith(month)&&(!family||row.campusId===campusId))
             .map(row=>({...row,campusName:campusName(row.campusId)})),
-          holidays:holidays.filter(row=>row.date.startsWith(month)),
+          holidays:years.flatMap(year=>year.holidays).filter(row=>row.date.startsWith(month)&&visible.some(campus=>!campusExceptions.some(
+            exception=>exception.campusId===campus.id&&exception.kind==='working_day'&&exception.date===row.date))),
           events:data.events.filter(row=>String(row.date).startsWith(month)&&
             (!family||(row.kind!=='staff_meeting'&&(!row.campusId||row.campusId===campusId))))};
       }
@@ -507,6 +521,8 @@ export function createSampleAcademicSource(): SampleRegisters {
         return boardProfiles.write(fields);
       case allocationEndpoint:
         return teacherAllocations.write(fields);
+      case publicationEndpoint:
+        return publications.write(fields);
       case '/api/staff/transport/incidents': {
         const incident=data.incidents.find(row=>row.id===id);
         if(action==='acknowledge'&&incident) return saveRow(data.incidents,incident,{
@@ -765,6 +781,7 @@ export function createSampleAcademicSource(): SampleRegisters {
   return {
     overview,
     allocationClasses:teacherAllocations.classes,
+    publishedCalendar:publications.publishedCalendar,
     syncTeacherAllocations(state) {
       if (!teacherAllocations.sync(state)) return false;
       version++;
